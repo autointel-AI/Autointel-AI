@@ -60,7 +60,41 @@ export default function App() {
   const [vin, setVin] = useState("");
   const [activeTool, setActiveTool] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+const [vinResult, setVinResult] = useState(null);
+const [vinLoading, setVinLoading] = useState(false);
+const [vinError, setVinError] = useState("");
 
+const decodeVIN = async () => {
+  if (vin.length !== 17) {
+    setVinError("Please enter a valid 17-character VIN.");
+    return;
+  }
+
+  setVinLoading(true);
+  setVinError("");
+  setVinResult(null);
+
+  try {
+    const response = await fetch(
+      `https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${encodeURIComponent(vin)}?format=json`
+    );
+
+    if (!response.ok) throw new Error("VIN lookup failed.");
+
+    const data = await response.json();
+    const vehicle = data.Results?.[0];
+
+    if (!vehicle || !vehicle.Make) {
+      throw new Error("No vehicle information found.");
+    }
+
+    setVinResult(vehicle);
+  } catch (error) {
+    setVinError(error.message || "Unable to decode VIN.");
+  } finally {
+    setVinLoading(false);
+  }
+};
   return (
     <div className="app">
       <style>{`
@@ -297,21 +331,29 @@ export default function App() {
               maxLength={17}
             />
             <button
-              className="gold-button"
-              onClick={() => setActiveTool(
-                vin.length === 17 ? "VIN Scanner" : "Please enter a valid 17-character VIN"
-              )}
-            >
-              Search VIN
-            </button>
+  className="gold-button"
+  onClick={decodeVIN}
+  disabled={vinLoading}
+>
+  {vinLoading ? "Decoding..." : "Search VIN"}
+</button>
           </div>
-          {activeTool && (
-            <div className="notice">
-              {activeTool === "VIN Scanner"
-                ? "VIN entered. Live VIN decoding will be connected in the next development step."
-                : activeTool}
-            </div>
-          )}
+          {vinError && (
+  <div className="notice">{vinError}</div>
+)}
+
+{vinResult && (
+  <div className="search-panel">
+    <h2 style={{ color: "#d4af37" }}>Vehicle Information</h2>
+    <p>Year: {vinResult.ModelYear || "Not available"}</p>
+    <p>Make: {vinResult.Make || "Not available"}</p>
+    <p>Model: {vinResult.Model || "Not available"}</p>
+    <p>Trim: {vinResult.Trim || "Not available"}</p>
+    <p>Engine: {vinResult.EngineModel || "Not available"}</p>
+    <p>Body Style: {vinResult.BodyClass || "Not available"}</p>
+    <p>Manufacturer: {vinResult.Manufacturer || "Not available"}</p>
+  </div>
+)}
         </section>
 
         <section>
