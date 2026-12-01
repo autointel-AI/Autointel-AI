@@ -143,6 +143,21 @@ const checkRecalls = async () => {
     const make = encodeURIComponent(vinResult.Make);
     const model = encodeURIComponent(vinResult.Model);
 
+const checkRecalls = async () => {
+  if (!vinResult?.ModelYear || !vinResult?.Make || !vinResult?.Model) {
+    setRecallError("Decode a VIN first.");
+    return;
+  }
+
+  setRecallLoading(true);
+  setRecallError("");
+  setRecalls([]);
+
+  try {
+    const year = encodeURIComponent(vinResult.ModelYear);
+    const make = encodeURIComponent(vinResult.Make);
+    const model = encodeURIComponent(vinResult.Model);
+
     const response = await fetch(
       `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${make}&model=${model}&modelYear=${year}`
     );
@@ -157,12 +172,6 @@ const checkRecalls = async () => {
     setRecallLoading(false);
   }
 };
-  
-  
-};
-
-const checkRecalls = async () => {
-  // Paste the complete recall function here
 };
   return (
     <div className="app">
