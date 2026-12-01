@@ -58,6 +58,9 @@ const tools = [
 
 export default function App() {
   const [vin, setVin] = useState("");
+  const [recalls, setRecalls] = useState([]);
+const [recallLoading, setRecallLoading] = useState(false);
+const [recallError, setRecallError] = useState("");
   const [activeTool, setActiveTool] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
 const [vinResult, setVinResult] = useState(null);
@@ -67,6 +70,36 @@ const [vinError, setVinError] = useState("");
 const decodeVIN = async () => {
   if (vin.length !== 17) {
     setVinError("Please enter a valid 17-character VIN.");
+const checkRecalls = async () => {
+  if (!vinResult?.ModelYear || !vinResult?.Make || !vinResult?.Model) {
+    setRecallError("Decode a VIN first.");
+    return;
+  }
+
+  setRecallLoading(true);
+  setRecallError("");
+  setRecalls([]);
+
+  try {
+    const year = encodeURIComponent(vinResult.ModelYear);
+    const make = encodeURIComponent(vinResult.Make);
+    const model = encodeURIComponent(vinResult.Model);
+
+    const response = await fetch(
+      `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${make}&model=${model}&modelYear=${year}`
+    );
+
+    if (!response.ok) throw new Error("Recall lookup failed.");
+
+    const data = await response.json();
+    setRecalls(data.results || []);
+  } catch (error) {
+    setRecallError(error.message || "Unable to check recalls.");
+  } finally {
+    setRecallLoading(false);
+  }
+};
+
     return;
   }
 
@@ -94,6 +127,43 @@ const decodeVIN = async () => {
   } finally {
     setVinLoading(false);
   }
+};
+  const checkRecalls = async () => {
+  if (!vinResult?.ModelYear || !vinResult?.Make || !vinResult?.Model) {
+    setRecallError("Decode a VIN first.");
+    return;
+  }
+
+  setRecallLoading(true);
+  setRecallError("");
+  setRecalls([]);
+
+  try {
+    const year = encodeURIComponent(vinResult.ModelYear);
+    const make = encodeURIComponent(vinResult.Make);
+    const model = encodeURIComponent(vinResult.Model);
+
+    const response = await fetch(
+      `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${make}&model=${model}&modelYear=${year}`
+    );
+
+    if (!response.ok) throw new Error("Recall lookup failed.");
+
+    const data = await response.json();
+    setRecalls(data.results || []);
+  } catch (error) {
+    setRecallError(error.message || "Unable to check recalls.");
+  } finally {
+    setRecallLoading(false);
+  }
+};
+    } finally {
+    setVinLoading(false);
+  }
+};
+
+const checkRecalls = async () => {
+  // Paste the complete recall function here
 };
   return (
     <div className="app">
@@ -342,9 +412,11 @@ const decodeVIN = async () => {
   <div className="notice">{vinError}</div>
 )}
 
+
 {vinResult && (
   <div className="search-panel">
     <h2 style={{ color: "#d4af37" }}>Vehicle Information</h2>
+
     <p>Year: {vinResult.ModelYear || "Not available"}</p>
     <p>Make: {vinResult.Make || "Not available"}</p>
     <p>Model: {vinResult.Model || "Not available"}</p>
@@ -352,7 +424,102 @@ const decodeVIN = async () => {
     <p>Engine: {vinResult.EngineModel || "Not available"}</p>
     <p>Body Style: {vinResult.BodyClass || "Not available"}</p>
     <p>Manufacturer: {vinResult.Manufacturer || "Not available"}</p>
+
+    <button
+      className="gold-button"
+      onClick={checkRecalls}
+      disabled={recallLoading}
+      style={{ padding: "14px", marginTop: "20px" }}
+    >
+      {recallLoading ? "Checking..." : "Check Safety Recalls"}
+    </button>
+
+    {recallError && (
+      <p className="notice">{recallError}</p>
+    )}
+
+    {recalls.length > 0 && (
+      <div>
+        <h3 style={{ color: "#d4af37" }}>
+          Safety Recalls ({recalls.length})
+        </h3>
+
+        {recalls.map((recall, index) => (
+          <div key={index} style={{
+            padding: "15px",
+            marginTop: "12px",
+            background: "#111",
+            border: "1px solid #51421d",
+            borderRadius: "10px"
+          }}>
+            <strong>{recall.Component}</strong>
+            <p>{recall.Summary}</p>
+            <p>{recall.Consequence}</p>
+            <p>{recall.Remedy}</p>
+            <small>
+              Recall number: {recall.NHTSACampaignNumber}
+            </small>
+          </div>
+        ))}
+      </div>
+    )}
+
+    {recalls.length === 0 && !recallLoading && !recallError && (
+      <p style={{ color: "#aaa" }}>
+        Tap Check Safety Recalls to search available recalls.
+      </p>
+    )}
   </div>
+)}
+
+
+<button
+  className="gold-button"
+  onClick={checkRecalls}
+  disabled={recallLoading}
+  style={{ marginTop: "20px", padding: "14px" }}
+>
+  {recallLoading ? "Checking Recalls..." : "Check Safety Recalls"}
+</button>
+
+{recallError && (
+  <p className="notice">{recallError}</p>
+)}
+
+{recalls.length > 0 && (
+  <div style={{ marginTop: "20px" }}>
+    <h3 style={{ color: "#d4af37" }}>
+      Safety Recall Results ({recalls.length})
+    </h3>
+
+    {recalls.map((recall, index) => (
+      <div
+        key={index}
+        style={{
+          padding: "15px",
+          marginTop: "12px",
+          background: "#111",
+          border: "1px solid #51421d",
+          borderRadius: "10px"
+        }}
+      >
+        <strong>{recall.Component || "Vehicle Component"}</strong>
+        <p>{recall.Summary || "No summary available."}</p>
+        <p>{recall.Consequence || ""}</p>
+        <p>{recall.Remedy || ""}</p>
+        <small style={{ color: "#d4af37" }}>
+          Recall number: {recall.NHTSACampaignNumber || "Unavailable"}
+        </small>
+      </div>
+    ))}
+  </div>
+)}
+
+{recalls.length === 0 && !recallLoading && !recallError && (
+  <p style={{ color: "#aaa" }}>
+    Run the recall check to see available results.
+  </p>
+)}
 )}
         </section>
 
