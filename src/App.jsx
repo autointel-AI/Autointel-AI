@@ -1,19 +1,363 @@
 
-import React from "react";
+import React, { useState } from "react";
+import {
+  CarFront,
+  ScanLine,
+  Wrench,
+  Calculator,
+  ShieldCheck,
+  Search,
+  Activity,
+  Sparkles,
+  ArrowUpRight,
+  Menu,
+  X,
+  ChevronRight,
+  History,
+  FileText
+} from "lucide-react";
+
+const tools = [
+  {
+    name: "VIN Scanner",
+    description: "Decode vehicle information using a VIN",
+    icon: ScanLine,
+    color: "gold"
+  },
+  {
+    name: "AI Diagnostics",
+    description: "Identify vehicle problems and possible causes",
+    icon: Activity,
+    color: "blue"
+  },
+  {
+    name: "Repair Estimator",
+    description: "Estimate repair costs and labor",
+    icon: Calculator,
+    color: "green"
+  },
+  {
+    name: "Damage Analyzer",
+    description: "Analyze accident and vehicle damage",
+    icon: Wrench,
+    color: "orange"
+  },
+  {
+    name: "Vehicle History",
+    description: "Review vehicle history information",
+    icon: History,
+    color: "purple"
+  },
+  {
+    name: "Dealer Assistant",
+    description: "Automotive tools for dealerships",
+    icon: ShieldCheck,
+    color: "gold"
+  }
+];
 
 export default function App() {
+  const [vin, setVin] = useState("");
+  const [activeTool, setActiveTool] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "#080808",
-      color: "#D4AF37",
-      fontFamily: "Arial, sans-serif",
-      textAlign: "center",
-      padding: "60px 20px"
-    }}>
-      <h1>AutoIntel AI</h1>
-      <h2>Welcome to the Future of Automotive Intelligence</h2>
-      <p>Your automotive platform is coming soon.</p>
+    <div className="app">
+      <style>{`
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #080808; }
+        .app {
+          min-height: 100vh;
+          background: #080808;
+          color: #f5f5f5;
+          font-family: Arial, sans-serif;
+        }
+        .topbar {
+          height: 76px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 6%;
+          border-bottom: 1px solid #292318;
+          background: #0c0c0c;
+        }
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: #d4af37;
+          font-size: 21px;
+          font-weight: 800;
+          letter-spacing: 1.5px;
+        }
+        .brand-icon {
+          width: 38px;
+          height: 38px;
+          display: grid;
+          place-items: center;
+          border: 1px solid #a9892b;
+          border-radius: 10px;
+        }
+        .top-actions { display: flex; align-items: center; gap: 18px; }
+        .status {
+          color: #a6a6a6;
+          font-size: 12px;
+        }
+        .status span { color: #48c78e; }
+        .menu-button {
+          display: none;
+          color: #d4af37;
+          background: none;
+          border: 0;
+        }
+        .layout {
+          max-width: 1250px;
+          margin: auto;
+          padding: 48px 24px 70px;
+        }
+        .welcome { margin-bottom: 34px; }
+        .eyebrow {
+          color: #d4af37;
+          font-size: 11px;
+          font-weight: bold;
+          letter-spacing: 3px;
+          text-transform: uppercase;
+        }
+        h1 {
+          font-size: clamp(30px, 5vw, 43px);
+          margin: 12px 0;
+          color: #fff;
+        }
+        h1 span { color: #d4af37; }
+        .subtitle { color: #999; line-height: 1.6; }
+        .search-panel {
+          border: 1px solid #51421d;
+          background: linear-gradient(120deg, #17140c, #101010 65%);
+          border-radius: 16px;
+          padding: 24px;
+          margin: 30px 0 42px;
+        }
+        .search-heading {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          color: #e4c65c;
+          font-weight: bold;
+          margin-bottom: 17px;
+        }
+        .search-row { display: flex; gap: 12px; }
+        .search-row input {
+          min-width: 0;
+          flex: 1;
+          padding: 15px;
+          color: white;
+          background: #090909;
+          border: 1px solid #39332a;
+          border-radius: 9px;
+          outline: none;
+          font-size: 14px;
+        }
+        .search-row input:focus { border-color: #d4af37; }
+        .gold-button {
+          background: #d4af37;
+          color: #080808;
+          border: 0;
+          border-radius: 9px;
+          padding: 0 22px;
+          font-weight: bold;
+          cursor: pointer;
+        }
+        .section-heading {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 20px;
+        }
+        .section-heading h2 { font-size: 20px; margin: 0; }
+        .section-heading p { color: #888; font-size: 13px; }
+        .tool-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 16px;
+        }
+        .tool-card {
+          text-align: left;
+          min-height: 160px;
+          padding: 22px;
+          background: #111;
+          border: 1px solid #292929;
+          border-radius: 14px;
+          color: white;
+          cursor: pointer;
+          transition: .2s;
+        }
+        .tool-card:hover {
+          border-color: #b99732;
+          transform: translateY(-3px);
+          background: #17150f;
+        }
+        .tool-icon {
+          width: 42px;
+          height: 42px;
+          display: grid;
+          place-items: center;
+          border-radius: 10px;
+          background: #28210e;
+          color: #d4af37;
+          margin-bottom: 17px;
+        }
+        .tool-card h3 { margin: 0 0 8px; font-size: 16px; }
+        .tool-card p {
+          color: #929292;
+          font-size: 12px;
+          line-height: 1.5;
+          margin: 0;
+        }
+        .tool-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-top: 15px;
+          color: #d4af37;
+          font-size: 12px;
+        }
+        .bottom-note {
+          margin-top: 38px;
+          padding: 22px;
+          border: 1px solid #292929;
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          background: #101010;
+        }
+        .bottom-note svg { color: #d4af37; flex-shrink: 0; }
+        .bottom-note strong { display: block; margin-bottom: 5px; }
+        .bottom-note p { color: #888; font-size: 12px; margin: 0; line-height: 1.5; }
+        .notice {
+          color: #d4af37;
+          font-size: 13px;
+          margin-top: 14px;
+        }
+        .footer {
+          text-align: center;
+          padding: 24px;
+          border-top: 1px solid #222;
+          color: #666;
+          font-size: 11px;
+        }
+        @media (max-width: 750px) {
+          .topbar { padding: 0 18px; }
+          .status { display: none; }
+          .menu-button { display: block; }
+          .layout { padding: 34px 17px 50px; }
+          .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+          .tool-card { padding: 16px; min-height: 165px; }
+          .search-panel { padding: 17px; }
+          .search-row { flex-direction: column; }
+          .gold-button { padding: 15px; }
+        }
+        @media (max-width: 390px) {
+          .tool-grid { grid-template-columns: 1fr; }
+        }
+      `}</style>
+
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-icon"><CarFront size={23} /></div>
+          AUT0INTEL AI
+        </div>
+        <div className="top-actions">
+          <div className="status"><span>●</span> PLATFORM PREVIEW</div>
+          <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)}>
+            {menuOpen ? <X /> : <Menu />}
+          </button>
+        </div>
+      </header>
+
+      <main className="layout">
+        <section className="welcome">
+          <div className="eyebrow">Automotive Intelligence Platform</div>
+          <h1>Welcome to <span>AutoIntel AI</span></h1>
+          <p className="subtitle">
+            Smarter automotive decisions start here.
+            Your intelligent automotive workspace.
+          </p>
+        </section>
+
+        <section className="search-panel">
+          <div className="search-heading">
+            <Search size={20} /> Vehicle VIN Lookup
+          </div>
+          <div className="search-row">
+            <input
+              value={vin}
+              onChange={(e) => setVin(e.target.value.toUpperCase())}
+              placeholder="Enter 17-character VIN number"
+              maxLength={17}
+            />
+            <button
+              className="gold-button"
+              onClick={() => setActiveTool(
+                vin.length === 17 ? "VIN Scanner" : "Please enter a valid 17-character VIN"
+              )}
+            >
+              Search VIN
+            </button>
+          </div>
+          {activeTool && (
+            <div className="notice">
+              {activeTool === "VIN Scanner"
+                ? "VIN entered. Live VIN decoding will be connected in the next development step."
+                : activeTool}
+            </div>
+          )}
+        </section>
+
+        <section>
+          <div className="section-heading">
+            <div>
+              <h2>AI Automotive Tools</h2>
+              <p>Explore your automotive workspace</p>
+            </div>
+          </div>
+
+          <div className="tool-grid">
+            {tools.map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <button
+                  className="tool-card"
+                  key={tool.name}
+                  onClick={() => setActiveTool(tool.name)}
+                >
+                  <div className="tool-icon"><Icon size={22} /></div>
+                  <h3>{tool.name}</h3>
+                  <p>{tool.description}</p>
+                  <div className="tool-footer">
+                    Explore tool <ArrowUpRight size={16} />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="bottom-note">
+          <Sparkles size={28} />
+          <div>
+            <strong>Built for the automotive industry</strong>
+            <p>
+              One intelligent platform for vehicle information,
+              diagnostics, repair estimates and dealership workflows.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="footer">
+        AUT0INTEL AI © 2026 · AUTOMOTIVE INTELLIGENCE
+      </footer>
     </div>
   );
 }
