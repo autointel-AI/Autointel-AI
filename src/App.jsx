@@ -168,9 +168,7 @@ const checkRecalls = async () => {
     setRecalls(data.results || []);
   } catch (error) {
     setRecallError(error.message || "Unable to check recalls.");
-  } finally {
-    setRecallLoading(false);
-  }
+ 
 };
 };
   return (
