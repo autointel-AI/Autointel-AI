@@ -121,3 +121,20 @@ The first release is available in the application navigation on `feature/supabas
 Build verification:
 - GitHub Actions build check succeeded for commit `fc3d8f0bf1f7305d51d25dd81d02bb1877fd0a6c` on 2026-12-02.
 - A Vercel preview deployment could not be created because the team hit Vercel's 24-hour deployment API limit (more than 100 deployments). The code is not yet live in production.
+
+
+## AutoIntel AI Executive Manager — first release
+
+The owner/admin Executive Manager is now connected in the app navigation on `feature/supabase-auth`.
+- Organization-scoped morning briefing using existing `business_tasks`, `activity_events`, vehicles, repair orders, estimates, rental contracts and tow jobs.
+- Operational alerts for high-priority overdue tasks, overdue rental returns, unassigned tow jobs, open repair orders and draft estimates.
+- Department health counts with navigation to the relevant module.
+- Recent company activity timeline and today's recorded activity count.
+- Owners/admins can convert a briefing item into a follow-up task assigned to themselves.
+- Access is limited in the UI to organization owners and admins; all database reads and writes continue to rely on existing Supabase RLS.
+- No sales, profit, cash-flow or savings figures are shown because the current schema does not yet provide a complete reconciled financial ledger. Financial intelligence remains a planned milestone.
+
+Verification on 2026-12-02:
+- GitHub Actions run 58 succeeded for app navigation commit `4035dd57a8e8ca3018429b05872a5cd903fe2fb7`.
+- GitHub Actions run 57 succeeded for Executive Manager component commit `976641412b4ff7ebd1bc48b70e8e270f947c8833`.
+- No production deployment was performed. Preview deployment limits previously prevented a deployment; the feature is committed and build-verified but still requires preview/browser validation.
