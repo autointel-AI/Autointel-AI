@@ -58,9 +58,15 @@ export default function App(){
    setVehicleVin(clean);
    if(d.ModelYear)setVehicleYear(d.ModelYear);
    if(d.Make){setVehicleMake(d.Make);setVehicleModels([]);}
+   const put=(name,value)=>{const el=document.querySelector('[name="'+name+'"]');if(el&&value)el.value=value;};
+   put("model",d.Model);
+   put("trim",d.Trim);
+   put("engine",d.EngineModel);
+   put("transmission",d.TransmissionStyle);
+   put("body_style",d.BodyClass);
+   put("drivetrain",d.DriveType);
    setNotice("VIN decoded. Review the details and fill in anything missing.");
    setDecoded(d);
-   window.setTimeout(()=>{},0);
    return d;
   }catch(e){setError(e.message||"Could not decode VIN.");}
   finally{setBusy(false);}
