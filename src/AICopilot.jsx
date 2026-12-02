@@ -1,17 +1,43 @@
-import React,{useCallback,useEffect,useState} from "react";
+import React,{useCallback,useEffect,useMemo,useState} from "react";
 const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:16,marginBottom:14},input={width:"100%",boxSizing:"border-box",padding:12,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"},button={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"10px 14px",fontWeight:800,cursor:"pointer"};
 const prompts=["Prepare today's manager briefing","Build my top 10 follow-up priorities","Which repair orders need attention?","Which parts are below reorder level?","Show overdue customer invoices and vendor bills","What rentals are due soon?","Summarize our collision estimates","Draft a customer follow-up message"];
+const openStatus=value=>!["completed","complete","closed","cancelled","canceled","returned","paid","void"].includes(String(value||"").toLowerCase());
+const dateLabel=value=>value?new Date(value).toLocaleString(): "No due date";
+const money=value=>Number(value||0).toLocaleString(undefined,{style:"currency",currency:"USD"});
 export default function AICopilot({org,user,supabase}){
  const [question,setQuestion]=useState("Give me a business overview.");
  const [messages,setMessages]=useState([]),[conversations,setConversations]=useState([]),[conversationId,setConversationId]=useState(null);
  const [loading,setLoading]=useState(false),[historyLoading,setHistoryLoading]=useState(true),[error,setError]=useState(""),[usage,setUsage]=useState(null);
+ const [workflow,setWorkflow]=useState({tasks:[],documents:[],rentals:[],parts:[]}),[workflowLoading,setWorkflowLoading]=useState(true),[workflowError,setWorkflowError]=useState("");
  const loadConversations=useCallback(async()=>{
   if(!org?.id)return;setHistoryLoading(true);
   const {data,error}=await supabase.from("ai_conversations").select("id,subject,created_at,status").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(15);
   if(!error)setConversations(data||[]);else setError(error.message);
   setHistoryLoading(false);
  },[org?.id,supabase]);
+ const loadWorkflow=useCallback(async()=>{
+  if(!org?.id)return;setWorkflowLoading(true);setWorkflowError("");
+  const specs=[
+   ["tasks",supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,created_at").eq("organization_id",org.id).order("due_at",{ascending:true}).limit(50)],
+   ["documents",supabase.from("ar_ap_documents").select("id,direction,document_number,party_name,due_date,total_amount,document_status,description").eq("organization_id",org.id).eq("document_status","open").order("due_date",{ascending:true}).limit(50)],
+   ["rentals",supabase.from("rental_contracts").select("id,customer_name,due_at,status,vehicle_id").eq("organization_id",org.id).in("status",["active","overdue","open"]).order("due_at",{ascending:true}).limit(30)],
+   ["parts",supabase.from("parts_inventory").select("id,sku,part_number,description,on_hand,reorder_point,is_active").eq("organization_id",org.id).eq("is_active",true).order("on_hand",{ascending:true}).limit(50)]
+  ];
+  const results=await Promise.all(specs.map(async([key,query])=>({key,...await query})));
+  const next={tasks:[],documents:[],rentals:[],parts:[]},issues=[];
+  results.forEach(({key,data,error})=>{if(error)issues.push(key+": "+error.message);else next[key]=data||[];});
+  setWorkflow(next);if(issues.length)setWorkflowError("Some workflow panels could not load: "+issues.join(" · "));
+  setWorkflowLoading(false);
+ },[org?.id,supabase]);
  useEffect(()=>{setMessages([]);setConversationId(null);loadConversations();},[loadConversations]);
+ useEffect(()=>{loadWorkflow();},[loadWorkflow]);
+ const now=Date.now();
+ const priorities=useMemo(()=>{
+  const tasks=workflow.tasks.filter(t=>openStatus(t.status)).map(t=>({...t,kind:"task",overdue:!!t.due_at&&new Date(t.due_at).getTime()<now}));
+  const documents=workflow.documents.filter(d=>openStatus(d.document_status)&&d.due_date&&new Date(d.due_date+"T23:59:59").getTime()<now).map(d=>({...d,kind:"document",overdue:true}));
+  const rentals=workflow.rentals.filter(r=>openStatus(r.status)).map(r=>({...r,kind:"rental",overdue:!!r.due_at&&new Date(r.due_at).getTime()<now}));
+  return [...tasks,...documents,...rentals].sort((a,b)=>Number(b.overdue)-Number(a.overdue)||(new Date(a.due_at||a.due_date||"9999-12-31").getTime()-new Date(b.due_at||b.due_date||"9999-12-31").getTime())).slice(0,8);
+ },[workflow,now]);
  const openConversation=async id=>{
   setError("");setLoading(true);
   const {data,error}=await supabase.from("ai_messages").select("id,role,content,created_at").eq("organization_id",org.id).eq("conversation_id",id).order("created_at",{ascending:true}).limit(50);
@@ -39,15 +65,36 @@ export default function AICopilot({org,user,supabase}){
   }
   setLoading(false);
  };
+ const draftFor=item=>{
+  const description=item.kind==="task"?`Task: ${item.title}. Department: ${item.department||"general"}. Due: ${dateLabel(item.due_at)}. Status: ${item.status}.`:item.kind==="document"?`Document: ${item.document_number||item.id}. Party: ${item.party_name}. Direction: ${item.direction}. Amount: ${money(item.total_amount)}. Due: ${item.due_date}. Description: ${item.description||"Not provided"}.`:`Rental customer: ${item.customer_name}. Return due: ${dateLabel(item.due_at)}. Status: ${item.status}.`;
+  send("Prepare a customer or staff follow-up draft for this item. Use only these facts, do not send anything, and include a short subject plus message: "+description);
+ };
+ const overdueCount=priorities.filter(x=>x.overdue).length;
+ const lowStock=workflow.parts.filter(p=>Number(p.on_hand)<=Number(p.reorder_point));
  return <div style={{color:"#fff"}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}>
    <div><h1 style={{color:gold,marginBottom:3}}>AutoIntel AI Assistant</h1><p style={{color:"#aaa",marginTop:0}}>Your dealership's business-aware assistant · {org?.name}</p></div>
    <button style={button} onClick={newConversation}>+ New chat</button>
   </div>
+  <section style={panel}>
+   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><div><h2 style={{color:gold,fontSize:18,margin:"0 0 4px"}}>Follow-Up & Workflow Center</h2><p style={{color:"#999",fontSize:12,margin:0}}>A live, read-only view of tasks and operational items that may need attention.</p></div><button type="button" style={{...button,background:"#30250d",color:"#e7cb71",border:"1px solid #705820"}} onClick={loadWorkflow} disabled={workflowLoading}>{workflowLoading?"Refreshing…":"↻ Refresh"}</button></div>
+   {workflowError&&<p style={{color:"#ffb6a8",fontSize:12}}>{workflowError}</p>}
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(125px,1fr))",gap:9,marginTop:14}}>
+    {[[ "Open tasks",workflow.tasks.filter(t=>openStatus(t.status)).length ],["Overdue in priority list",overdueCount],["Open finance documents",workflow.documents.length],["Active rentals",workflow.rentals.length],["Parts at/below reorder",lowStock.length]].map(([label,value])=><div key={label} style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:11}}><div style={{fontSize:11,color:"#999"}}>{label}</div><strong style={{fontSize:23,color:gold}}>{workflowLoading?"—":value}</strong></div>)}
+   </div>
+   <h3 style={{color:gold,fontSize:14,margin:"18px 0 8px"}}>Priority follow-ups</h3>
+   {workflowLoading?<p style={{color:"#888",fontSize:13}}>Loading workspace tasks and operational items…</p>:priorities.length?priorities.map((item,index)=><div key={item.kind+"-"+item.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",borderTop:"1px solid #403316",padding:"10px 0"}}>
+    <div style={{minWidth:0,flex:1}}><div style={{display:"flex",gap:7,alignItems:"center",flexWrap:"wrap"}}><strong style={{fontSize:13}}>{item.kind==="task"?item.title:item.kind==="document"?(item.document_number||"Finance document")+" · "+item.party_name:"Rental · "+item.customer_name}</strong>{item.overdue&&<span style={{fontSize:10,color:"#ffaaa0",border:"1px solid #754040",borderRadius:20,padding:"2px 7px"}}>OVERDUE</span>}</div><div style={{fontSize:11,color:"#999",marginTop:3}}>{item.kind==="task"?"Task · "+(item.department||"general")+" · "+item.status:item.kind==="document"?(item.direction||"Finance")+" · "+money(item.total_amount):"Rental · "+item.status} · Due {dateLabel(item.due_at||item.due_date)}</div></div>
+    <button type="button" style={{...button,padding:"7px 10px",fontSize:11}} disabled={loading} onClick={()=>draftFor(item)}>Draft follow-up</button>
+   </div>):<p style={{color:"#888",fontSize:13}}>No open tasks, overdue open finance documents or active rentals were returned by the available workspace queries.</p>}
+   <h3 style={{color:gold,fontSize:14,margin:"16px 0 8px"}}>Parts reorder watch</h3>
+   {workflowLoading?<p style={{color:"#888",fontSize:13}}>Checking inventory…</p>:lowStock.length?lowStock.slice(0,6).map(part=><div key={part.id} style={{display:"flex",justifyContent:"space-between",gap:10,borderTop:"1px solid #403316",padding:"8px 0",fontSize:12}}><span>{part.description} <span style={{color:"#888"}}>({part.sku||part.part_number||"No SKU"})</span></span><strong style={{color:"#f0c66b"}}>{part.on_hand} on hand / reorder at {part.reorder_point}</strong></div>):<p style={{color:"#888",fontSize:12}}>No parts at or below reorder point in the returned inventory records.</p>}
+   <p style={{fontSize:10,color:"#777",marginBottom:0}}>Data is limited to the most recent 50 tasks, 50 open finance documents, 30 active rentals and 50 inventory records. Access is controlled by your workspace's Supabase policies. This panel does not create tasks, send messages, approve payments or change records.</p>
+  </section>
   <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:12}}>
    <section style={panel}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><strong style={{color:gold}}>Ask AutoIntel</strong><span style={{fontSize:11,color:"#888"}}>{user?.email||"Workspace member"}</span></div>
-    {!messages.length&&<div style={{padding:"24px 4px 10px",textAlign:"center"}}><div style={{fontSize:32,marginBottom:8}}>✦</div><h2 style={{fontSize:20,margin:"0 0 8px"}}>How can I help your dealership?</h2><p style={{color:"#999",fontSize:13}}>Your automotive operations command center. Review authorized workspace data, identify priorities and draft next steps.</p><div style={{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap",marginTop:14}}>{prompts.map(p=><button key={p} style={{...button,background:"#30250d",color:"#e7cb71",border:"1px solid #705820",fontSize:12}} onClick={()=>send(p)}>{p}</button>)}</div></div>}
+    {!messages.length&&<div style={{padding:"24px 4px 10px",textAlign:"center"}}><div style={{fontSize:32,marginBottom:8}}>✦</div><h2 style={{fontSize:20,margin:"0 0 8px"}}>How can I help your dealership?</h2><p style={{color:"#999",fontSize:13}}>Review authorized workspace data, identify priorities and draft next steps.</p><div style={{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap",marginTop:14}}>{prompts.map(p=><button key={p} style={{...button,background:"#30250d",color:"#e7cb71",border:"1px solid #705820",fontSize:12}} onClick={()=>send(p)}>{p}</button>)}</div></div>}
     {messages.map((m,i)=><div key={m.id||i} style={{display:"flex",justifyContent:m.role==="user"?"flex-end":"flex-start",marginTop:14}}><div style={{maxWidth:"92%",padding:13,borderRadius:12,background:m.role==="user"?"#30250d":"#090909",border:m.role==="user"?"1px solid #705820":"1px solid #403316",whiteSpace:"pre-wrap",lineHeight:1.55,overflowWrap:"anywhere"}}><div style={{color:gold,fontSize:11,fontWeight:800,marginBottom:5}}>{m.role==="user"?"YOU":"AUTOINTEL AI"}</div>{m.content}</div></div>)}
     {loading&&<div style={{color:"#d8c27a",padding:12}}>AutoIntel is reviewing your workspace…</div>}
     {error&&<div style={{marginTop:12,padding:12,border:"1px solid #754040",borderRadius:8,color:"#ffaaaa",fontSize:13}}>{error}</div>}
