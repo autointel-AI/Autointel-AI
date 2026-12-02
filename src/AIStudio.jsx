@@ -4,17 +4,18 @@ const defaults={enabled_channels_text:"web",supported_languages_text:"en",allowe
 const csv=x=>(x||[]).join(", ");
 const arr=x=>x.split(",").map(v=>v.trim()).filter(Boolean);
 export default function AIStudio({supabase,org,user,role}){
- const [profile,setProfile]=useState(defaults),[approvals,setApprovals]=useState([]),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [profile,setProfile]=useState(defaults),[approvals,setApprovals]=useState([]),[usage,setUsage]=useState([]),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const canManage=["owner","admin"].includes(role);
  const load=async()=>{
   setLoading(true);setError("");
-  const [p,a]=await Promise.all([
+  const [p,a,u]=await Promise.all([
    supabase.from("ai_agent_profiles").select("*").eq("organization_id",org.id).maybeSingle(),
-   supabase.from("ai_action_approvals").select("*").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(50)
+   supabase.from("ai_action_approvals").select("*").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(50),
+   supabase.from("ai_usage_events").select("id,user_id,model,input_tokens,output_tokens,total_tokens,request_status,created_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(100)
   ]);
-  if(p.error||a.error)setError((p.error||a.error).message);
+  if(p.error||a.error||u.error)setError((p.error||a.error||u.error).message);
   if(p.data)setProfile({...defaults,...p.data,enabled_channels_text:csv(p.data.enabled_channels),supported_languages_text:csv(p.data.supported_languages),allowed_modules_text:csv(p.data.allowed_modules),allowed_actions_text:csv(p.data.allowed_actions),require_approval_for_text:csv(p.data.require_approval_for)});
-  setApprovals(a.data||[]);
+  setApprovals(a.data||[]);setUsage(u.data||[]);
   setLoading(false);
  };
  useEffect(()=>{load();},[org?.id]);
@@ -24,7 +25,7 @@ export default function AIStudio({supabase,org,user,role}){
   const payload={...profile,organization_id:org.id,created_by:profile.created_by||user.id,updated_at:new Date().toISOString(),enabled_channels:arr(profile.enabled_channels_text||""),supported_languages:arr(profile.supported_languages_text||""),allowed_modules:arr(profile.allowed_modules_text||""),allowed_actions:arr(profile.allowed_actions_text||""),require_approval_for:arr(profile.require_approval_for_text||"")};
   delete payload.id;delete payload.created_at;delete payload.enabled_channels_text;delete payload.supported_languages_text;delete payload.allowed_modules_text;delete payload.allowed_actions_text;delete payload.require_approval_for_text;
   const {error}=await supabase.from("ai_agent_profiles").upsert(payload,{onConflict:"organization_id"});
-  if(error)setError(error.message);else setNotice("AI agent settings saved. These settings configure the agent; live voice and generative AI still require provider connections.");
+  if(error)setError(error.message);else setNotice("AI agent settings saved. Chat uses the Vercel AI endpoint after the latest app deployment; voice, phone, SMS and email require separate channel integrations.");
   setSaving(false);await load();
  };
  const review=async(item,status)=>{
@@ -59,6 +60,14 @@ export default function AIStudio({supabase,org,user,role}){
    <label style={label}>Additional business instructions<textarea style={{...input,minHeight:100}} value={profile.system_instructions||""} onChange={e=>set("system_instructions",e.target.value)} placeholder="Describe business policies, service areas, tone and escalation rules. Do not enter passwords or API keys."/></label>
    {canManage?<button style={{...button,marginTop:14}} disabled={saving}>{saving?"Saving…":"Save AI settings"}</button>:<p style={{color:"#aaa"}}>Only organization owners and admins can change AI settings.</p>}
   </form>
+  <section style={panel}>
+   <h3 style={{color:gold,marginTop:0}}>AI usage and cost control</h3>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:10}}>
+    {[["Requests logged",usage.length],["Tokens used",usage.reduce((n,x)=>n+Number(x.total_tokens||0),0).toLocaleString()],["Failed requests",usage.filter(x=>x.request_status==="failed").length]].map(([name,value])=><div key={name} style={{background:"#090909",border:"1px solid #403316",borderRadius:8,padding:12}}><div style={{color:"#999",fontSize:12}}>{name}</div><strong style={{color:gold,fontSize:22}}>{value}</strong></div>)}
+   </div>
+   <p style={{color:"#888",fontSize:12}}>Last 100 recorded requests. Token totals are not dollar costs; provider pricing depends on the selected model and input/output mix.</p>
+   {usage.slice(0,8).map(item=><div key={item.id} style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",borderTop:"1px solid #403316",padding:"8px 0",fontSize:12}}><span>{item.model} · {item.request_status}</span><span style={{color:"#999"}}>{Number(item.total_tokens||0).toLocaleString()} tokens · {new Date(item.created_at).toLocaleString()}</span></div>)}
+  </section>
   <section style={panel}>
    <h3 style={{color:gold,marginTop:0}}>Human approval queue</h3>
    <p style={{color:"#888",fontSize:12}}>AI requests for sensitive actions appear here. Approving records permission only; a separate secure executor must carry out the action.</p>
