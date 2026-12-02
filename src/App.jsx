@@ -181,7 +181,7 @@ export default function App(){
   if(section==="executive")return <ExecutiveManager supabase={supabase} org={org} user={user} role={orgRole} data={data} onNavigate={setSection}/>;
   if(section==="finance")return <FinancialCenter supabase={supabase} org={org} user={user} role={orgRole} data={data}/>;
   if(section==="accounts")return <AccountsCenter supabase={supabase} org={org} user={user} role={orgRole} data={data}/>;
-  if(section==="collections")return <CollectionsCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
+  if(section==="collections")return <CollectionsCenter supabase={supabase} org={org} user={user} role={orgRole} branches={data.branches||[]}/>;
   if(section==="tasks")return <TaskCenter supabase={supabase} org={org} user={user} branches={data.branches||[]}/>;
   if(section==="ai_studio")return ["owner","admin"].includes(orgRole)?<AIStudio supabase={supabase} org={org} user={user} role={orgRole}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Organization owner or admin access is required.</p></div>;
   if(section==="platform_admin")return isPlatformAdmin?<PlatformAdmin supabase={supabase} user={user}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Platform administrator access is required.</p></div>;
