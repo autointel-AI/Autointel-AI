@@ -39,7 +39,7 @@ The Supabase migration `20261202070523_create_shared_customer_ai_foundation` add
 - Cross-department business tasks.
 - Row-level security policies and organization-scoped indexes.
 
-The Customer Hub UI is the first application surface for the shared customer record and timeline.
+The Customer Hub UI is the first application surface for the shared customer record and timeline. The app navigation now includes Customer Hub, Business Task Center and AI Studio. The AI Studio configures the dealer's representative and displays a human approval queue; it does not yet connect a live model or telephony provider.\n\nThe follow-up migration `20261202071007_add_cross_department_activity_triggers` appends activity events when customers, vehicles, repair orders, estimates, rentals and tow jobs are created.
 
 ## AI Brain architecture
 - Provider-neutral server-side model gateway; do not put provider keys in the browser.
