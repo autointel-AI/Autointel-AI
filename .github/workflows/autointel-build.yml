@@ -26,6 +26,8 @@ jobs:
         run: npm install --no-package-lock
       - name: Build production bundle
         run: npm run build
+      - name: Validate Vercel API TypeScript
+        run: npx esbuild api/autointel-ai-assistant.ts --bundle --platform=node --packages=external --outfile=/tmp/autointel-ai-assistant.js
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
