@@ -300,7 +300,7 @@ Verification still required after deployment: test with owner/admin and staff ac
 - Posted vehicle-linked financial transactions automatically append a lifecycle event with a reference to the financial transaction; the event does not duplicate the ledger amount in lifecycle totals.
 - Acquisition and sale dates in the deal record create linked lifecycle acquisition/disposition events. The module shows recorded posted income, expenses, net and expense categories, while warning that the result is not complete vehicle profit unless all costs and revenue are recorded.
 - New table `vehicle_deal_records` is organization-scoped with a composite vehicle/organization foreign key, member read access and owner/admin write access. A follow-up migration restricts update columns and disallows deletes. Financial transactions now also enforce a composite vehicle/organization link.
-- Migrations applied: `20261202081921_vehicle_acquisition_sales_center` and `20261202082035_restrict_vehicle_deal_record_update_columns`.
+- Migrations applied: `20261202081921_vehicle_acquisition_sales_center` and `20261202082021_restrict_vehicle_deal_record_update_columns`.
 - This is a first operational ledger screen, not an auction API or inventory import integration. Auction data, fees, invoices and sales must be entered by staff until approved vendor integrations are configured.
 
 ## Vehicle Lifecycle Manager
