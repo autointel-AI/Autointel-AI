@@ -6,23 +6,27 @@ const dateLabel=value=>value?new Date(value).toLocaleString():"Date unavailable"
 const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();};
 
 export default function ExecutiveManager({supabase,org,user,role,data,onNavigate}){
- const [tasks,setTasks]=useState([]),[activity,setActivity]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [tasks,setTasks]=useState([]),[activity,setActivity]=useState([]),[financialRows,setFinancialRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [taskBusy,setTaskBusy]=useState("");
  const allowed=["owner","admin"].includes(role);
  const load=useCallback(async()=>{
   if(!org?.id||!allowed)return;
   setLoading(true);setError("");
   try{
-   const [t,a]=await Promise.all([
+   const now=new Date(),monthStart=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),"01"].join("-"),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+   const [t,a,f]=await Promise.all([
     supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,created_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(100),
-    supabase.from("activity_events").select("id,event_type,source_module,summary,created_at,actor_user_id").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(30)
+    supabase.from("activity_events").select("id,event_type,source_module,summary,created_at,actor_user_id").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(30),
+    supabase.from("financial_transactions").select("direction,amount,transaction_date").eq("organization_id",org.id).eq("status","posted").gte("transaction_date",monthStart).lte("transaction_date",today).limit(2000)
    ]);
-   if(t.error)throw t.error;if(a.error)throw a.error;
-   setTasks(t.data||[]);setActivity(a.data||[]);
+   if(t.error)throw t.error;if(a.error)throw a.error;if(f.error)throw f.error;
+   setTasks(t.data||[]);setActivity(a.data||[]);setFinancialRows(f.data||[]);
   }catch(e){setError(e.message||"Could not load the executive briefing.");}
   finally{setLoading(false);}
  },[supabase,org?.id,allowed]);
  useEffect(()=>{load();},[load]);
+ const financialSummary=useMemo(()=>{const income=financialRows.filter(r=>r.direction==="income").reduce((s,r)=>s+Number(r.amount),0),expenses=financialRows.filter(r=>r.direction==="expense").reduce((s,r)=>s+Number(r.amount),0);return {income,expenses,net:income-expenses,count:financialRows.length};},[financialRows]);
+
  const summary=useMemo(()=>{
   const now=Date.now(),today=dayStart();
   const openTasks=tasks.filter(t=>!["completed","cancelled"].includes(String(t.status||"").toLowerCase()));
@@ -88,7 +92,7 @@ export default function ExecutiveManager({supabase,org,user,role,data,onNavigate
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12,marginTop:14}}>
    <div style={panel}><div style={{color:"#aaa",fontSize:12}}>Open tasks</div><strong style={{fontSize:26,color:gold}}>{summary.openTasks.length}</strong><p style={{color:"#aaa",fontSize:12,marginBottom:0}}>{summary.overdue.length} overdue · {summary.high.length} high priority</p></div>
    <div style={panel}><div style={{color:"#aaa",fontSize:12}}>Activity recorded today</div><strong style={{fontSize:26,color:gold}}>{summary.todaysActivity.length}</strong><p style={{color:"#aaa",fontSize:12,marginBottom:0}}>Based on recorded company activity events</p></div>
-   <div style={panel}><div style={{color:"#aaa",fontSize:12}}>Financial performance</div><strong style={{fontSize:20,color:"#aaa",marginTop:7,display:"block"}}>Not available yet</strong><p style={{color:"#aaa",fontSize:12,marginBottom:0}}>A reconciled sales, expenses and payments ledger is needed before reporting profit or cash flow.</p></div>
+   <button onClick={()=>onNavigate("finance")} style={{...panel,textAlign:"left",cursor:"pointer",color:"#fff",width:"100%"}}><div style={{color:"#aaa",fontSize:12}}>Month-to-date recorded net cash</div><strong style={{fontSize:25,color:financialSummary.net>=0?"#9ed6a5":"#f0a18f",marginTop:7,display:"block"}}>{money(financialSummary.net)}</strong><p style={{color:"#aaa",fontSize:12,marginBottom:0}}>{money(financialSummary.income)} income · {money(financialSummary.expenses)} expenses · {financialSummary.count} entries. Open Financial Intelligence →</p></button>
   </div>
   <h2 style={{color:gold,fontSize:19,marginTop:20}}>Recent company activity</h2>
   <div style={panel}>
