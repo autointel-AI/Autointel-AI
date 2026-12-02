@@ -114,8 +114,8 @@ export default function AICopilot({org,user,supabase,role}){
   if(!canManage)throw Error("Only workspace owners and admins can review AI action requests.");
   if(approval.status!=="pending")throw Error("This request is no longer pending.");
   if(approval.expires_at&&new Date(approval.expires_at).getTime()<=Date.now())throw Error("This approval request has expired.");
-  const {error}=await supabase.from("ai_action_approvals").update({status,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq("id",approval.id).eq("organization_id",org.id).eq("status","pending");
-  if(error)throw error;setWorkflowNotice("Approval decision recorded. This does not execute the requested action.");
+  const {data,error}=await supabase.from("ai_action_approvals").update({status,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq("id",approval.id).eq("organization_id",org.id).eq("status","pending").select("id").maybeSingle();
+  if(error)throw error;if(!data?.id)throw Error("This approval was already reviewed or is no longer available.");setWorkflowNotice("Approval decision recorded. This does not execute the requested action.");
  });
  const lowStock=workflow.parts.filter(p=>Number(p.on_hand)<=Number(p.reorder_point));
  return <div style={{color:"#fff"}}>
@@ -124,7 +124,7 @@ export default function AICopilot({org,user,supabase,role}){
    <button style={button} onClick={newConversation}>+ New chat</button>
   </div>
   <section style={panel}>
-   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><div><h2 style={{color:gold,fontSize:18,margin:"0 0 4px"}}>Follow-Up & Workflow Center</h2><p style={{color:"#999",fontSize:12,margin:0}}>A live, read-only view of tasks and operational items that may need attention.</p></div><button type="button" style={{...button,background:"#30250d",color:"#e7cb71",border:"1px solid #705820"}} onClick={loadWorkflow} disabled={workflowLoading}>{workflowLoading?"Refreshing…":"↻ Refresh"}</button></div>
+   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><div><h2 style={{color:gold,fontSize:18,margin:"0 0 4px"}}>Follow-Up & Workflow Center</h2><p style={{color:"#999",fontSize:12,margin:0}}>A live workspace view for assigning tasks, reviewing approvals and managing recurring follow-ups.</p></div><button type="button" style={{...button,background:"#30250d",color:"#e7cb71",border:"1px solid #705820"}} onClick={loadWorkflow} disabled={workflowLoading}>{workflowLoading?"Refreshing…":"↻ Refresh"}</button></div>
    {workflowError&&<p style={{color:"#ffb6a8",fontSize:12}}>{workflowError}</p>}
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(125px,1fr))",gap:9,marginTop:14}}>
     {[[ "Open tasks",workflow.tasks.filter(t=>openStatus(t.status)).length ],["Overdue in priority list",overdueCount],["Open finance documents",workflow.documents.length],["Active rentals",workflow.rentals.length],["Parts at/below reorder",lowStock.length]].map(([label,value])=><div key={label} style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:11}}><div style={{fontSize:11,color:"#999"}}>{label}</div><strong style={{fontSize:23,color:gold}}>{workflowLoading?"—":value}</strong></div>)}
@@ -179,7 +179,7 @@ export default function AICopilot({org,user,supabase,role}){
    <p style={{fontSize:10,color:"#777"}}>Escalation candidates are overdue by more than 24 hours or marked high/urgent. This is an in-app flag, not an automatic notification. Approval decisions do not execute actions.</p>
    <h3 style={{color:gold,fontSize:14,margin:"16px 0 8px"}}>Parts reorder watch</h3>
    {workflowLoading?<p style={{color:"#888",fontSize:13}}>Checking inventory…</p>:lowStock.length?lowStock.slice(0,6).map(part=><div key={part.id} style={{display:"flex",justifyContent:"space-between",gap:10,borderTop:"1px solid #403316",padding:"8px 0",fontSize:12}}><span>{part.description} <span style={{color:"#888"}}>({part.sku||part.part_number||"No SKU"})</span></span><strong style={{color:"#f0c66b"}}>{part.on_hand} on hand / reorder at {part.reorder_point}</strong></div>):<p style={{color:"#888",fontSize:12}}>No parts at or below reorder point in the returned inventory records.</p>}
-   <p style={{fontSize:10,color:"#777",marginBottom:0}}>Data is limited to the most recent 50 tasks, 50 open finance documents, 30 active rentals and 50 inventory records. Access is controlled by your workspace's Supabase policies. This panel does not create tasks, send messages, approve payments or change records.</p>
+   <p style={{fontSize:10,color:"#777",marginBottom:0}}>Data is limited to the most recent 50 tasks, 50 open finance documents, 30 active rentals and 50 inventory records. Access is controlled by your workspace's Supabase policies. Task and schedule changes are recorded in your workspace; approval decisions do not execute external actions. No messages are sent and no payments are made.</p>
   </section>
   <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:12}}>
    <section style={panel}>
