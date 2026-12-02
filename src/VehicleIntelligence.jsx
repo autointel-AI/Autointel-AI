@@ -22,7 +22,7 @@ export default function VehicleIntelligence({supabase,org,user,role,initialSearc
  const [reportForm,setReportForm]=useState({provider:"carfax",report_type:"history",provider_reference:"",provider_order_id:"",report_notes:"",report_data:""});
  const [saving,setSaving]=useState("");
  const [recallBusy,setRecallBusy]=useState(false);
- const [history,setHistory]=useState({repairs:[],estimates:[],rentals:[],towJobs:[],maintenance:[],reports:[],ownership:[],recalls:[],reminders:[],lifecycle:[],events:[],transactions:[]});
+ const [history,setHistory]=useState({repairs:[],estimates:[],collisionEstimates:[],rentals:[],towJobs:[],maintenance:[],reports:[],ownership:[],recalls:[],reminders:[],lifecycle:[],events:[],transactions:[]});
  const [loading,setLoading]=useState(true);
  const [detailLoading,setDetailLoading]=useState(false);
  const [error,setError]=useState("");
