@@ -43,7 +43,7 @@ export default function VehicleAcquisitionCenter({supabase,org,user,role,onNavig
    setDealForm({acquisition_method:d.data?.acquisition_method||"auction",auction_name:d.data?.auction_name||"",auction_lot_number:d.data?.auction_lot_number||"",seller_name:d.data?.seller_name||"",purchased_at:d.data?.purchased_at||"",purchase_odometer:d.data?.purchase_odometer??"",sale_channel:d.data?.sale_channel||"retail",buyer_name:d.data?.buyer_name||"",sold_at:d.data?.sold_at||"",sale_odometer:d.data?.sale_odometer??"",notes:d.data?.notes||""});
   }catch(e){setError(e.message||"Could not load vehicle deal history.");}finally{setDetailLoading(false);}
  },[org?.id,supabase]);
- useEffect(()=>{if(selected)loadDetail(selected);else{setDeal(null);setTransactions([]);}},[selectedId,selected?.id,loadDetail]);
+ useEffect(()=>{if(selected)loadDetail(selected);else{setDeal(null);setTransactions([]);setLatestAppraisal(null);}},[selectedId,selected?.id,loadDetail]);
  const filtered=useMemo(()=>{const q=search.trim().toLowerCase();return q?vehicles.filter(v=>[v.vin,v.year,v.make,v.model,v.trim,v.stock_number,v.status].filter(Boolean).join(" ").toLowerCase().includes(q)):vehicles;},[vehicles,search]);
  const posted=transactions.filter(t=>t.status==="posted");
  const expenses=posted.filter(t=>t.direction==="expense").reduce((n,t)=>n+Number(t.amount||0),0);
