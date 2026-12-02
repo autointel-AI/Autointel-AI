@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import CollisionSuite from "./CollisionSuite";
 
-const tabs=[["dashboard","Dashboard"],["vehicles","Vehicles"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["tow","Tow Center"],["vin","VIN & Recalls"],["settings","Settings"]];
+const tabs=[["dashboard","Dashboard"],["vehicles","Vehicles"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["vin","VIN & Recalls"],["settings","Settings"]];
 const money=v=>"$"+Number(v||0).toFixed(2);
 const btn={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"12px 16px",fontWeight:800,cursor:"pointer"};
 const input={width:"100%",padding:12,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"};
@@ -117,6 +118,7 @@ export default function App(){
  const formField=(title,name,type="text",required=false)=><label style={label} key={name}>{title}{field(name,type,required)}</label>;
  const startForm=(kind)=>{setError("");if(kind==="vehicle"){setVehicleMake("");setVehicleYear("");setVehicleVin("");setVehicleModels([]);}setForm(kind);};
  const content=()=>{
+  if(section==="collision")return <CollisionSuite supabase={supabase} org={org} user={user} vehicles={data.vehicles}/>;
   if(section==="dashboard")return <><h1 style={heading}>Business Dashboard</h1><p style={{color:"#aaa"}}>Your automotive operations at a glance.</p><div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:22}}>{card("Vehicles",data.vehicles.length)}{card("Repair orders",data.repairs.length)}{card("Estimates",data.estimates.length)}{card("Rental contracts",data.rentals.length)}</div><div style={panel}><h3 style={{color:"#d4af37"}}>Quick actions</h3><div style={{display:"flex",gap:10,flexWrap:"wrap"}}>{[["Add vehicle","vehicle"],["New repair order","repair"],["Create estimate","estimate"],["New rental","rental"]].map(([t,k])=><button style={btn} onClick={()=>startForm(k)} key={k}>{t}</button>)}</div></div></>;
   if(section==="vehicles"){const rows=data.vehicles.filter(x=>(x.vin+" "+x.make+" "+x.model+" "+x.stock_number).toLowerCase().includes(query.toLowerCase())).map(x=><tr key={x.id}><td>{[x.year,x.make,x.model].filter(Boolean).join(" ")}</td><td>{x.vin}</td><td>{x.stock_number||"—"}</td><td>{x.mileage??"—"}</td><td>{x.status}</td></tr>);return <><h1 style={heading}>Vehicles</h1><div style={{display:"flex",gap:10,margin:"18px 0"}}><input style={{...input,maxWidth:320}} placeholder="Search inventory…" value={query} onChange={e=>setQuery(e.target.value)}/><button style={btn} onClick={()=>startForm("vehicle")}>+ Add vehicle</button></div>{table(["Vehicle","VIN","Stock #","Mileage","Status"],rows)}</>;}
   if(section==="repairs")return <><h1 style={heading}>Repair Orders</h1><button style={btn} onClick={()=>startForm("repair")}>+ New repair order</button>{table(["RO #","Customer","Phone","Complaint","Status"],data.repairs.map(x=><tr key={x.id}><td>{x.repair_order_number||"—"}</td><td>{x.customer_name}</td><td>{x.customer_phone||"—"}</td><td>{x.complaint||"—"}</td><td>{x.status}</td></tr>))}</>;
