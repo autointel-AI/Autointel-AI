@@ -5,7 +5,7 @@ const panel = { background:"#151515", border:"1px solid #57451d", borderRadius:1
 const input = { width:"100%", padding:11, background:"#090909", border:"1px solid #65501f", borderRadius:8, color:"#fff", boxSizing:"border-box" };
 const button = { background:"linear-gradient(135deg,#f0d477,#b58b24)", color:"#111", border:0, borderRadius:8, padding:"11px 15px", fontWeight:800, cursor:"pointer" };
 const label = { display:"grid", gap:6, color:gold, fontSize:12 };
-const blankLine = () => ({ id: crypto.randomUUID(), operation:"body", description:"", quantity:1, rate:0 });
+const blankLine = () => ({ id: crypto.randomUUID(), operation:"body", description:"", quantity:1, rate:75 });
 
 export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
   const [records,setRecords] = useState([]);
@@ -21,7 +21,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
     body_labor_rate:75, paint_labor_rate:75, mechanical_labor_rate:95,
     materials_total:0, other_charges:0, tax_rate:10, notes:""
   });
-  const [lines,setLines] = useState([blankLine()]);
+  const [lines,setLines] = useState([{...blankLine(),rate:75}]);
 
   const load = async () => {
     if (!org?.id) return;
@@ -49,7 +49,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
     const v = vehicles.find(x=>x.id===id);
     setForm(f=>({...f,vehicle_id:id,vin:v?.vin||"",vehicle_year:v?.year||"",vehicle_make:v?.make||"",vehicle_model:v?.model||"",vehicle_trim:v?.trim||"",mileage:v?.mileage||""}));
   };
-  const updateLine = (id,key,value) => setLines(rows=>rows.map(x=>x.id===id?{...x,[key]:value}:x));
+  const updateLine = (id,key,value) => setLines(rows=>rows.map(x=>{ if(x.id!==id)return x; if(key==="operation"){const rate=value==="body"?Number(form.body_labor_rate||0):value==="paint"?Number(form.paint_labor_rate||0):value==="mechanical"?Number(form.mechanical_labor_rate||0):0;return {...x,operation:value,rate};} return {...x,[key]:value};}));
 
   const save = async e => {
     e.preventDefault();
@@ -78,7 +78,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
       if (writeError) throw writeError;
       setNotice("Collision estimate saved.");
       setShowForm(false);
-      setLines([blankLine()]);
+      setLines([{...blankLine(),rate:Number(form.body_labor_rate||75)}]);
       await load();
     } catch (e) { setError(e.message||"Could not save estimate."); }
     finally { setSaving(false); }
@@ -123,7 +123,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
           <button type="button" onClick={()=>setLines(rows=>rows.filter(x=>x.id!==line.id))} style={{...button,background:"#3a1717",color:"#ffb4b4",padding:"10px"}}>×</button>
         </div>)}
       </div>
-      <button type="button" style={{...button,marginTop:10,background:"#282318",color:gold,border:"1px solid #65501f"}} onClick={()=>setLines(rows=>[...rows,blankLine()])}>+ Add operation / part</button>
+      <button type="button" style={{...button,marginTop:10,background:"#282318",color:gold,border:"1px solid #65501f"}} onClick={()=>setLines(rows=>[...rows,{...blankLine(),rate:Number(form.body_labor_rate||75)}])}>+ Add operation / part</button>
       <h3 style={{color:gold}}>Rates and totals</h3>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12}}>
         {field("Body labor rate ($/hr)","body_labor_rate","number")}
