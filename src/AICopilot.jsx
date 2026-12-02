@@ -104,11 +104,10 @@ export default function AICopilot({org,user,supabase,role}){
  const generateSchedule=schedule=>taskAction(async()=>{
   if(!canManage||!schedule.is_active)throw Error("Only admins can generate from an active schedule.");
   if(new Date(schedule.next_run_at).getTime()>Date.now())throw Error("This recurring follow-up is not due yet.");
-  const {error}=await supabase.from("business_tasks").insert({organization_id:org.id,title:schedule.title,description:schedule.description||null,department:schedule.department||"general",priority:schedule.priority||"normal",status:"open",due_at:new Date().toISOString(),assigned_to:schedule.assigned_to||null,source:"workflow",created_by:user.id});
+  const {data,error}=await supabase.rpc("generate_due_follow_up_task",{p_schedule_id:schedule.id});
   if(error)throw error;
-  const next=new Date(schedule.next_run_at);if(schedule.frequency==="weekly")next.setDate(next.getDate()+7);else if(schedule.frequency==="monthly")next.setMonth(next.getMonth()+1);else next.setMonth(next.getMonth()+3);
-  const {error:updateError}=await supabase.from("follow_up_schedules").update({next_run_at:next.toISOString(),last_generated_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",schedule.id).eq("organization_id",org.id).eq("is_active",true);
-  if(updateError)throw updateError;setWorkflowNotice("Follow-up task generated and next run advanced. No message was sent.");
+  if(!data?.[0]?.task_id)throw Error("The follow-up task was not confirmed.");
+  setWorkflowNotice("Follow-up task generated and next run advanced atomically. No message was sent.");
  });
  const reviewApproval=(approval,status)=>taskAction(async()=>{
   if(!canManage)throw Error("Only workspace owners and admins can review AI action requests.");
