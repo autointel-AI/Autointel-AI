@@ -103,7 +103,7 @@ CURRENT WORKSPACE SNAPSHOT:
 ${JSON.stringify(snapshots).slice(0,24000)}`;
 
     const oidcToken=await getVercelOidcToken();
-    const model=process.env.AUTOINTEL_AI_MODEL||"openai/gpt-5.6";
+    const model=process.env.AUTOINTEL_AI_MODEL||"openai/gpt-6-luna";
     const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":`Bearer ${oidcToken}`,"Content-Type":"application/json","X-Vercel-AI-App-Name":"AutoIntel AI"},body:JSON.stringify({model,messages:[{role:"system",content:systemPrompt},...history,{role:"user",content:question}],temperature:0.25,max_tokens:1200}),signal:AbortSignal.timeout(25000)});
     if(!response.ok){
       const detail=await response.text().catch(()=>"");console.error("AI Gateway error",response.status,detail.slice(0,500));
