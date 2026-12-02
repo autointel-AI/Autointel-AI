@@ -190,7 +190,7 @@ export default function CustomerHub({ supabase, org, user, role }) {
               {row.preferred_at&&<p style={{color:"#aaa",fontSize:12}}>Preferred time requested: {new Date(row.preferred_at).toLocaleString()} (not booked)</p>}
               {row.status!=="completed"&&row.status!=="declined"&&row.status!=="accepted"&&<div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
                 <button style={button} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"reviewing")}>Mark reviewing</button>
-                <button style={{...button,background:"#292313",color:gold}} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"completed")}>Complete</button>
+                {row.action_type==="estimate_approval"&&<button style={button} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"accepted")}>Accept estimate approval</button>}<button style={{...button,background:"#292313",color:gold}} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"completed")}>Mark handled</button>
                 <button style={{...button,background:"#432323",color:"#fff"}} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"declined")}>Decline</button>
               </div>}
               {row.business_response&&<p style={{color:"#b8e5bd",fontSize:12}}>{row.business_response}</p>}
