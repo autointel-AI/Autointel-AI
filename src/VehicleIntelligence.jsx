@@ -14,7 +14,7 @@ export default function VehicleIntelligence({supabase,org,user,role,initialSearc
  const [customers,setCustomers]=useState([]);
  const [search,setSearch]=useState(initialSearch);
  const [selectedId,setSelectedId]=useState("");
- const [history,setHistory]=useState({repairs:[],estimates:[],rentals:[],maintenance:[],reports:[],events:[],transactions:[]});
+ const [history,setHistory]=useState({repairs:[],estimates:[],rentals:[],towJobs:[],maintenance:[],reports:[],events:[],transactions:[]});
  const [loading,setLoading]=useState(true);
  const [detailLoading,setDetailLoading]=useState(false);
  const [error,setError]=useState("");
@@ -53,6 +53,7 @@ export default function VehicleIntelligence({supabase,org,user,role,initialSearc
     ["repairs",supabase.from("repair_orders").select("id,repair_order_number,status,complaint,diagnosis,opened_at,completed_at,created_at").eq("organization_id",org.id).eq("vehicle_id",vehicle.id).order("created_at",{ascending:false})],
     ["estimates",supabase.from("repair_estimates").select("id,estimate_number,status,labor_total,parts_total,materials_total,tax_total,grand_total,created_at").eq("organization_id",org.id).eq("vehicle_id",vehicle.id).order("created_at",{ascending:false})],
     ["rentals",supabase.from("rental_contracts").select("id,status,start_at,due_at,returned_at,daily_rate,total_amount,odometer_out,odometer_in").eq("organization_id",org.id).eq("vehicle_id",vehicle.id).order("created_at",{ascending:false})],
+    ["towJobs",supabase.from("tow_jobs").select("id,job_number,job_status,pickup_address,delivery_address,tow_type,created_at").eq("organization_id",org.id).eq("vehicle_vin",vehicle.vin).order("created_at",{ascending:false})],
     ["maintenance",supabase.from("vehicle_maintenance").select("id,service_date,mileage,category,description,vendor,cost,status,next_service_date").eq("organization_id",org.id).eq("vehicle_id",vehicle.id).order("service_date",{ascending:false})],
     ["reports",supabase.from("vehicle_reports").select("id,provider,report_status,provider_reference,created_at").eq("organization_id",org.id).eq("vehicle_id",vehicle.id).order("created_at",{ascending:false})],
     ["events",supabase.from("activity_events").select("id,event_type,source_module,summary,created_at").eq("organization_id",org.id).eq("vehicle_id",vehicle.id).order("created_at",{ascending:false}).limit(50)]
@@ -60,13 +61,13 @@ export default function VehicleIntelligence({supabase,org,user,role,initialSearc
    if(canSeeFinance)requests.push(["transactions",supabase.from("financial_transactions").select("id,transaction_date,direction,department,category,amount,description,reference_number,status").eq("organization_id",org.id).eq("vehicle_id",vehicle.id).order("transaction_date",{ascending:false})]);
    const results=await Promise.all(requests.map(async([key,query])=>[key,await query]));
    const failed=results.find(([,r])=>r.error);if(failed)throw failed[1].error;
-   const next={repairs:[],estimates:[],rentals:[],maintenance:[],reports:[],events:[],transactions:[]};
+   const next={repairs:[],estimates:[],rentals:[],towJobs:[],maintenance:[],reports:[],events:[],transactions:[]};
    for(const [key,r] of results)next[key]=r.data||[];
    setHistory(next);
   }catch(e){setError(e.message||"Could not load vehicle history.");}
   finally{setDetailLoading(false);}
  },[org?.id,supabase,canSeeFinance]);
- useEffect(()=>{if(selected)loadHistory(selected);else setHistory({repairs:[],estimates:[],rentals:[],maintenance:[],reports:[],events:[],transactions:[]});},[selectedId,selected?.id,loadHistory]);
+ useEffect(()=>{if(selected)loadHistory(selected);else setHistory({repairs:[],estimates:[],rentals:[],towJobs:[],maintenance:[],reports:[],events:[],transactions:[]});},[selectedId,selected?.id,loadHistory]);
 
  const customer=selected?.customer_id?customers.find(c=>c.id===selected.customer_id):null;
  const stat=(label,value)=><div style={{...panel,margin:0,flex:"1 1 120px"}}><div style={muted}>{label}</div><strong style={{display:"block",fontSize:25,color:gold,marginTop:6}}>{value}</strong></div>;
@@ -96,6 +97,7 @@ export default function VehicleIntelligence({supabase,org,user,role,initialSearc
      {section("Repair history",history.repairs,r=><><strong>RO {r.repair_order_number||"—"} · {r.status}</strong><div style={muted}>{r.complaint||r.diagnosis||"No repair notes"} · Opened {date(r.opened_at||r.created_at)}{r.completed_at?" · Completed "+date(r.completed_at):""}</div></>)}
      {section("Estimates",history.estimates,e=><><strong>Estimate {e.estimate_number||"—"} · {money(e.grand_total)}</strong><div style={muted}>{e.status} · {date(e.created_at)}</div></>)}
      {section("Rental history",history.rentals,r=><><strong>{r.status} · {money(r.daily_rate)}/day</strong><div style={muted}>{date(r.start_at)} – {date(r.returned_at||r.due_at)} · Odometer {r.odometer_out??"—"} to {r.odometer_in??"—"}</div></>)}
+     {section("Tow & transport activity",history.towJobs,t=><><strong>Job {t.job_number||"—"} · {t.job_status}</strong><div style={muted}>{t.tow_type||"Tow"} · {t.pickup_address||"Pickup not recorded"} → {t.delivery_address||"Delivery not recorded"} · {date(t.created_at)}</div></>)}
      {section("Maintenance & service",history.maintenance,m=><><strong>{m.category||"Service"} · {date(m.service_date)}</strong><div style={muted}>{m.description||"No description"} · {m.mileage??"—"} miles · {m.vendor||"Vendor not recorded"} · {money(m.cost)}</div>{m.next_service_date&&<div style={muted}>Next service: {date(m.next_service_date)}</div>}</>)}
      {section("Vehicle reports",history.reports,r=><><strong>{r.provider||"Vehicle report"} · {r.report_status}</strong><div style={muted}>{r.provider_reference||"No provider reference"} · {date(r.created_at)}</div></>)}
      {canSeeFinance&&section("Recorded vehicle financial activity",history.transactions,t=><><strong>{t.direction==="income"?"+":"−"}{money(t.amount)} · {t.category||t.department}</strong><div style={muted}>{date(t.transaction_date)} · {t.description||"No description"} · {t.status}</div></>)}
