@@ -58,11 +58,9 @@ export default function PartsInventoryCenter({supabase,org,user,role,data}){
    if(!normalized.length||normalized.some(x=>!x.inventory_item_id||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.unit_cost)||x.unit_cost<0))throw new Error("Each PO line needs an inventory item, positive quantity and nonnegative cost.");
    const subtotal=normalized.reduce((sum,x)=>sum+x.quantity*x.unit_cost,0),tax=Number(poForm.tax_amount||0);
    if(!Number.isFinite(tax)||tax<0)throw new Error("Tax cannot be negative.");
-   const {data:po,error:e1}=await supabase.from("purchase_orders").insert({organization_id:org.id,branch_id:poForm.branch_id||null,po_number:poForm.po_number.trim(),vendor_name:poForm.vendor_name.trim(),order_date:dateToday(),expected_date:poForm.expected_date||null,status:"draft",subtotal,tax_amount:tax,notes:poForm.notes.trim()||null,requested_by:user.id,created_by:user.id}).select().single();
+   const rpcLines=normalized.map(x=>({inventory_item_id:x.inventory_item_id,description:x.description.trim()||null,quantity:x.quantity,unit_cost:x.unit_cost}));
+   const {data:poId,error:e1}=await supabase.rpc("create_parts_purchase_order",{p_organization_id:org.id,p_po_number:poForm.po_number.trim(),p_vendor_name:poForm.vendor_name.trim(),p_expected_date:poForm.expected_date||null,p_branch_id:poForm.branch_id||null,p_tax_amount:tax,p_notes:poForm.notes.trim()||null,p_lines:rpcLines});
    if(e1)throw e1;
-   const payload=normalized.map(x=>{const item=items.find(y=>y.id===x.inventory_item_id);return {organization_id:org.id,purchase_order_id:po.id,inventory_item_id:x.inventory_item_id,part_number:item?.part_number||null,description:x.description.trim()||item?.description||"Part",quantity:x.quantity,unit_cost:x.unit_cost,created_by:user.id};});
-   const {error:e2}=await supabase.from("purchase_order_lines").insert(payload);
-   if(e2)throw new Error("PO header saved as draft, but its lines could not be saved: "+e2.message);
    setNotice("Purchase order saved as draft and linked to inventory items.");setPoForm({po_number:"",vendor_name:"",expected_date:"",branch_id:"",tax_amount:"0",notes:""});setPoLines([newLine()]);setShowPoForm(false);await load();
   }catch(e){setError(e.message||"Could not create purchase order.");}finally{setBusy(false);}
  };
