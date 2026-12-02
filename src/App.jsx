@@ -146,7 +146,7 @@ export default function App(){
  const moduleAllowed=section=>!org?.subscription_enforcement_enabled||!moduleRequirements[section]||(access.hasPlan&&moduleRequirements[section].some(code=>access.modules.includes(code)));
  const content=()=>{
   if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user}/>;
-  if(section==="copilot")return <AICopilot org={org} data={data} user={user}/>;
+  if(section==="copilot")return <AICopilot org={org} data={data} user={user} supabase={supabase}/>;
   if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user}/>;
   if(section==="tasks")return <TaskCenter supabase={supabase} org={org} user={user}/>;
   if(section==="ai_studio")return ["owner","admin"].includes(orgRole)?<AIStudio supabase={supabase} org={org} user={user} role={orgRole}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Organization owner or admin access is required.</p></div>;
