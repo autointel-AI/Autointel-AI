@@ -20,10 +20,10 @@ export default function PartsInventoryCenter({supabase,org,user,role,data}){
   if(!org?.id)return;setLoading(true);setError("");
   try{
    const [i,o,l,m,a]=await Promise.all([
-    supabase.from(canManage?"parts_inventory_manager_view":"parts_inventory").select(canManage?"*":"id,sku,part_number,description,category,on_hand,reorder_point,location,is_active,branch_id").eq("organization_id",org.id).order("description"),
+    canManage?supabase.rpc("get_manager_parts_inventory",{p_organization_id:org.id}):supabase.from("parts_inventory").select("id,sku,part_number,description,category,on_hand,reorder_point,location,is_active,branch_id").eq("organization_id",org.id).order("description"),
     supabase.from("purchase_orders").select("*").eq("organization_id",org.id).order("order_date",{ascending:false}).limit(100),
     supabase.from("purchase_order_lines").select("*").eq("organization_id",org.id).order("created_at"),
-    supabase.from(canManage?"parts_inventory_movements_manager_view":"parts_inventory_movements").select(canManage?"*":"id,inventory_item_id,movement_type,quantity_delta,notes,created_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(100),
+    canManage?supabase.rpc("get_manager_parts_movements",{p_organization_id:org.id}):supabase.from("parts_inventory_movements").select("id,inventory_item_id,movement_type,quantity_delta,notes,created_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(100),
     supabase.from("organization_branch_memberships").select("branch_id,department").eq("organization_id",org.id).eq("user_id",user.id)
    ]);
    if(i.error)throw i.error;
