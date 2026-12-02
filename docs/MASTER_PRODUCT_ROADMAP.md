@@ -166,3 +166,9 @@ Next financial milestones:
 - Vehicle acquisition and recon costing with sale proceeds to calculate complete vehicle gross.
 - Job costing for repair orders, rentals and tow jobs with linked parts, labor and subcontractor costs.
 - Accrual accounting and formal P&L only after the accounting model is designed and reconciled.
+
+
+Executive Manager integration:
+- The owner/admin briefing now reads posted financial transactions for the current month and displays recorded income, expenses and net cash movement.
+- The financial summary links directly to Financial Intelligence.
+- Values are sourced from the new ledger and are explicitly described as recorded cash movement, not accrual profit or reconciled bank balances.
