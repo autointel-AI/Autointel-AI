@@ -37,7 +37,7 @@ export default function AICopilot({org,user,supabase,role}){
   if(!canManage)next.team=[];
   setWorkflow(next);if(issues.length)setWorkflowError("Some workflow panels could not load: "+issues.join(" · "));
   setWorkflowLoading(false);
- },[org?.id,supabase,canManage]);
+ },[org?.id,supabase,canManage,user?.id]);
  useEffect(()=>{setMessages([]);setConversationId(null);loadConversations();},[loadConversations]);
  useEffect(()=>{loadWorkflow();},[loadWorkflow]);
  const now=Date.now();
