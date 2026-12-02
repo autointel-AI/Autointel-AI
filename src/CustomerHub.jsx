@@ -7,7 +7,7 @@ const button = { background:"linear-gradient(135deg,#f0d477,#b58b24)", color:"#1
 const label = { display:"grid", gap:6, color:gold, fontSize:12 };
 
 const blank = { customer_type:"individual", first_name:"", last_name:"", company_name:"", email:"", phone:"", alternate_phone:"", preferred_contact_method:"phone", street_address:"", city:"", state:"", postal_code:"", notes:"" };
-const displayName = value => value.customer_type === "business" ? (value.company_name || [value.first_name,value.last_name].filter(Boolean).join(" ")) : [value.first_name,value.last_name].filter(Boolean).join(" ");
+const displayName = value => value.customer_type === "individual" ? [value.first_name,value.last_name].filter(Boolean).join(" ") : (value.company_name || [value.first_name,value.last_name].filter(Boolean).join(" "));
 
 export default function CustomerHub({ supabase, org, user }) {
   const [customers,setCustomers] = useState([]);
