@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useState} from "react";
 const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:16,marginBottom:14},input={width:"100%",boxSizing:"border-box",padding:12,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"},button={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"10px 14px",fontWeight:800,cursor:"pointer"};
-const prompts=["Give me a business overview","Which repair orders need attention?","Summarize our inventory","What rentals are due soon?","Summarize our collision estimates","What should I follow up on today?"];
+const prompts=["Give me a business overview","Which repair orders need attention?","Summarize our inventory","Which parts are below reorder level?","Show overdue customer invoices and vendor bills","What rentals are due soon?","Summarize our collision estimates","What should I follow up on today?"];
 export default function AICopilot({org,user,supabase}){
  const [question,setQuestion]=useState("Give me a business overview.");
  const [messages,setMessages]=useState([]),[conversations,setConversations]=useState([]),[conversationId,setConversationId]=useState(null);
