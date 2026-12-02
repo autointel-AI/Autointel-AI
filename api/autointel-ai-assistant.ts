@@ -8,6 +8,7 @@ const moduleRoleAccess: Record<string,string[]> = {
   body_shop:["collision_suite","service_management","parts_inventory","mechanical_suite"],
   fleet:["rental_fleet","loaner_management","tow_center","transportation"],
   staff:["dealer_management","service_management"],
+  dispatcher:["tow_center","transportation"],
 };
 const safeRows=(rows:any[],fields:string[]) => (rows||[]).map(row=>Object.fromEntries(fields.filter(k=>row[k]!==undefined).map(k=>[k,row[k]])));
 
