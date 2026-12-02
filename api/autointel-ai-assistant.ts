@@ -33,7 +33,7 @@ export default async function handler(req:any,res:any){
     if(!organizationId||!question)return res.status(400).json({error:"A workspace and question are required."});
     if(question.length>8000)return res.status(413).json({error:"Please keep each question under 8,000 characters."});
 
-    const {data:membership,error:membershipError}=await db.from("organization_memberships").select("role,organizations(name)").eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
+    const {data:membership,error:membershipError}=await db.from("organization_memberships").select("role,organizations(name,subscription_enforcement_enabled)").eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
     if(membershipError||!membership)return res.status(403).json({error:"You do not have access to this AutoIntel workspace."});
     const role=String(membership.role||"staff"),orgName=(membership.organizations as any)?.name||"your dealership";
     const roleModules=moduleRoleAccess[role]||[];
@@ -42,8 +42,20 @@ export default async function handler(req:any,res:any){
     if(profileError)return res.status(500).json({error:"Could not load the dealership AI settings."});
     if(profile?.enabled===false)return res.status(403).json({error:"The dealership administrator has disabled the AI assistant."});
     const configuredModules=Array.isArray(profile?.allowed_modules)?profile.allowed_modules.map(String):roleModules;
-    const allowed=roleModules.filter(module=>configuredModules.includes(module));
-    if(!allowed.length)return res.status(403).json({error:"The AI assistant has no modules enabled for your role."});
+    let subscribedModules=roleModules;
+    if(Boolean((membership.organizations as any)?.subscription_enforcement_enabled)){
+      const [planResult,moduleResult]=await Promise.all([
+        db.from("organization_plan_subscriptions").select("status,ends_at").eq("organization_id",organizationId).in("status",["active","trialing"]),
+        db.from("organization_subscriptions").select("status,ends_at,subscription_catalog(product_code)").eq("organization_id",organizationId).in("status",["active","trialing"])
+      ]);
+      if(planResult.error||moduleResult.error)return res.status(500).json({error:"Could not verify your AI module subscriptions."});
+      const now=Date.now(),valid=(row:any)=>!row.ends_at||new Date(row.ends_at).getTime()>now;
+      const hasPlan=(planResult.data||[]).some(valid);
+      if(!hasPlan)return res.status(403).json({error:"An active AutoIntel platform plan is required to use the AI assistant."});
+      subscribedModules=(moduleResult.data||[]).filter(valid).map((row:any)=>row.subscription_catalog?.product_code).filter(Boolean);
+    }
+    const allowed=roleModules.filter(module=>configuredModules.includes(module)&&subscribedModules.includes(module));
+    if(!allowed.length)return res.status(403).json({error:"No AI-enabled modules are currently available for your role and subscription."});
 
     if(conversationId){
       const {data:existing,error}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).maybeSingle();
