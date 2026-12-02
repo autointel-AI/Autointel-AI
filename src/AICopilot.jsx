@@ -8,7 +8,7 @@ export default function AICopilot({org,user,supabase,role}){
  const [question,setQuestion]=useState("Give me a business overview.");
  const [messages,setMessages]=useState([]),[conversations,setConversations]=useState([]),[conversationId,setConversationId]=useState(null);
  const [loading,setLoading]=useState(false),[historyLoading,setHistoryLoading]=useState(true),[error,setError]=useState(""),[usage,setUsage]=useState(null);
- const [workflow,setWorkflow]=useState({tasks:[],documents:[],rentals:[],parts:[],team:[],approvals:[],schedules:[]}),[workflowLoading,setWorkflowLoading]=useState(true),[workflowError,setWorkflowError]=useState("");
+ const [workflow,setWorkflow]=useState({tasks:[],documents:[],rentals:[],parts:[],team:[],approvals:[],schedules:[],notifications:[]}),[workflowLoading,setWorkflowLoading]=useState(true),[workflowError,setWorkflowError]=useState("");
  const [taskTitle,setTaskTitle]=useState(""),[taskDescription,setTaskDescription]=useState(""),[taskDepartment,setTaskDepartment]=useState("general"),[taskPriority,setTaskPriority]=useState("normal"),[taskDue,setTaskDue]=useState(""),[taskAssignee,setTaskAssignee]=useState("");
  const [scheduleTitle,setScheduleTitle]=useState(""),[scheduleDescription,setScheduleDescription]=useState(""),[scheduleFrequency,setScheduleFrequency]=useState("weekly"),[scheduleNext,setScheduleNext]=useState(""),[scheduleAssignee,setScheduleAssignee]=useState("");
  const [workflowBusy,setWorkflowBusy]=useState(false),[workflowNotice,setWorkflowNotice]=useState("");
@@ -28,10 +28,11 @@ export default function AICopilot({org,user,supabase,role}){
    ["parts",supabase.from("parts_inventory").select("id,sku,part_number,description,on_hand,reorder_point,is_active").eq("organization_id",org.id).eq("is_active",true).order("on_hand",{ascending:true}).limit(50)],
    ["approvals",supabase.from("ai_action_approvals").select("id,requested_by,action_type,action_payload,status,reviewed_by,reviewed_at,created_at,expires_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(40)],
    ["schedules",supabase.from("follow_up_schedules").select("id,title,description,department,priority,assigned_to,frequency,next_run_at,is_active,last_generated_at").eq("organization_id",org.id).order("next_run_at",{ascending:true}).limit(40)],
+   ["notifications",supabase.from("user_notifications").select("id,notification_type,title,message,entity_type,entity_id,read_at,created_at").eq("organization_id",org.id).eq("user_id",user.id).order("created_at",{ascending:false}).limit(30)],
    ...(canManage?[["team",supabase.from("organization_memberships").select("user_id,role").eq("organization_id",org.id).order("role",{ascending:true})]]:[])
   ];
   const results=await Promise.all(specs.map(async([key,query])=>({key,...await query})));
-  const next={tasks:[],documents:[],rentals:[],parts:[],team:[],approvals:[],schedules:[]},issues=[];
+  const next={tasks:[],documents:[],rentals:[],parts:[],team:[],approvals:[],schedules:[],notifications:[]},issues=[];
   results.forEach(({key,data,error})=>{if(error)issues.push(key+": "+error.message);else next[key]=data||[];});
   if(!canManage)next.team=[];
   setWorkflow(next);if(issues.length)setWorkflowError("Some workflow panels could not load: "+issues.join(" · "));
@@ -78,6 +79,11 @@ export default function AICopilot({org,user,supabase,role}){
   send("Prepare a customer or staff follow-up draft for this item. Use only these facts, do not send anything, and include a short subject plus message: "+description);
  };
  const overdueCount=priorities.filter(x=>x.overdue).length;
+ const unreadNotifications=workflow.notifications.filter(n=>!n.read_at);
+ const markNotificationRead=async(notification)=>taskAction(async()=>{
+  const {data,error}=await supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("id",notification.id).eq("organization_id",org.id).eq("user_id",user.id).is("read_at",null).select("id").maybeSingle();
+  if(error)throw error;if(!data?.id)throw Error("This notification was already marked read or is unavailable.");setWorkflowNotice("Notification marked as read.");
+ });
  const escalations=workflow.tasks.filter(t=>openStatus(t.status)&&((t.due_at&&now-new Date(t.due_at).getTime()>24*60*60*1000)||["urgent","high"].includes(String(t.priority).toLowerCase())));
  const unassigned=workflow.tasks.filter(t=>openStatus(t.status)&&!t.assigned_to);
  const taskAction=async fn=>{setWorkflowBusy(true);setWorkflowNotice("");setWorkflowError("");try{await fn();await loadWorkflow();}catch(e){setWorkflowError(e.message||"Workflow action failed.");}finally{setWorkflowBusy(false);}};
@@ -136,6 +142,12 @@ export default function AICopilot({org,user,supabase,role}){
     <button type="button" style={{...button,padding:"7px 10px",fontSize:11}} disabled={loading} onClick={()=>draftFor(item)}>Draft follow-up</button>
    </div>):<p style={{color:"#888",fontSize:13}}>No open tasks, overdue open finance documents or active rentals were returned by the available workspace queries.</p>}
    {workflowNotice&&<p style={{color:"#a9d9a9",fontSize:12}}>{workflowNotice}</p>}
+   <h3 style={{color:gold,fontSize:14,margin:"18px 0 8px"}}>Notifications <span style={{fontSize:11,color:"#aaa",fontWeight:400}}>({workflowLoading?"…":unreadNotifications.length} unread)</span></h3>
+   {workflow.notifications.length?workflow.notifications.map(notification=><div key={notification.id} style={{display:"flex",justifyContent:"space-between",gap:9,alignItems:"flex-start",borderTop:"1px solid #403316",padding:"9px 0",opacity:notification.read_at?.65:1}}>
+    <div style={{minWidth:0,flex:1}}><strong style={{fontSize:12,color:notification.notification_type==="task_escalation"?"#ffb29f":"#e8d28b"}}>{notification.title}</strong><div style={{fontSize:11,color:"#aaa",marginTop:3}}>{notification.message}</div><div style={{fontSize:10,color:"#777",marginTop:3}}>{dateLabel(notification.created_at)}</div></div>
+    {!notification.read_at&&<button type="button" style={{...button,padding:"6px 8px",fontSize:10}} disabled={workflowBusy} onClick={()=>markNotificationRead(notification)}>Mark read</button>}
+   </div>):<p style={{fontSize:12,color:"#888"}}>No notifications yet. Daily escalation and recurring-task notices will appear here after the scheduler is enabled.</p>}
+
    <h3 style={{color:gold,fontSize:14,margin:"18px 0 8px"}}>Task management</h3>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8,marginBottom:10}}>
     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:gold,fontSize:20}}>{workflowLoading?"—":unassigned.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Unassigned open tasks</div></div>
