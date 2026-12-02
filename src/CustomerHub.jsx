@@ -95,7 +95,7 @@ export default function CustomerHub({ supabase, org, user, role }) {
   const updatePortalRequest = async (row,status) => {
     if (!["owner","admin"].includes(role)) return;
     setPortalBusy(true); setError(""); setNotice("");
-    const response=status==="reviewing"?"The business is reviewing your request.":status==="declined"?"The business could not accept this request.":"The business marked this request as completed.";
+    const response=status==="reviewing"?"The business is reviewing your request.":status==="declined"?"The business could not accept this request.":status==="accepted"?"The business confirmed your estimate approval.":"The business marked this request as handled.";
     const {error}=await supabase.from("customer_portal_actions").update({status,business_response:response,responded_by:user.id,responded_at:new Date().toISOString()}).eq("id",row.id).eq("organization_id",org.id);
     if(error) setError(error.message);
     else { setNotice("Customer request updated."); await loadProfile(selected); }
@@ -188,7 +188,7 @@ export default function CustomerHub({ supabase, org, user, role }) {
               <strong>{row.action_type.replaceAll("_"," ")} · {row.status}</strong>
               <p style={{color:"#aaa",fontSize:12}}>{row.message||"No message"} · {new Date(row.created_at).toLocaleString()}</p>
               {row.preferred_at&&<p style={{color:"#aaa",fontSize:12}}>Preferred time requested: {new Date(row.preferred_at).toLocaleString()} (not booked)</p>}
-              {row.status!=="completed"&&row.status!=="declined"&&<div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
+              {row.status!=="completed"&&row.status!=="declined"&&row.status!=="accepted"&&<div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
                 <button style={button} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"reviewing")}>Mark reviewing</button>
                 <button style={{...button,background:"#292313",color:gold}} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"completed")}>Complete</button>
                 <button style={{...button,background:"#432323",color:"#fff"}} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"declined")}>Decline</button>
