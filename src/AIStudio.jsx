@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from "react";
 const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:16,marginBottom:14},input={width:"100%",boxSizing:"border-box",padding:11,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"},button={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"10px 14px",fontWeight:800,cursor:"pointer"},label={display:"grid",gap:6,color:gold,fontSize:12};
-const defaults={agent_name:"AutoIntel AI Assistant",business_name:"",greeting:"Thank you for contacting us. How can I help you today?",enabled:true,enabled_channels:["web"],supported_languages:["en"],voice_style:"professional_friendly",business_hours:{},allowed_modules:["dealer_management","service_management","collision_suite","rental_fleet","tow_center"],allowed_actions:["read_records","summarize","draft_message","create_followup_task"],require_approval_for:["send_external_message","change_price","issue_refund","approve_financing","submit_insurance_claim","dispatch_tow","book_paid_service"],handoff_phone:"",system_instructions:""};
+const defaults={enabled_channels_text:"web",supported_languages_text:"en",allowed_modules_text:"dealer_management, service_management, collision_suite, rental_fleet, tow_center",allowed_actions_text:"read_records, summarize, draft_message, create_followup_task",require_approval_for_text:"send_external_message, change_price, issue_refund, approve_financing, submit_insurance_claim, dispatch_tow, book_paid_service",agent_name:"AutoIntel AI Assistant",business_name:"",greeting:"Thank you for contacting us. How can I help you today?",enabled:true,enabled_channels:["web"],supported_languages:["en"],voice_style:"professional_friendly",business_hours:{},allowed_modules:["dealer_management","service_management","collision_suite","rental_fleet","tow_center"],allowed_actions:["read_records","summarize","draft_message","create_followup_task"],require_approval_for:["send_external_message","change_price","issue_refund","approve_financing","submit_insurance_claim","dispatch_tow","book_paid_service"],handoff_phone:"",system_instructions:""};
 const csv=x=>(x||[]).join(", ");
 const arr=x=>x.split(",").map(v=>v.trim()).filter(Boolean);
 export default function AIStudio({supabase,org,user,role}){
@@ -13,7 +13,7 @@ export default function AIStudio({supabase,org,user,role}){
    supabase.from("ai_action_approvals").select("*").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(50)
   ]);
   if(p.error||a.error)setError((p.error||a.error).message);
-  if(p.data)setProfile({...defaults,...p.data});
+  if(p.data)setProfile({...defaults,...p.data,enabled_channels_text:csv(p.data.enabled_channels),supported_languages_text:csv(p.data.supported_languages),allowed_modules_text:csv(p.data.allowed_modules),allowed_actions_text:csv(p.data.allowed_actions),require_approval_for_text:csv(p.data.require_approval_for)});
   setApprovals(a.data||[]);
   setLoading(false);
  };
