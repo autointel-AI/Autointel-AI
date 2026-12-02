@@ -267,3 +267,6 @@ Limitations / next steps:
 - Payment collection remains unavailable until a payment processor and server-side webhook workflow are configured and tested.
 - Existing repair orders, estimates and rentals without a linked `customer_id` must be linked before they appear in the portal.
 - The portal is in the development branch and has not been deployed to the live website.
+
+- When an owner/admin accepts a customer estimate-approval request, a database trigger updates the linked estimate to `approved` in the same transaction. The customer cannot self-approve or alter the estimate directly.
+- Customer portal API grants are explicitly limited: access/action tables allow select/insert/update; customer-facing views are select-only. No customer-facing delete or direct payment-write permissions are granted.
