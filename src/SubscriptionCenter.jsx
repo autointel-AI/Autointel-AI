@@ -12,6 +12,7 @@ export default function SubscriptionCenter({supabase,org,user}){
  const [catalog,setCatalog]=useState([]);
  const [requests,setRequests]=useState([]);
  const [subscriptions,setSubscriptions]=useState([]);
+ const [planSubscriptions,setPlanSubscriptions]=useState([]);
  const [interval,setInterval]=useState("monthly");
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -23,15 +24,16 @@ export default function SubscriptionCenter({supabase,org,user}){
   if(!org?.id||!user?.id)return;
   setBusy(true);setError("");
   try{
-   const [p,c,r,s,m]=await Promise.all([
+   const [p,c,r,s,m,ps]=await Promise.all([
     supabase.from("subscription_plans").select("*").eq("is_active",true).order("monthly_price_cents",{ascending:true,nullsFirst:false}),
     supabase.from("subscription_catalog").select("*").eq("is_active",true).order("product_name"),
     supabase.from("organization_subscription_requests").select("*").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(30),
     supabase.from("organization_subscriptions").select("id,catalog_product_id,status,billing_interval,agreed_price_cents,renews_at").eq("organization_id",org.id),
-    supabase.from("organization_memberships").select("role").eq("organization_id",org.id).eq("user_id",user.id).maybeSingle()
+    supabase.from("organization_memberships").select("role").eq("organization_id",org.id).eq("user_id",user.id).maybeSingle(),
+    supabase.from("organization_plan_subscriptions").select("id,status,billing_interval,agreed_price_cents,renews_at,ends_at,subscription_plans(plan_code,plan_name)").eq("organization_id",org.id)
    ]);
-   for(const x of [p,c,r,s,m])if(x.error)throw x.error;
-   setPlans(p.data||[]);setCatalog(c.data||[]);setRequests(r.data||[]);setSubscriptions(s.data||[]);
+   for(const x of [p,c,r,s,m,ps])if(x.error)throw x.error;
+   setPlans(p.data||[]);setCatalog(c.data||[]);setRequests(r.data||[]);setSubscriptions(s.data||[]);setPlanSubscriptions(ps.data||[]);
    setCanManage(["owner","admin"].includes(m.data?.role||""));
   }catch(e){setError(e.message||"Could not load subscription information.");}
   finally{setBusy(false);setLoaded(true);}
@@ -42,7 +44,8 @@ export default function SubscriptionCenter({supabase,org,user}){
  const pendingKeys=useMemo(()=>new Set(requests.filter(x=>x.status==="pending").map(x=>x.plan_id||x.catalog_product_id)),[requests]);
  const productById=useMemo(()=>Object.fromEntries(catalog.map(x=>[x.id,x])),[catalog]);
  const planById=useMemo(()=>Object.fromEntries(plans.map(x=>[x.id,x])),[plans]);
- const activeByProduct=useMemo(()=>Object.fromEntries(subscriptions.filter(x=>["active","trialing","pending"].includes(x.status)).map(x=>[x.catalog_product_id,x])),[subscriptions]);
+ const activeByProduct=useMemo(()=>Object.fromEntries(subscriptions.filter(x=>["active","trialing"].includes(x.status)).map(x=>[x.catalog_product_id,x])),[subscriptions]);
+ const activePlans=useMemo(()=>planSubscriptions.filter(x=>["active","trialing"].includes(x.status)),[planSubscriptions]);
 
  const request=async({type,plan,product})=>{
   if(!canManage){setError("Only an organization owner or admin can request subscription changes.");return;}
@@ -79,18 +82,23 @@ export default function SubscriptionCenter({supabase,org,user}){
     {["monthly","annual"].map(v=><button key={v} onClick={()=>setInterval(v)} style={{...button,background:interval===v?"linear-gradient(135deg,#f0d477,#b58b24)":"#222",color:interval===v?"#111":"#ddd",border:interval===v?0:"1px solid #57451d"}}>{v==="monthly"?"Monthly":"Annual · save 15%"}</button>)}
    </div>
   </div>
+  <section style={panel}>
+   <h2 style={{color:gold,fontSize:19,marginTop:0}}>Current company subscriptions</h2>
+   {!activePlans.length&&!subscriptions.some(x=>["active","trialing"].includes(x.status))?<p style={muted}>No active plan or add-on has been activated yet. Requests do not start billing or grant access.</p>:<div style={{display:"grid",gap:8}}>{activePlans.map(x=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderBottom:"1px solid #403316",padding:"8px 0"}}><strong>{x.subscription_plans?.plan_name||"Platform plan"}</strong><span style={muted}>{x.status} · {x.billing_interval} · {money(x.agreed_price_cents)}</span></div>)}{subscriptions.filter(x=>["active","trialing"].includes(x.status)).map(x=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderBottom:"1px solid #403316",padding:"8px 0"}}><strong>{productById[x.catalog_product_id]?.product_name||"Module / integration"}</strong><span style={muted}>{x.status} · {x.billing_interval} · {money(x.agreed_price_cents)}</span></div>)}</div>}
+  </section>
   <section>
    <h2 style={{color:gold,fontSize:19}}>Platform plans</h2>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
     {plans.map(plan=>{
      const price=interval==="annual"?(plan.annual_price_cents??annualFromMonthly(plan.monthly_price_cents)):plan.monthly_price_cents;
      const alreadyPending=pendingKeys.has(plan.id);
+     const current=activePlans.find(x=>x.subscription_plans?.plan_code===plan.plan_code);
      return <div key={plan.id} style={{...panel,display:"flex",flexDirection:"column",gap:10}}>
       <div><strong style={{fontSize:19}}>{plan.plan_name}</strong><p style={muted}>{plan.description}</p></div>
       <div style={{fontSize:27,fontWeight:800,color:gold}}>{plan.pricing_status==="quote_required"?"Custom":money(price)}<span style={{fontSize:12,color:"#aaa",fontWeight:400}}>{price==null?"":interval==="annual"?" / year":" / month"}</span></div>
       <div style={muted}>{plan.trial_days}-day trial proposed · final activation requires billing setup</div>
       <div style={{display:"flex",flexWrap:"wrap",gap:6}}>{(plan.included_modules||[]).map(x=><span key={x} style={chip}>{x.replaceAll("_"," ")}</span>)}</div>
-      <button disabled={busy||alreadyPending||!canManage} onClick={()=>request({type:"plan",plan})} style={{...button,marginTop:"auto",opacity:(busy||alreadyPending||!canManage)?0.55:1}}>{alreadyPending?"Request pending":canManage?"Request this plan":"Owner/admin only"}</button>
+      <button disabled={busy||alreadyPending||!!current||!canManage} onClick={()=>request({type:"plan",plan})} style={{...button,marginTop:"auto",opacity:(busy||alreadyPending||!!current||!canManage)?0.55:1}}>{current?"Current plan: "+current.status:alreadyPending?"Request pending":canManage?"Request this plan":"Owner/admin only"}</button>
      </div>;
     })}
    </div>
