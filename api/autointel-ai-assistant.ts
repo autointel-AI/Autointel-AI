@@ -2,9 +2,9 @@ import { createClient } from "@supabase/supabase-js";
 import { getVercelOidcToken } from "@vercel/oidc";
 
 const moduleRoleAccess: Record<string,string[]> = {
-  owner:["dealer_management","service_management","parts_inventory","loaner_management","collision_suite","mechanical_suite","rental_fleet","transportation","tow_center","tow_network","ai_copilot"],
-  admin:["dealer_management","service_management","parts_inventory","loaner_management","collision_suite","mechanical_suite","rental_fleet","transportation","tow_center","tow_network","ai_copilot"],
-  dealer:["dealer_management","service_management","parts_inventory","loaner_management"],
+  owner:["dealer_management","service_management","finance_management","parts_inventory","loaner_management","collision_suite","mechanical_suite","rental_fleet","transportation","tow_center","tow_network","ai_copilot"],
+  admin:["dealer_management","service_management","finance_management","parts_inventory","loaner_management","collision_suite","mechanical_suite","rental_fleet","transportation","tow_center","tow_network","ai_copilot"],
+  dealer:["dealer_management","service_management","finance_management","parts_inventory","loaner_management"],
   body_shop:["collision_suite","service_management","parts_inventory","mechanical_suite"],
   fleet:["rental_fleet","loaner_management","tow_center","transportation"],
   staff:["dealer_management","service_management"],
@@ -81,6 +81,15 @@ export default async function handler(req:any,res:any){
       snapshots[key]={totalRecords:count||0,latestRecords:safeRows(data||[],fields)};
     };
     if(allowed.includes("dealer_management"))jobs.push(load("inventory","vehicles",["year","make","model","trim","stock_number","status","mileage","created_at"]));
+    if(allowed.includes("finance_management")){
+      jobs.push(load("receivables_payables","ar_ap_documents",["direction","document_number","party_name","issue_date","due_date","department","description","subtotal","tax_amount","total_amount","document_status","created_at"]));
+      jobs.push(load("recorded_payments","ar_ap_payments",["document_id","payment_date","amount","payment_method","reference_number","created_at"]));
+      jobs.push(load("payment_reminders","ar_ap_reminder_events",["document_id","channel","reminder_stage","scheduled_for","status","sent_at","created_at"]));
+    }
+    if(allowed.includes("parts_inventory")){
+      jobs.push(load("parts_inventory","parts_inventory",["sku","part_number","description","category","unit_cost","on_hand","reorder_point","location","is_active","created_at"]));
+      jobs.push(load("purchase_orders","purchase_orders",["po_number","vendor_name","order_date","expected_date","status","subtotal","tax_amount","created_at"]));
+    }
     if(["dealer_management","service_management","collision_suite","rental_fleet","tow_center"].some(m=>allowed.includes(m)))jobs.push(load("customers","customers",["display_name","customer_type","city","state","status","created_at"]));
     if(allowed.includes("service_management")||allowed.includes("mechanical_suite")){
       jobs.push(load("repair_orders","repair_orders",["repair_order_number","customer_name","complaint","diagnosis","status","opened_at","completed_at","created_at"]));
