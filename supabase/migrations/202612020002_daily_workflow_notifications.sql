@@ -15,6 +15,7 @@ create table if not exists public.user_notifications (
 create index if not exists user_notifications_user_created_idx on public.user_notifications(user_id, created_at desc);
 create index if not exists user_notifications_unread_idx on public.user_notifications(user_id, created_at desc) where read_at is null;
 alter table public.user_notifications enable row level security;
+create index if not exists business_tasks_daily_escalation_due_idx on public.business_tasks(due_at) where due_at is not null and lower(status) not in ('completed','complete','cancelled','canceled','closed');
 drop policy if exists "Users view their own workspace notifications" on public.user_notifications;
 create policy "Users view their own workspace notifications" on public.user_notifications for select to authenticated
 using (user_id = (select auth.uid()) and exists (select 1 from public.organization_memberships m where m.organization_id = user_notifications.organization_id and m.user_id = (select auth.uid())));
