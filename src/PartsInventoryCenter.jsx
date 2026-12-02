@@ -20,10 +20,10 @@ export default function PartsInventoryCenter({supabase,org,user,role,data}){
   if(!org?.id)return;setLoading(true);setError("");
   try{
    const [i,o,l,m,a]=await Promise.all([
-    supabase.from("parts_inventory").select(canManage?"*":"id,sku,part_number,description,category,on_hand,reorder_point,location,is_active,branch_id").eq("organization_id",org.id).order("description"),
+    supabase.from(canManage?"parts_inventory_manager_view":"parts_inventory").select(canManage?"*":"id,sku,part_number,description,category,on_hand,reorder_point,location,is_active,branch_id").eq("organization_id",org.id).order("description"),
     supabase.from("purchase_orders").select("*").eq("organization_id",org.id).order("order_date",{ascending:false}).limit(100),
     supabase.from("purchase_order_lines").select("*").eq("organization_id",org.id).order("created_at"),
-    supabase.from("parts_inventory_movements").select(canManage?"*":"id,inventory_item_id,movement_type,quantity_delta,notes,created_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(100),
+    supabase.from(canManage?"parts_inventory_movements_manager_view":"parts_inventory_movements").select(canManage?"*":"id,inventory_item_id,movement_type,quantity_delta,notes,created_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(100),
     supabase.from("organization_branch_memberships").select("branch_id,department").eq("organization_id",org.id).eq("user_id",user.id)
    ]);
    if(i.error)throw i.error;
@@ -40,7 +40,7 @@ export default function PartsInventoryCenter({supabase,org,user,role,data}){
  const createItem=async e=>{
   e.preventDefault();if(!canManage)return;setBusy(true);setError("");setNotice("");
   try{
-   const {data:created,error:e1}=await supabase.from("parts_inventory").insert({organization_id:org.id,created_by:user.id,branch_id:itemForm.branch_id||null,sku:itemForm.sku.trim(),part_number:itemForm.part_number.trim()||null,description:itemForm.description.trim(),category:itemForm.category.trim()||null,unit_cost:Number(itemForm.unit_cost||0),on_hand:0,reorder_point:Number(itemForm.reorder_point||0),location:itemForm.location.trim()||null,is_active:true}).select().single();
+   const {data:created,error:e1}=await supabase.from("parts_inventory").insert({organization_id:org.id,created_by:user.id,branch_id:itemForm.branch_id||null,sku:itemForm.sku.trim(),part_number:itemForm.part_number.trim()||null,description:itemForm.description.trim(),category:itemForm.category.trim()||null,unit_cost:Number(itemForm.unit_cost||0),on_hand:0,reorder_point:Number(itemForm.reorder_point||0),location:itemForm.location.trim()||null,is_active:true}).select("id,sku,description").single();
    if(e1)throw e1;
    const opening=Number(itemForm.opening_quantity||0);
    if(opening>0){const {error:e2}=await supabase.rpc("record_parts_inventory_movement",{p_inventory_item_id:created.id,p_quantity_delta:opening,p_movement_type:"adjustment",p_unit_cost:Number(itemForm.unit_cost||0),p_notes:"Opening stock"});if(e2)throw new Error("Item created, but opening stock needs to be recorded: "+e2.message);}
