@@ -113,6 +113,7 @@ export default function AICopilot({org,user,supabase,role}){
  const reviewApproval=(approval,status)=>taskAction(async()=>{
   if(!canManage)throw Error("Only workspace owners and admins can review AI action requests.");
   if(approval.status!=="pending")throw Error("This request is no longer pending.");
+  if(approval.expires_at&&new Date(approval.expires_at).getTime()<=Date.now())throw Error("This approval request has expired.");
   const {error}=await supabase.from("ai_action_approvals").update({status,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq("id",approval.id).eq("organization_id",org.id).eq("status","pending");
   if(error)throw error;setWorkflowNotice("Approval decision recorded. This does not execute the requested action.");
  });
@@ -139,6 +140,7 @@ export default function AICopilot({org,user,supabase,role}){
     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:gold,fontSize:20}}>{workflowLoading?"—":unassigned.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Unassigned open tasks</div></div>
     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:"#ffb27d",fontSize:20}}>{workflowLoading?"—":escalations.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Escalation candidates</div></div>
    </div>
+   {canManage&&<div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"8px 0 12px"}}>{workflow.team.map(member=>{const count=workflow.tasks.filter(t=>openStatus(t.status)&&t.assigned_to===member.user_id).length;return <div key={member.user_id} style={{background:"#090909",border:"1px solid #403316",borderRadius:8,padding:9,minWidth:125}}><strong style={{color:gold,fontSize:17}}>{count}</strong><div style={{fontSize:10,color:"#aaa"}}>{member.role} · {member.user_id.slice(0,8)}</div><div style={{fontSize:10,color:"#777"}}>Open assigned tasks</div></div>;})}</div>}
    {canManage&&<div style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:12,marginBottom:12}}>
     <strong style={{color:gold,fontSize:13}}>Create and assign a task</strong>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8,marginTop:9}}>
@@ -153,7 +155,7 @@ export default function AICopilot({org,user,supabase,role}){
    </div>}
    {workflow.tasks.filter(t=>openStatus(t.status)).slice(0,12).map(task=><div key={task.id} style={{borderTop:"1px solid #403316",padding:"9px 0",display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
     <div style={{flex:1,minWidth:180}}><strong style={{fontSize:12}}>{task.title}</strong><div style={{fontSize:11,color:"#999"}}>{task.department} · {task.priority} · {task.status} · {task.assigned_to?"Assigned":"Unassigned"} · {task.due_at?dateLabel(task.due_at):"No due date"}</div></div>
-    <div style={{display:"flex",gap:6,alignItems:"center"}}>{task.assigned_to===user.id&&<button type="button" style={{...button,padding:"6px 8px",fontSize:10}} disabled={workflowBusy} onClick={()=>changeTask(task,{status:"in_progress"})}>Start</button>}{(canManage||task.assigned_to===user.id)&&<button type="button" style={{...button,padding:"6px 8px",fontSize:10}} disabled={workflowBusy} onClick={()=>changeTask(task,{status:"completed"})}>Complete</button>}</div>
+    <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>{canManage&&<select aria-label="Assign task" style={{...input,width:150,padding:6,fontSize:10}} value={task.assigned_to||""} disabled={workflowBusy} onChange={e=>changeTask(task,{assigned_to:e.target.value||null})}><option value="">Unassigned</option>{workflow.team.map(m=><option key={m.user_id} value={m.user_id}>{m.role} · {m.user_id.slice(0,8)}</option>)}</select>}{task.assigned_to===user.id&&<button type="button" style={{...button,padding:"6px 8px",fontSize:10}} disabled={workflowBusy} onClick={()=>changeTask(task,{status:"in_progress"})}>Start</button>}{(canManage||task.assigned_to===user.id)&&<button type="button" style={{...button,padding:"6px 8px",fontSize:10}} disabled={workflowBusy} onClick={()=>changeTask(task,{status:"completed"})}>Complete</button>}</div>
    </div>)}
    {canManage&&<><h3 style={{color:gold,fontSize:14,margin:"18px 0 8px"}}>Recurring follow-up schedules</h3>
     <div style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:12}}>
