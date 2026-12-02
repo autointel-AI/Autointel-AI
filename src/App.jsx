@@ -21,8 +21,9 @@ import VehicleAppraisalCenter from "./VehicleAppraisalCenter";
 import VehicleInspectionCenter from "./VehicleInspectionCenter";
 import DataImportCenter from "./DataImportCenter";
 import PartsInventoryCenter from "./PartsInventoryCenter";
+import EmployeeTimeClock from "./EmployeeTimeClock";
 
-const tabs=[["dashboard","Dashboard"],["opportunities","Opportunity Engine"],["customers","Customer Hub"],["vehicle_intel","Vehicle Intelligence"],["inspections","Vehicle Inspections"],["vehicles","Vehicles"],["parts","Parts & Purchasing"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["network","AutoIntel Network"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
+const tabs=[["dashboard","Dashboard"],["opportunities","Opportunity Engine"],["customers","Customer Hub"],["vehicle_intel","Vehicle Intelligence"],["inspections","Vehicle Inspections"],["vehicles","Vehicles"],["parts","Parts & Purchasing"],["time_clock","Time Clock"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["network","AutoIntel Network"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
 const money=v=>"$"+Number(v||0).toFixed(2);
 const btn={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"12px 16px",fontWeight:800,cursor:"pointer"};
 const input={width:"100%",padding:12,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"};
@@ -163,7 +164,8 @@ export default function App(){
  const moduleRequirements={repairs:["service_management","mechanical_suite"],estimates:["service_management","collision_suite"],rentals:["rental_fleet","loaner_management"],collision:["collision_suite"],tow:["tow_center"]};
  const moduleAllowed=section=>!org?.subscription_enforcement_enabled||!moduleRequirements[section]||(access.hasPlan&&moduleRequirements[section].some(code=>access.modules.includes(code)));
  const content=()=>{
-  if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user}/>;
+  if(section==="time_clock")return <EmployeeTimeClock supabase={supabase} org={org} user={user} role={orgRole}/>;
+   if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user}/>;
    if(section==="data_import")return <DataImportCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
   if(section==="copilot")return <AICopilot org={org} data={data} user={user} supabase={supabase} role={orgRole}/>;
   if(section==="parts")return <PartsInventoryCenter supabase={supabase} org={org} user={user} role={orgRole} data={data}/>;
