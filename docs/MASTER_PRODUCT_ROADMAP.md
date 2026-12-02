@@ -71,3 +71,19 @@ CARFAX, AutoCheck, NMVTIS-authorized providers, valuation sources, CCC/Mitchell/
 - No unlicensed copying of CCC, Mitchell, OEM or valuation databases.
 - No shared vendor credentials across organizations.
 - No production payment testing until the owner explicitly resumes billing work.
+
+
+## AI Brain foundation — started
+
+The AI Assistant screen now calls a same-origin Vercel serverless endpoint at `/api/autointel-ai-assistant`. The endpoint:
+- Authenticates the signed-in Supabase user and verifies organization membership server-side.
+- Applies a role-to-module allowlist and the organization's AI Studio module settings.
+- Retrieves only workspace-scoped records from modules allowed for that role.
+- Sends bounded, minimized operational summaries to Vercel AI Gateway; contact phone/email, full addresses and VINs are excluded from this first context pack.
+- Persists user/assistant messages and conversation records in the workspace.
+- Tracks model/token usage and enforces a preliminary 60-request-per-user rolling 24-hour limit.
+- Uses Vercel OIDC via `@vercel/oidc` so no provider API key is placed in the browser or Supabase.
+
+The current model default is `openai/gpt-5.6`, configurable through the server-side `AUTOINTEL_AI_MODEL` environment variable. The assistant is read-only: it can analyze and draft, but it cannot execute external actions or mutate dealership records. Human approval and action-execution services remain a separate phase.
+
+The endpoint and UI are committed to `feature/supabase-auth`. The current Vercel project is still blocked by the account's build-rate limit, so this new endpoint has not yet been built or deployed. Live model responses are not verified until a successful Vercel deployment and authenticated smoke test.
