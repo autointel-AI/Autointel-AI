@@ -53,7 +53,7 @@ export default function ExecutiveManager({supabase,org,user,role,data,onNavigate
  const briefing=useMemo(()=>{
   const out=[];
   if(summary.high.length)out.push({level:"urgent",title:summary.high.length+" high-priority overdue task"+(summary.high.length===1?"":"s"),detail:"Start with urgent and high-priority items in the task queue.",to:"tasks"});
-  if(arApSummary.receivable>0)out.push({level:"high",title:money(arApSummary.receivable)+" in overdue customer invoices",detail:"Follow up on "+arApSummary.overdueCount+" overdue customer/vendor document(s) and review aging.",to:"accounts"});
+  if(arApSummary.receivable>0)out.push({level:"high",title:money(arApSummary.receivable)+" in overdue customer invoices",detail:"Follow up on "+arApSummary.receivableCount+" overdue customer invoice(s) and review aging.",to:"accounts"});
   if(arApSummary.payable>0)out.push({level:"normal",title:money(arApSummary.payable)+" across "+arApSummary.payableCount+" overdue vendor bills",detail:"Review supplier due dates and schedule approved payments.",to:"accounts"});
   if(summary.lowStockParts.length)out.push({level:"high",title:summary.lowStockParts.length+" parts at or below reorder point",detail:"Review stock levels and prepare purchase orders before jobs are delayed.",to:"collections"});
   if(summary.agedInventory.length)out.push({level:"normal",title:summary.agedInventory.length+" inventory vehicles held 60+ days",detail:"Review pricing, reconditioning spend, floorplan exposure and exit strategy.",to:"vehicles"});
