@@ -1,655 +1,98 @@
-
-import React, { useState } from "react";
-
-const features = [
-  {
-    icon: "🔎",
-    title: "VIN Scanner",
-    description: "Decode vehicle identification numbers.",
-    detail: "Enter a 17-character VIN to retrieve vehicle specifications and available safety recall information.",
-  },
-  {
-    icon: "🧠",
-    title: "AI Diagnostics",
-    description: "Understand vehicle problems.",
-    detail: "AI diagnostic assistance will help interpret trouble codes, symptoms, and possible repair causes.",
-  },
-  {
-    icon: "📋",
-    title: "Repair Estimator",
-    description: "Prepare repair estimates.",
-    detail: "A future estimating workspace for labor, parts, paint, and repair operations.",
-  },
-  {
-    icon: "🚘",
-    title: "Damage Analyzer",
-    description: "Analyze vehicle damage.",
-    detail: "A future damage assessment workspace for vehicle photos and repair planning.",
-  },
-  {
-    icon: "📚",
-    title: "Vehicle History",
-    description: "Review vehicle history.",
-    detail: "A future vehicle history workspace for available title, mileage, and accident records.",
-  },
-  {
-    icon: "🏢",
-    title: "Dealer Assistant",
-    description: "Tools for automotive dealers.",
-    detail: "A future dealer workspace for inventory, vehicle research, and business operations.",
-  },
-];
-
-export default function App() {
-  const [vin, setVin] = useState("");
-  const [vinResult, setVinResult] = useState(null);
-  const [vinLoading, setVinLoading] = useState(false);
-  const [vinError, setVinError] = useState("");
-
-  const [recalls, setRecalls] = useState([]);
-  const [recallLoading, setRecallLoading] = useState(false);
-  const [recallError, setRecallError] = useState("");
-  const [recallsChecked, setRecallsChecked] = useState(false);
-
-  const [activeFeature, setActiveFeature] = useState(null);
-
-  const decodeVIN = async (event) => {
-    event.preventDefault();
-
-    const cleanVIN = vin.trim().toUpperCase();
-
-    if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(cleanVIN)) {
-      setVinError("Please enter a valid 17-character VIN.");
-      setVinResult(null);
-      return;
-    }
-
-    setVinLoading(true);
-    setVinError("");
-    setVinResult(null);
-    setRecalls([]);
-    setRecallError("");
-    setRecallsChecked(false);
-
-    try {
-      const response = await fetch(
-        `https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${encodeURIComponent(cleanVIN)}?format=json`
-      );
-
-      if (!response.ok) {
-        throw new Error("VIN lookup failed. Please try again.");
-      }
-
-      const data = await response.json();
-      const vehicle = data.Results?.[0];
-
-      if (!vehicle || (!vehicle.Make && !vehicle.Model)) {
-        throw new Error("No vehicle information was found for this VIN.");
-      }
-
-      setVinResult(vehicle);
-    } catch (error) {
-      setVinError(error.message || "Unable to decode VIN.");
-    } finally {
-      setVinLoading(false);
-    }
-  };
-
-  const checkRecalls = async () => {
-    if (!vinResult?.ModelYear || !vinResult?.Make || !vinResult?.Model) {
-      setRecallError("Decode a VIN first.");
-      return;
-    }
-
-    setRecallLoading(true);
-    setRecallError("");
-    setRecalls([]);
-    setRecallsChecked(false);
-
-    try {
-      const year = encodeURIComponent(vinResult.ModelYear);
-      const make = encodeURIComponent(vinResult.Make);
-      const model = encodeURIComponent(vinResult.Model);
-
-      const response = await fetch(
-        `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${make}&model=${model}&modelYear=${year}`
-      );
-
-      if (!response.ok) {
-        throw new Error("Recall lookup failed. Please try again.");
-      }
-
-      const data = await response.json();
-      setRecalls(data.results || []);
-      setRecallsChecked(true);
-    } catch (error) {
-      setRecallError(error.message || "Unable to check recalls.");
-    } finally {
-      setRecallLoading(false);
-    }
-  };
-
-  const resetVIN = () => {
-    setVin("");
-    setVinResult(null);
-    setVinError("");
-    setRecalls([]);
-    setRecallError("");
-    setRecallsChecked(false);
-  };
-
-  return (
-    <div className="app">
-      <style>{`
-        * {
-          box-sizing: border-box;
-        }
-
-        body {
-          margin: 0;
-          background: #080808;
-          color: #f5f5f5;
-          font-family: Arial, sans-serif;
-        }
-
-        button, input {
-          font: inherit;
-        }
-
-        .app {
-          min-height: 100vh;
-          background:
-            radial-gradient(ellipse at top, #211b0d 0%, #080808 48%);
-          color: #f5f5f5;
-        }
-
-        .header {
-          min-height: 82px;
-          padding: 20px 6%;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 20px;
-          border-bottom: 1px solid #403316;
-          background: rgba(8,8,8,.94);
-        }
-
-        .brand {
-          color: #d4af37;
-          font-size: 25px;
-          font-weight: 900;
-          letter-spacing: 2px;
-        }
-
-        .brand span {
-          color: #fff;
-        }
-
-        .header-tag {
-          color: #b99b49;
-          font-size: 12px;
-          letter-spacing: 2px;
-        }
-
-        .container {
-          width: 100%;
-          max-width: 1250px;
-          margin: auto;
-          padding: 42px 24px 70px;
-        }
-
-        .welcome {
-          margin-bottom: 32px;
-        }
-
-        .welcome h1 {
-          margin: 0 0 10px;
-          font-size: clamp(29px, 5vw, 43px);
-          color: #d4af37;
-        }
-
-        .welcome p {
-          color: #aaa;
-          line-height: 1.6;
-          margin: 0;
-        }
-
-        .gold-line {
-          width: 75px;
-          height: 3px;
-          background: #d4af37;
-          margin-top: 18px;
-        }
-
-        .panel {
-          background: linear-gradient(145deg, #171717, #101010);
-          border: 1px solid #57451d;
-          border-radius: 15px;
-          padding: 26px;
-          margin-bottom: 28px;
-          box-shadow: 0 12px 35px rgba(0,0,0,.28);
-        }
-
-        .panel h2 {
-          color: #d4af37;
-          margin: 0 0 12px;
-          font-size: 22px;
-        }
-
-        .muted {
-          color: #999;
-          font-size: 14px;
-          line-height: 1.6;
-        }
-
-        .vin-form {
-          display: flex;
-          gap: 12px;
-          margin-top: 22px;
-        }
-
-        .vin-input {
-          flex: 1;
-          min-width: 0;
-          padding: 16px;
-          background: #080808;
-          border: 1px solid #65501f;
-          border-radius: 8px;
-          color: white;
-          outline: none;
-          letter-spacing: 2px;
-        }
-
-        .vin-input:focus {
-          border-color: #d4af37;
-          box-shadow: 0 0 0 2px rgba(212,175,55,.12);
-        }
-
-        .gold-button {
-          background: linear-gradient(135deg, #f0d477, #b58b24);
-          color: #111;
-          border: none;
-          border-radius: 8px;
-          padding: 15px 23px;
-          font-weight: 800;
-          cursor: pointer;
-          transition: .2s;
-        }
-
-        .gold-button:hover {
-          filter: brightness(1.12);
-        }
-
-        .gold-button:disabled {
-          opacity: .55;
-          cursor: not-allowed;
-        }
-
-        .secondary-button {
-          background: transparent;
-          color: #d4af37;
-          border: 1px solid #806627;
-          border-radius: 8px;
-          padding: 13px 18px;
-          cursor: pointer;
-        }
-
-        .error {
-          color: #ff7777;
-          margin-top: 15px;
-          font-size: 14px;
-        }
-
-        .vehicle-title {
-          color: #d4af37;
-          font-size: 23px;
-          margin: 0 0 20px;
-        }
-
-        .vehicle-grid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 13px;
-        }
-
-        .vehicle-item {
-          padding: 15px;
-          background: #0b0b0b;
-          border: 1px solid #302817;
-          border-radius: 9px;
-          min-width: 0;
-        }
-
-        .vehicle-item small {
-          display: block;
-          color: #999;
-          margin-bottom: 8px;
-          font-size: 12px;
-        }
-
-        .vehicle-item strong {
-          display: block;
-          color: #eee;
-          overflow-wrap: anywhere;
-          font-size: 15px;
-        }
-
-        .recall-box {
-          margin-top: 24px;
-          padding-top: 22px;
-          border-top: 1px solid #403316;
-        }
-
-        .recall-card {
-          background: #0b0b0b;
-          border: 1px solid #57451d;
-          border-radius: 9px;
-          padding: 17px;
-          margin-top: 13px;
-        }
-
-        .recall-card h4 {
-          color: #e3c15d;
-          margin: 0 0 10px;
-        }
-
-        .recall-card p {
-          color: #ccc;
-          font-size: 14px;
-          line-height: 1.6;
-          overflow-wrap: anywhere;
-        }
-
-        .feature-heading {
-          color: #d4af37;
-          font-size: 23px;
-          margin: 42px 0 20px;
-        }
-
-        .feature-grid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 18px;
-        }
-
-        .feature-card {
-          text-align: left;
-          color: white;
-          background: linear-gradient(145deg, #191919, #0e0e0e);
-          border: 1px solid #403316;
-          border-radius: 13px;
-          padding: 23px;
-          cursor: pointer;
-          min-height: 165px;
-          transition: .2s;
-        }
-
-        .feature-card:hover {
-          transform: translateY(-3px);
-          border-color: #d4af37;
-          background: #1d1a12;
-        }
-
-        .feature-icon {
-          font-size: 28px;
-          margin-bottom: 15px;
-        }
-
-        .feature-card h3 {
-          color: #d4af37;
-          margin: 0 0 9px;
-          font-size: 17px;
-        }
-
-        .feature-card p {
-          color: #999;
-          font-size: 13px;
-          line-height: 1.5;
-          margin: 0;
-        }
-
-        .feature-detail {
-          margin-top: 20px;
-        }
-
-        .footer {
-          border-top: 1px solid #302817;
-          text-align: center;
-          padding: 24px;
-          color: #777;
-          font-size: 12px;
-          letter-spacing: 1px;
-        }
-
-        @media (max-width: 750px) {
-          .feature-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-
-          .vehicle-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-        }
-
-        @media (max-width: 520px) {
-          .header {
-            padding: 18px;
-          }
-
-          .brand {
-            font-size: 19px;
-          }
-
-          .header-tag {
-            font-size: 9px;
-          }
-
-          .container {
-            padding: 30px 16px 50px;
-          }
-
-          .panel {
-            padding: 19px;
-          }
-
-          .vin-form {
-            flex-direction: column;
-          }
-
-          .vin-form button {
-            width: 100%;
-          }
-
-          .feature-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .vehicle-grid {
-            grid-template-columns: 1fr 1fr;
-          }
-        }
-      `}</style>
-
-      <header className="header">
-        <div className="brand">AUTO<span>INTEL</span> AI</div>
-        <div className="header-tag">AUTOMOTIVE INTELLIGENCE</div>
-      </header>
-
-      <main className="container">
-        <section className="welcome">
-          <h1>Welcome to AutoIntel AI</h1>
-          <p>
-            Your intelligent automotive workspace.
-            Vehicle information, diagnostics, estimating, and more.
-          </p>
-          <div className="gold-line"></div>
-        </section>
-
-        <section className="panel">
-          <h2>VIN Scanner</h2>
-          <p className="muted">
-            Enter a vehicle's 17-character VIN to decode its available
-            specifications using the official NHTSA vehicle database.
-          </p>
-
-          <form className="vin-form" onSubmit={decodeVIN}>
-            <input
-              className="vin-input"
-              type="text"
-              value={vin}
-              onChange={(event) =>
-                setVin(event.target.value.toUpperCase().slice(0, 17))
-              }
-              placeholder="ENTER 17-CHARACTER VIN"
-              maxLength={17}
-              autoComplete="off"
-              aria-label="Vehicle identification number"
-            />
-            <button className="gold-button" type="submit" disabled={vinLoading}>
-              {vinLoading ? "DECODING..." : "SEARCH VIN"}
-            </button>
-          </form>
-
-          {vinError && <p className="error">{vinError}</p>}
-        </section>
-
-        {vinResult && (
-          <section className="panel">
-            <h2 className="vehicle-title">Vehicle Information</h2>
-
-            <div className="vehicle-grid">
-              {[
-                ["Year", vinResult.ModelYear],
-                ["Make", vinResult.Make],
-                ["Model", vinResult.Model],
-                ["Trim", vinResult.Trim],
-                ["Engine", vinResult.EngineModel],
-                ["Engine Size", vinResult.DisplacementL
-                  ? `${vinResult.DisplacementL} L`
-                  : ""],
-                ["Body Style", vinResult.BodyClass],
-                ["Manufacturer", vinResult.Manufacturer],
-                ["Fuel Type", vinResult.FuelTypePrimary],
-                ["Drive Type", vinResult.DriveType],
-                ["Transmission", vinResult.TransmissionStyle],
-                ["Plant Country", vinResult.PlantCountry],
-              ].map(([label, value]) => (
-                <div className="vehicle-item" key={label}>
-                  <small>{label}</small>
-                  <strong>{value || "Not available"}</strong>
-                </div>
-              ))}
-            </div>
-
-            <div className="recall-box">
-              <h2>Safety Recall Checker</h2>
-              <p className="muted">
-                Search NHTSA recall records matching this vehicle's year,
-                make, and model.
-              </p>
-
-              <button
-                className="gold-button"
-                type="button"
-                onClick={checkRecalls}
-                disabled={recallLoading}
-              >
-                {recallLoading ? "CHECKING RECALLS..." : "CHECK SAFETY RECALLS"}
-              </button>
-
-              {recallError && <p className="error">{recallError}</p>}
-
-              {recallsChecked && recalls.length === 0 && (
-                <p className="muted">
-                  No matching recalls were returned by this search.
-                </p>
-              )}
-
-              {recallsChecked && recalls.length > 0 && (
-                <div>
-                  <h3 style={{ color: "#d4af37", marginTop: 22 }}>
-                    {recalls.length} Matching Recall Record(s)
-                  </h3>
-
-                  {recalls.map((recall, index) => (
-                    <article className="recall-card" key={
-                      recall.NHTSACampaignNumber || index
-                    }>
-                      <h4>
-                        {recall.Component || "Safety Recall"}
-                      </h4>
-                      <p><strong>Campaign:</strong>{" "}
-                        {recall.NHTSACampaignNumber || "Not available"}
-                      </p>
-                      <p><strong>Summary:</strong>{" "}
-                        {recall.Summary || "Not available"}
-                      </p>
-                      <p><strong>Consequence:</strong>{" "}
-                        {recall.Consequence || "Not available"}
-                      </p>
-                      <p><strong>Remedy:</strong>{" "}
-                        {recall.Remedy || "Not available"}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              )}
-
-              <p className="muted" style={{ marginTop: 17 }}>
-                Important: These are year/make/model recall records.
-                They do not confirm whether a specific VIN has an open
-                or unrepaired recall.
-              </p>
-            </div>
-
-            <button
-              className="secondary-button"
-              type="button"
-              onClick={resetVIN}
-              style={{ marginTop: 22 }}
-            >
-              SEARCH ANOTHER VIN
-            </button>
-          </section>
-        )}
-
-        <h2 className="feature-heading">AutoIntel AI Tools</h2>
-
-        <section className="feature-grid">
-          {features.map((feature) => (
-            <button
-              className="feature-card"
-              key={feature.title}
-              type="button"
-              onClick={() => setActiveFeature(feature)}
-            >
-              <div className="feature-icon">{feature.icon}</div>
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
-            </button>
-          ))}
-        </section>
-
-        {activeFeature && (
-          <section className="panel feature-detail">
-            <h2>
-              {activeFeature.icon} {activeFeature.title}
-            </h2>
-            <p className="muted">{activeFeature.detail}</p>
-            <button
-              className="secondary-button"
-              type="button"
-              onClick={() => setActiveFeature(null)}
-            >
-              CLOSE
-            </button>
-          </section>
-        )}
-      </main>
-
-      <footer className="footer">
-        AUTOINTEL AI · AUTOMOTIVE INTELLIGENCE PLATFORM
-      </footer>
-    </div>
-  );
+import React, { useCallback, useEffect, useState } from "react";
+import { supabase } from "./lib/supabase";
+
+const tabs=[["dashboard","Dashboard"],["vehicles","Vehicles"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["vin","VIN & Recalls"],["settings","Settings"]];
+const money=v=>"$"+Number(v||0).toFixed(2);
+const btn={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"12px 16px",fontWeight:800,cursor:"pointer"};
+const input={width:"100%",padding:12,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"};
+const panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:20,marginBottom:18};
+const label={display:"grid",gap:6,color:"#d4af37",fontSize:12};
+const field=(name,type="text",required=false)=><input name={name} type={type} required={required} style={input}/>;
+
+export default function App(){
+ const [user,setUser]=useState(null),[org,setOrg]=useState(null),[section,setSection]=useState("dashboard");
+ const [data,setData]=useState({vehicles:[],repairs:[],estimates:[],rentals:[]});
+ const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [orgName,setOrgName]=useState(""),[orgType,setOrgType]=useState("dealer"),[form,setForm]=useState(null);
+ const [vin,setVin]=useState(""),[decoded,setDecoded]=useState(null),[recalls,setRecalls]=useState([]);
+ const [query,setQuery]=useState("");
+
+ const load=useCallback(async organization=>{
+  if(!organization){setData({vehicles:[],repairs:[],estimates:[],rentals:[]});return;}
+  setLoading(true);
+  try{
+   const tables=[["vehicles","vehicles"],["repairs","repair_orders"],["estimates","repair_estimates"],["rentals","rental_contracts"]];
+   const pairs=await Promise.all(tables.map(async ([key,table])=>{
+    const r=await supabase.from(table).select("*").eq("organization_id",organization.id).order("created_at",{ascending:false});
+    if(r.error)throw r.error;return [key,r.data||[]];
+   }));
+   setData(Object.fromEntries(pairs));setError("");
+  }catch(e){setError(e.message||"Could not load records.");}finally{setLoading(false);}
+ },[]);
+ useEffect(()=>{(async()=>{
+  try{
+   const {data:a,error:e}=await supabase.auth.getUser();if(e)throw e;setUser(a.user);
+   const {data:m,error:me}=await supabase.from("organization_memberships").select("organization_id,organizations(id,name,organization_type)").eq("user_id",a.user.id);
+   if(me)throw me;const first=m?.find(x=>x.organizations)?.organizations||null;setOrg(first);
+  }catch(e){setError(e.message);}finally{setLoading(false);}
+ })();},[]);
+ useEffect(()=>{if(org)load(org);},[org,load]);
+
+ const createOrg=async e=>{
+  e.preventDefault();setBusy(true);setError("");
+  try{
+   const {data:o,error:oe}=await supabase.from("organizations").insert({name:orgName.trim(),organization_type:orgType,created_by:user.id}).select().single();
+   if(oe)throw oe;
+   const {error:me}=await supabase.from("organization_memberships").insert({organization_id:o.id,user_id:user.id,role:"owner"});
+   if(me)throw me;setOrg(o);setNotice("Workspace created.");
+  }catch(e){setError(e.message);}finally{setBusy(false);}
+ };
+ const save=async e=>{
+  e.preventDefault();if(!org)return;setBusy(true);setError("");const f=new FormData(e.currentTarget);const v=Object.fromEntries(f.entries());let table,payload;
+  try{
+   if(form==="vehicle"){table="vehicles";payload={organization_id:org.id,created_by:user.id,vin:v.vin.toUpperCase(),year:v.year?Number(v.year):null,make:v.make,model:v.model,mileage:v.mileage?Number(v.mileage):null,stock_number:v.stock_number,status:v.status||"in_stock",notes:v.notes};}
+   if(form==="repair"){table="repair_orders";payload={organization_id:org.id,created_by:user.id,repair_order_number:v.repair_order_number,customer_name:v.customer_name,customer_phone:v.customer_phone,complaint:v.complaint,status:"open"};}
+   if(form==="estimate"){const l=Number(v.labor_total||0),p=Number(v.parts_total||0),m=Number(v.materials_total||0),t=Number(v.tax_total||0);table="repair_estimates";payload={organization_id:org.id,created_by:user.id,estimate_number:v.estimate_number,labor_total:l,parts_total:p,materials_total:m,tax_total:t,grand_total:l+p+m+t,status:"draft",line_items:[]};}
+   if(form==="rental"){table="rental_contracts";payload={organization_id:org.id,created_by:user.id,vehicle_id:v.vehicle_id,customer_name:v.customer_name,customer_phone:v.customer_phone,start_at:new Date(v.start_at).toISOString(),due_at:new Date(v.due_at).toISOString(),daily_rate:Number(v.daily_rate),deposit_amount:Number(v.deposit_amount||0),status:"active"};}
+   const {error:e2}=await supabase.from(table).insert(payload);if(e2)throw e2;setForm(null);setNotice("Saved successfully.");await load(org);
+  }catch(e){setError(e.message||"Could not save record.");}finally{setBusy(false);}
+ };
+ const decode=async e=>{
+  e.preventDefault();setBusy(true);setError("");setDecoded(null);setRecalls([]);
+  try{
+   const clean=vin.trim().toUpperCase();if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(clean))throw new Error("Enter a valid 17-character VIN.");
+   const r=await fetch("https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/"+encodeURIComponent(clean)+"?format=json");if(!r.ok)throw new Error("VIN lookup unavailable.");
+   const j=await r.json();const d=j.Results?.[0];if(!d?.Make&&!d?.Model)throw new Error("No vehicle found.");setDecoded(d);
+  }catch(e){setError(e.message);}finally{setBusy(false);}
+ };
+ const checkRecalls=async()=>{
+  if(!decoded)return;setBusy(true);try{
+   const u="https://api.nhtsa.gov/recalls/recallsByVehicle?make="+encodeURIComponent(decoded.Make)+"&model="+encodeURIComponent(decoded.Model)+"&modelYear="+encodeURIComponent(decoded.ModelYear);
+   const r=await fetch(u);if(!r.ok)throw new Error("Recall search failed.");const j=await r.json();setRecalls(j.results||[]);
+  }catch(e){setError(e.message);}finally{setBusy(false);}
+ };
+ const heading={fontSize:28,color:"#d4af37",margin:"0 0 8px"};
+ const wrap={maxWidth:1400,margin:"auto",padding:24};
+ const card=(title,value)=><div style={{...panel,flex:1,minWidth:130}}><div style={{color:"#aaa",fontSize:13}}>{title}</div><strong style={{display:"block",fontSize:30,color:"#d4af37",marginTop:8}}>{value}</strong></div>;
+ const table=(heads,rows)=> <div style={{...panel,overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:550}}><thead><tr>{heads.map(h=><th key={h} style={{color:"#d4af37",textAlign:"left",padding:10,borderBottom:"1px solid #57451d"}}>{h}</th>)}</tr></thead><tbody>{rows.length?rows:<tr><td colSpan={heads.length} style={{padding:18,color:"#aaa"}}>No records yet. Use the button above to add your first record.</td></tr>}</tbody></table></div>;
+ const formField=(title,name,type="text",required=false)=><label style={label} key={name}>{title}{field(name,type,required)}</label>;
+ const startForm=(kind)=>{setError("");setForm(kind);};
+ const content=()=>{
+  if(section==="dashboard")return <><h1 style={heading}>Business Dashboard</h1><p style={{color:"#aaa"}}>Your automotive operations at a glance.</p><div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:22}}>{card("Vehicles",data.vehicles.length)}{card("Repair orders",data.repairs.length)}{card("Estimates",data.estimates.length)}{card("Rental contracts",data.rentals.length)}</div><div style={panel}><h3 style={{color:"#d4af37"}}>Quick actions</h3><div style={{display:"flex",gap:10,flexWrap:"wrap"}}>{[["Add vehicle","vehicle"],["New repair order","repair"],["Create estimate","estimate"],["New rental","rental"]].map(([t,k])=><button style={btn} onClick={()=>startForm(k)} key={k}>{t}</button>)}</div></div></>;
+  if(section==="vehicles"){const rows=data.vehicles.filter(x=>(x.vin+" "+x.make+" "+x.model+" "+x.stock_number).toLowerCase().includes(query.toLowerCase())).map(x=><tr key={x.id}><td>{[x.year,x.make,x.model].filter(Boolean).join(" ")}</td><td>{x.vin}</td><td>{x.stock_number||"—"}</td><td>{x.mileage??"—"}</td><td>{x.status}</td></tr>);return <><h1 style={heading}>Vehicles</h1><div style={{display:"flex",gap:10,margin:"18px 0"}}><input style={{...input,maxWidth:320}} placeholder="Search inventory…" value={query} onChange={e=>setQuery(e.target.value)}/><button style={btn} onClick={()=>startForm("vehicle")}>+ Add vehicle</button></div>{table(["Vehicle","VIN","Stock #","Mileage","Status"],rows)}</>;}
+  if(section==="repairs")return <><h1 style={heading}>Repair Orders</h1><button style={btn} onClick={()=>startForm("repair")}>+ New repair order</button>{table(["RO #","Customer","Phone","Complaint","Status"],data.repairs.map(x=><tr key={x.id}><td>{x.repair_order_number||"—"}</td><td>{x.customer_name}</td><td>{x.customer_phone||"—"}</td><td>{x.complaint||"—"}</td><td>{x.status}</td></tr>))}</>;
+  if(section==="estimates")return <><h1 style={heading}>Estimates</h1><button style={btn} onClick={()=>startForm("estimate")}>+ Create estimate</button>{table(["Estimate #","Labor","Parts","Materials","Tax","Total","Status"],data.estimates.map(x=><tr key={x.id}><td>{x.estimate_number||"—"}</td><td>{money(x.labor_total)}</td><td>{money(x.parts_total)}</td><td>{money(x.materials_total)}</td><td>{money(x.tax_total)}</td><td>{money(x.grand_total)}</td><td>{x.status}</td></tr>))}</>;
+  if(section==="rentals")return <><h1 style={heading}>Rentals</h1><button style={btn} onClick={()=>startForm("rental")}>+ New rental</button>{table(["Customer","Vehicle ID","Start","Due","Daily rate","Status"],data.rentals.map(x=><tr key={x.id}><td>{x.customer_name}</td><td>{x.vehicle_id}</td><td>{new Date(x.start_at).toLocaleDateString()}</td><td>{new Date(x.due_at).toLocaleDateString()}</td><td>{money(x.daily_rate)}</td><td>{x.status}</td></tr>))}</>;
+  if(section==="vin")return <><h1 style={heading}>VIN & Recalls</h1><form onSubmit={decode} style={{...panel,display:"flex",gap:10,flexWrap:"wrap"}}><input style={{...input,flex:1,minWidth:200}} maxLength={17} value={vin} onChange={e=>setVin(e.target.value.toUpperCase())} placeholder="Enter 17-character VIN" required/><button style={btn} disabled={busy}>Decode VIN</button></form>{decoded&&<div style={panel}><h2 style={{color:"#d4af37"}}>{decoded.ModelYear} {decoded.Make} {decoded.Model} {decoded.Trim}</h2><p style={{color:"#ccc"}}>Engine: {decoded.EngineModel||"—"} · Body: {decoded.BodyClass||"—"} · Drive: {decoded.DriveType||"—"}</p><button style={btn} onClick={checkRecalls} disabled={busy}>Check recalls</button>{recalls.map((r,i)=><div key={i} style={{borderTop:"1px solid #57451d",padding:12}}><strong>{r.Component} — {r.NHTSACampaignNumber}</strong><p>{r.Summary}</p><p>{r.Remedy}</p></div>)}</div>}</>;
+  if(section==="settings")return <><h1 style={heading}>Settings</h1><div style={panel}><h3 style={{color:"#d4af37"}}>Business workspace</h3><p>{org.name}</p><p style={{color:"#aaa"}}>Type: {org.organization_type}</p><p style={{color:"#aaa"}}>Signed in as: {user?.email}</p><button style={btn} onClick={()=>supabase.auth.signOut().then(()=>location.reload())}>Sign out</button></div></>;
+  return null;
+ };
+ if(loading&&!user)return <div style={{background:"#080808",color:"#d4af37",minHeight:"100vh",padding:40}}>Loading AutoIntel…</div>;
+ if(!org)return <main style={{background:"#080808",color:"#fff",minHeight:"100vh",display:"grid",placeItems:"center",padding:20}}><form onSubmit={createOrg} style={{...panel,width:"min(100%,480px)"}}><h1 style={heading}>Create your workspace</h1><p style={{color:"#aaa"}}>Your login works. Create a business workspace to start saving records.</p>{error&&<p style={{color:"#ff8888"}}>{error}</p>}<label style={label}>Company name<input style={input} value={orgName} onChange={e=>setOrgName(e.target.value)} required minLength={2}/></label><br/><label style={label}>Business type<select style={input} value={orgType} onChange={e=>setOrgType(e.target.value)}><option value="dealer">Dealership</option><option value="body_shop">Body shop</option><option value="fleet">Fleet / rental</option></select></label><br/><button style={btn} disabled={busy}>{busy?"Creating…":"Create workspace"}</button></form></main>;
+ return <div style={{minHeight:"100vh",background:"radial-gradient(ellipse at top,#211b0d,#080808 55%)",color:"#fff",fontFamily:"Arial,sans-serif"}}><header style={{padding:"18px 4%",background:"#090909",borderBottom:"1px solid #57451d",display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><strong style={{color:"#d4af37",fontSize:22,letterSpacing:2}}>AUTO<span style={{color:"#fff"}}>INTEL</span> AI</strong><span style={{color:"#aaa",fontSize:12}}>{org.name} · {user?.email}</span></header><nav style={{display:"flex",gap:7,padding:12,overflowX:"auto",background:"#101010",borderBottom:"1px solid #403316"}}>{tabs.map(([id,title])=><button key={id} onClick={()=>{setSection(id);setForm(null);setError("");}} style={{whiteSpace:"nowrap",padding:"10px 13px",borderRadius:8,border:section===id?"1px solid #d4af37":"1px solid #403316",background:section===id?"#2a210d":"#111",color:section===id?"#e4c45d":"#aaa",cursor:"pointer"}}>{title}</button>)}</nav><main style={wrap}>{notice&&<p style={{color:"#b8e5bd"}}>{notice}</p>}{error&&<p style={{color:"#ff8888"}}>{error}</p>}{form&&<form onSubmit={save} style={panel}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><h2 style={{color:"#d4af37"}}>{({vehicle:"Add vehicle",repair:"New repair order",estimate:"New estimate",rental:"New rental contract"})[form]}</h2><button type="button" style={btn} onClick={()=>setForm(null)}>Close</button></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:13}}>
+ {form==="vehicle"&&<>{formField("VIN (17 characters)","vin","text",true)}{formField("Year","year","number")}{formField("Make","make")}{formField("Model","model")}{formField("Mileage","mileage","number")}{formField("Stock number","stock_number")}</>}
+ {form==="repair"&&<>{formField("Repair order #","repair_order_number")}{formField("Customer name","customer_name","text",true)}{formField("Phone","customer_phone","tel")}{formField("Complaint","complaint")}</>}
+ {form==="estimate"&&<>{formField("Estimate #","estimate_number")}{formField("Labor total","labor_total","number")}{formField("Parts total","parts_total","number")}{formField("Materials total","materials_total","number")}{formField("Tax total","tax_total","number")}</>}
+ {form==="rental"&&<>{formField("Vehicle ID (add vehicle first)","vehicle_id","text",true)}{formField("Customer name","customer_name","text",true)}{formField("Phone","customer_phone","tel")}{formField("Start date/time","start_at","datetime-local",true)}{formField("Due date/time","due_at","datetime-local",true)}{formField("Daily rate","daily_rate","number",true)}{formField("Deposit","deposit_amount","number")}</>}
+ </div><button style={{...btn,marginTop:18}} disabled={busy}>{busy?"Saving…":"Save record"}</button></form>}{loading?<p style={{color:"#aaa"}}>Loading records…</p>:content()}</main></div>;
 }
