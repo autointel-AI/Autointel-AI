@@ -1,0 +1,101 @@
+import React,{useCallback,useEffect,useMemo,useState} from "react";
+
+const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:16,marginBottom:14},btn={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"10px 14px",fontWeight:800,cursor:"pointer"};
+const money=n=>"$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const dateLabel=value=>value?new Date(value).toLocaleString():"Date unavailable";
+const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();};
+
+export default function ExecutiveManager({supabase,org,user,role,data,onNavigate}){
+ const [tasks,setTasks]=useState([]),[activity,setActivity]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [taskBusy,setTaskBusy]=useState("");
+ const allowed=["owner","admin"].includes(role);
+ const load=useCallback(async()=>{
+  if(!org?.id||!allowed)return;
+  setLoading(true);setError("");
+  try{
+   const [t,a]=await Promise.all([
+    supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,created_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(100),
+    supabase.from("activity_events").select("id,event_type,source_module,summary,created_at,actor_user_id").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(30)
+   ]);
+   if(t.error)throw t.error;if(a.error)throw a.error;
+   setTasks(t.data||[]);setActivity(a.data||[]);
+  }catch(e){setError(e.message||"Could not load the executive briefing.");}
+  finally{setLoading(false);}
+ },[supabase,org?.id,allowed]);
+ useEffect(()=>{load();},[load]);
+ const summary=useMemo(()=>{
+  const now=Date.now(),today=dayStart();
+  const openTasks=tasks.filter(t=>!["completed","cancelled"].includes(String(t.status||"").toLowerCase()));
+  const overdue=openTasks.filter(t=>t.due_at&&new Date(t.due_at).getTime()<now);
+  const high=overdue.filter(t=>["urgent","high"].includes(String(t.priority||"").toLowerCase()));
+  const todaysActivity=activity.filter(a=>new Date(a.created_at).getTime()>=today);
+  const activeRepairs=(data.repairs||[]).filter(r=>!["completed","closed","cancelled","delivered"].includes(String(r.status||"").toLowerCase()));
+  const availableInventory=(data.vehicles||[]).filter(v=>["in_stock","available","inventory"].includes(String(v.status||"").toLowerCase()));
+  const activeRentals=(data.rentals||[]).filter(r=>["active","open","out"].includes(String(r.status||"").toLowerCase()));
+  const overdueRentals=activeRentals.filter(r=>r.due_at&&new Date(r.due_at).getTime()<now&&!r.returned_at);
+  const openTows=(data.towJobs||[]).filter(j=>!["completed","cancelled","closed"].includes(String(j.job_status||"").toLowerCase()));
+  const unassignedTows=openTows.filter(j=>!j.assigned_driver_id);
+  const draftEstimates=(data.estimates||[]).filter(e=>String(e.status||"").toLowerCase()==="draft");
+  return {openTasks,overdue,high,todaysActivity,activeRepairs,availableInventory,activeRentals,overdueRentals,openTows,unassignedTows,draftEstimates};
+ },[tasks,activity,data]);
+ const briefing=useMemo(()=>{
+  const out=[];
+  if(summary.high.length)out.push({level:"urgent",title:summary.high.length+" high-priority overdue task"+(summary.high.length===1?"":"s"),detail:"Start with urgent and high-priority items in the task queue.",to:"tasks"});
+  if(summary.overdueRentals.length)out.push({level:"urgent",title:summary.overdueRentals.length+" rental return"+(summary.overdueRentals.length===1?" is":"s are")+" past due",detail:"Confirm return status, vehicle location and customer communication.",to:"rentals"});
+  if(summary.unassignedTows.length)out.push({level:"high",title:summary.unassignedTows.length+" tow job"+(summary.unassignedTows.length===1?"":"s")+" without a driver",detail:"Review dispatch capacity and assign an appropriate truck and driver.",to:"tow"});
+  if(summary.activeRepairs.length)out.push({level:"normal",title:summary.activeRepairs.length+" repair order"+(summary.activeRepairs.length===1?"":"s")+" still open",detail:"Review parts, approvals, production stage and customer update needs.",to:"repairs"});
+  if(summary.draftEstimates.length)out.push({level:"normal",title:summary.draftEstimates.length+" draft estimate"+(summary.draftEstimates.length===1?"":"s")+" awaiting review",detail:"Check estimate completeness and whether customer or insurer follow-up is needed.",to:"estimates"});
+  if(summary.openTasks.length&&!summary.overdue.length)out.push({level:"normal",title:summary.openTasks.length+" open task"+(summary.openTasks.length===1?"":"s")+" in the queue",detail:"Review assignments and due dates to keep work moving.",to:"tasks"});
+  if(!out.length)out.push({level:"good",title:"No priority operational alerts detected",detail:"Keep records current; new signals will appear as activity is recorded.",to:"opportunities"});
+  return out;
+ },[summary]);
+ const makeTask=async(item)=>{
+  setTaskBusy(item.to);setError("");
+  const {error:e}=await supabase.from("business_tasks").insert({organization_id:org.id,title:"Executive follow-up: "+item.title,description:item.detail,department:"general",priority:item.level==="urgent"?"urgent":item.level==="high"?"high":"normal",status:"open",source:"executive_manager",created_by:user.id,assigned_to:user.id});
+  if(e)setError(e.message);else await load();
+  setTaskBusy("");
+ };
+ const departments=[
+  {name:"Dealership",count:summary.availableInventory.length,caption:"Inventory vehicles",to:"vehicles"},
+  {name:"Service",count:summary.activeRepairs.length,caption:"Open repair orders",to:"repairs"},
+  {name:"Collision",count:summary.draftEstimates.length,caption:"Draft estimates",to:"estimates"},
+  {name:"Rental & Fleet",count:summary.activeRentals.length,caption:"Active rentals",to:"rentals"},
+  {name:"Towing",count:summary.openTows.length,caption:"Open tow jobs",to:"tow"},
+  {name:"Business Tasks",count:summary.openTasks.length,caption:"Open tasks",to:"tasks"}
+ ];
+ if(!allowed)return <div style={panel}><h2 style={{color:gold,marginTop:0}}>Executive Manager</h2><p style={{color:"#aaa"}}>This company-wide briefing is available to organization owners and administrators only.</p></div>;
+ return <section style={{color:"#fff"}}>
+  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+   <div><h1 style={{color:gold,margin:"0 0 5px"}}>AutoIntel AI Executive Manager</h1><p style={{color:"#aaa",margin:0}}>Owner morning briefing · {new Date().toLocaleDateString()}</p></div>
+   <button style={btn} onClick={load} disabled={loading}>{loading?"Refreshing…":"Refresh briefing"}</button>
+  </div>
+  {error&&<p style={{color:"#ff9999"}}>{error}</p>}
+  <div style={{...panel,marginTop:18}}>
+   <div style={{fontSize:11,color:"#d8c27a",letterSpacing:1,textTransform:"uppercase"}}>Today's executive briefing</div>
+   <h2 style={{margin:"8px 0",fontSize:21}}>Here is what needs management attention</h2>
+   <p style={{color:"#aaa",fontSize:13,margin:"0 0 12px"}}>Signals below are calculated from this organization's current records. They are operational indicators, not forecasts or guaranteed outcomes.</p>
+   {loading?<p style={{color:"#aaa"}}>Reviewing company records…</p>:briefing.map((item,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",padding:"12px 0",borderTop:"1px solid #332b1b"}}>
+    <div style={{flex:1}}><div style={{fontSize:11,color:item.level==="urgent"?"#ff9b85":item.level==="high"?"#e8c66b":"#aaa",textTransform:"uppercase"}}>{item.level} attention</div><strong>{item.title}</strong><div style={{color:"#aaa",fontSize:13,marginTop:4}}>{item.detail}</div></div>
+    <div style={{display:"flex",gap:7,flexWrap:"wrap"}}><button style={{...btn,background:"#262116",color:"#e4c45d",border:"1px solid #65501f"}} onClick={()=>onNavigate(item.to)}>Review</button><button style={{...btn,padding:"9px 10px"}} disabled={taskBusy===item.to} onClick={()=>makeTask(item)}>{taskBusy===item.to?"Saving…":"Make task"}</button></div>
+   </div>)}
+  </div>
+  <h2 style={{color:gold,fontSize:19}}>Department health</h2>
+  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:10}}>
+   {departments.map(d=><button key={d.name} onClick={()=>onNavigate(d.to)} style={{...panel,textAlign:"left",cursor:"pointer",color:"#fff",margin:0}}>
+    <div style={{color:"#aaa",fontSize:12}}>{d.name}</div><strong style={{display:"block",fontSize:28,color:gold,margin:"6px 0"}}>{d.count}</strong><div style={{fontSize:12,color:"#999"}}>{d.caption}</div>
+   </button>)}
+  </div>
+  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12,marginTop:14}}>
+   <div style={panel}><div style={{color:"#aaa",fontSize:12}}>Open tasks</div><strong style={{fontSize:26,color:gold}}>{summary.openTasks.length}</strong><p style={{color:"#aaa",fontSize:12,marginBottom:0}}>{summary.overdue.length} overdue · {summary.high.length} high priority</p></div>
+   <div style={panel}><div style={{color:"#aaa",fontSize:12}}>Activity recorded today</div><strong style={{fontSize:26,color:gold}}>{summary.todaysActivity.length}</strong><p style={{color:"#aaa",fontSize:12,marginBottom:0}}>Based on recorded company activity events</p></div>
+   <div style={panel}><div style={{color:"#aaa",fontSize:12}}>Financial performance</div><strong style={{fontSize:20,color:"#aaa",marginTop:7,display:"block"}}>Not available yet</strong><p style={{color:"#aaa",fontSize:12,marginBottom:0}}>A reconciled sales, expenses and payments ledger is needed before reporting profit or cash flow.</p></div>
+  </div>
+  <h2 style={{color:gold,fontSize:19,marginTop:20}}>Recent company activity</h2>
+  <div style={panel}>
+   {activity.length?activity.slice(0,12).map(a=><div key={a.id} style={{padding:"10px 0",borderBottom:"1px solid #302819"}}>
+    <strong style={{fontSize:13}}>{a.summary||a.event_type||"Business activity"}</strong><div style={{color:"#999",fontSize:11,marginTop:4}}>{a.source_module||"General"} · {dateLabel(a.created_at)}</div>
+   </div>):<p style={{color:"#999"}}>No activity events have been recorded yet.</p>}
+  </div>
+  <p style={{fontSize:11,color:"#777"}}>Next financial milestone: connect sales, vendor bills, expenses, payments, refunds and reconciliation into one auditable ledger. Until then, financial totals are intentionally withheld.</p>
+ </section>;
+}
