@@ -5,8 +5,9 @@ import SubscriptionCenter from "./SubscriptionCenter";
 import EmployeeManagement from "./EmployeeManagement";
 import AICopilot from "./AICopilot";
 import PlatformAdmin from "./PlatformAdmin";
+import CustomerHub from "./CustomerHub";
 
-const tabs=[["dashboard","Dashboard"],["vehicles","Vehicles"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
+const tabs=[["dashboard","Dashboard"],["customers","Customer Hub"],["vehicles","Vehicles"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
 const money=v=>"$"+Number(v||0).toFixed(2);
 const btn={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"12px 16px",fontWeight:800,cursor:"pointer"};
 const input={width:"100%",padding:12,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"};
@@ -144,6 +145,7 @@ export default function App(){
  const content=()=>{
   if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user}/>;
   if(section==="copilot")return <AICopilot org={org} data={data} user={user}/>;
+  if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user}/>;
   if(section==="platform_admin")return isPlatformAdmin?<PlatformAdmin supabase={supabase} user={user}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Platform administrator access is required.</p></div>;
   if(org?.subscription_enforcement_enabled&&moduleRequirements[section]&&!moduleAllowed(section))return <div style={panel}><h1 style={heading}>Module access required</h1><p style={{color:"#aaa"}}>{access.loading?"Checking your company subscription…":access.error?"We could not verify your subscription. Please refresh or contact support.":"This module is not included in your active company subscription."}</p><button style={btn} onClick={()=>setSection("subscriptions")}>View plans and modules</button></div>;
   if(section==="collision")return <CollisionSuite supabase={supabase} org={org} user={user} vehicles={data.vehicles}/>;
