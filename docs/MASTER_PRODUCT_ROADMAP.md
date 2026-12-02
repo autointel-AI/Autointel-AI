@@ -231,3 +231,39 @@ Additional hardening:
 - Server-managed transitions are protected by database triggers: clients cannot mark reminders sent/failed, activate or settle payment links, or post credit/reversal adjustments.
 - Vendor approval records must be created pending; approver identity must match the signed-in user, and a requester cannot approve their own payment.
 - The follow-up migration `20261202074319_guard_collections_server_managed_transitions` is applied and committed.
+
+
+## AutoIntel Customer Portal — first release
+
+Implemented on `feature/supabase-auth` and database migrations applied to the connected Supabase project.
+
+Customer experience:
+- Customer sign-in / account creation using a Supabase email magic link.
+- Customer account ID displayed for secure linking by the business.
+- Multi-business selector for customers linked to more than one organization.
+- Linked vehicles, repair progress, estimates, invoices, payment history and rental contract details.
+- Customers can submit estimate approval decisions and estimate questions. These are recorded for business review; the estimate itself is not automatically marked approved.
+- Customers can request appointments with a preferred date/time and vehicle, or send a general message. Requests are not confirmed bookings.
+- Active payment links are displayed when a payment processor has created and activated one. Draft/unconfigured links are not exposed.
+
+Business workflow:
+- Customer Hub owner/admin controls to grant or disable portal access by customer account UUID.
+- Owner/admin review controls for incoming portal requests: reviewing, complete or decline.
+- Repair orders, estimates and rental contracts can now be linked to a CRM customer when created in the main app.
+- Existing operational records only appear after their `customer_id` is linked to the relevant customer profile.
+
+Security:
+- A customer portal access mapping ties one authenticated user to a specific organization/customer record.
+- RLS policies scope customer reads to that exact linked customer and organization; customers cannot create or update business records.
+- Customer-facing views expose a limited set of fields and are configured with `security_invoker=true` so underlying RLS is enforced.
+- Customer actions are insert-only for the customer and are forced to start in `submitted` status; owner/admins manage responses.
+- Payment links appear only when marked active by the trusted server-side payment workflow.
+- No service-role credentials are exposed to the browser.
+
+Limitations / next steps:
+- Business staff must verify the customer identity and manually link the customer's Supabase account UUID from the portal. Automated customer email invitations are a follow-up.
+- Appointment requests are requests only; calendar availability, booking confirmation, reminders and rescheduling are future work.
+- Estimate approvals are customer authorization requests recorded in the portal; the business must review and confirm them.
+- Payment collection remains unavailable until a payment processor and server-side webhook workflow are configured and tested.
+- Existing repair orders, estimates and rentals without a linked `customer_id` must be linked before they appear in the portal.
+- The portal is in the development branch and has not been deployed to the live website.
