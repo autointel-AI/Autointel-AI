@@ -54,8 +54,12 @@ begin
      and organization_id = v_line.organization_id
    for update;
 
-  if not found or v_order.status = 'cancelled' then
-    raise exception 'Purchase order is unavailable or cancelled';
+  if not found then
+    raise exception 'Purchase order not found';
+  end if;
+
+  if v_order.status not in ('ordered', 'partially_received') then
+    raise exception 'Purchase order must be ordered before stock can be received';
   end if;
 
   if v_line.inventory_item_id is null then
