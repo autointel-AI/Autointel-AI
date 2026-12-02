@@ -9,7 +9,7 @@ const label = { display:"grid", gap:6, color:gold, fontSize:12 };
 const blank = { customer_type:"individual", first_name:"", last_name:"", company_name:"", email:"", phone:"", alternate_phone:"", preferred_contact_method:"phone", street_address:"", city:"", state:"", postal_code:"", notes:"" };
 const displayName = value => value.customer_type === "individual" ? [value.first_name,value.last_name].filter(Boolean).join(" ") : (value.company_name || [value.first_name,value.last_name].filter(Boolean).join(" "));
 
-export default function CustomerHub({ supabase, org, user }) {
+export default function CustomerHub({ supabase, org, user, role }) {
   const [customers,setCustomers] = useState([]);
   const [selected,setSelected] = useState(null);
   const [events,setEvents] = useState([]);
@@ -22,6 +22,9 @@ export default function CustomerHub({ supabase, org, user }) {
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
+  const [portalUserId,setPortalUserId] = useState("");
+  const [portalAccess,setPortalAccess] = useState([]);
+  const [portalBusy,setPortalBusy] = useState(false);
 
   const loadCustomers = useCallback(async () => {
     if (!org?.id) return;
@@ -41,18 +44,20 @@ export default function CustomerHub({ supabase, org, user }) {
   const loadProfile = useCallback(async customer => {
     if (!customer) { setEvents([]); setRelated({vehicles:[],repairs:[],estimates:[],rentals:[],tows:[]}); return; }
     setSelected(customer);
-    const [eventRows,vehicles,repairs,estimates,rentals,tows] = await Promise.all([
+    const [eventRows,vehicles,repairs,estimates,rentals,tows,portalRows] = await Promise.all([
       supabase.from("activity_events").select("*").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false}).limit(50),
       supabase.from("vehicles").select("id,year,make,model,vin,status").eq("organization_id",org.id).eq("customer_id",customer.id),
       supabase.from("repair_orders").select("id,repair_order_number,status,complaint,created_at").eq("organization_id",org.id).eq("customer_id",customer.id),
       supabase.from("repair_estimates").select("id,estimate_number,status,grand_total,created_at").eq("organization_id",org.id).eq("customer_id",customer.id),
       supabase.from("rental_contracts").select("id,status,start_at,due_at,daily_rate").eq("organization_id",org.id).eq("customer_id",customer.id),
-      supabase.from("tow_jobs").select("id,job_number,job_status,pickup_address,created_at").eq("organization_id",org.id).eq("customer_id",customer.id)
+      supabase.from("tow_jobs").select("id,job_number,job_status,pickup_address,created_at").eq("organization_id",org.id).eq("customer_id",customer.id),
+      supabase.from("customer_portal_access").select("id,user_id,is_active,granted_at").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false})
     ]);
-    const failure=[eventRows,vehicles,repairs,estimates,rentals,tows].find(x=>x.error);
+    const failure=[eventRows,vehicles,repairs,estimates,rentals,tows,portalRows].find(x=>x.error);
     if (failure) { setError(failure.error.message); return; }
     setEvents(eventRows.data || []);
     setRelated({vehicles:vehicles.data||[],repairs:repairs.data||[],estimates:estimates.data||[],rentals:rentals.data||[],tows:tows.data||[]});
+    setPortalAccess(portalRows.data||[]);
   },[org?.id,supabase]);
 
   useEffect(()=>{ loadCustomers(); },[loadCustomers]);
@@ -71,6 +76,26 @@ export default function CustomerHub({ supabase, org, user }) {
       await loadCustomers(); await loadProfile(data);
     }
     setSaving(false);
+  };
+
+  const grantPortalAccess = async e => {
+    e.preventDefault();
+    if (!selected || !["owner","admin"].includes(role)) return;
+    const clean=portalUserId.trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clean)) { setError("Enter the customer's Supabase account UUID from their Customer Portal."); return; }
+    setPortalBusy(true); setError(""); setNotice("");
+    const {error}=await supabase.from("customer_portal_access").insert({organization_id:org.id,customer_id:selected.id,user_id:clean,granted_by:user.id});
+    if(error) setError(error.message);
+    else { setPortalUserId(""); setNotice("Customer portal access granted."); await loadProfile(selected); }
+    setPortalBusy(false);
+  };
+  const togglePortalAccess = async row => {
+    if (!["owner","admin"].includes(role)) return;
+    setPortalBusy(true); setError(""); setNotice("");
+    const {error}=await supabase.from("customer_portal_access").update({is_active:!row.is_active}).eq("id",row.id).eq("organization_id",org.id);
+    if(error) setError(error.message);
+    else { setNotice(row.is_active?"Customer portal access disabled.":"Customer portal access restored."); await loadProfile(selected); }
+    setPortalBusy(false);
   };
 
   const addNote = async e => {
@@ -134,6 +159,15 @@ export default function CustomerHub({ supabase, org, user }) {
             </div>
             <p style={{color:"#bbb"}}>{[selected.street_address,selected.city,selected.state,selected.postal_code].filter(Boolean).join(", ")||"No address saved"}</p>
             {selected.notes && <p style={{color:"#aaa"}}>{selected.notes}</p>}
+          </section>
+          <section style={panel}>
+            <h3 style={{color:gold,marginTop:0}}>Customer Portal access</h3>
+            <p style={{color:"#aaa",fontSize:12}}>The customer signs in with an email link, copies their account UUID from the portal, and shares it with your staff. Only link an account after verifying the customer’s identity.</p>
+            {["owner","admin"].includes(role) && <form onSubmit={grantPortalAccess} style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+              <input style={{...input,flex:"1 1 260px"}} value={portalUserId} onChange={e=>setPortalUserId(e.target.value)} placeholder="Customer account UUID" required/>
+              <button style={button} disabled={portalBusy}>Grant access</button>
+            </form>}
+            {portalAccess.length?portalAccess.map(row=><div key={row.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,borderTop:"1px solid #403316",padding:"9px 0",marginTop:8}}><span style={{fontSize:12,wordBreak:"break-all"}}>{row.user_id} · {row.is_active?"Active":"Disabled"}</span>{["owner","admin"].includes(role)&&<button style={{...button,background:row.is_active?"#432323":"#2b2719",color:row.is_active?"#fff":gold}} disabled={portalBusy} onClick={()=>togglePortalAccess(row)}>{row.is_active?"Disable":"Restore"}</button>}</div>):<p style={{color:"#888",fontSize:12}}>No portal accounts linked yet.</p>}
           </section>
           {rows("Linked vehicles",related.vehicles,v=><><strong>{[v.year,v.make,v.model].filter(Boolean).join(" ")}</strong><div style={{color:"#aaa",fontSize:12}}>{v.vin} · {v.status}</div></>)}
           {rows("Repair orders",related.repairs,v=><><strong>RO {v.repair_order_number||"—"}</strong><div style={{color:"#aaa",fontSize:12}}>{v.complaint||"No complaint"} · {v.status}</div></>)}
