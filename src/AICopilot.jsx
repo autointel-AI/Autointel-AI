@@ -28,6 +28,7 @@ export default function AICopilot({org,user,supabase}){
   let response,data;
   try{response=await fetch("/api/autointel-ai-assistant",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionData.session.access_token},body:JSON.stringify({organizationId:org.id,conversationId,question:text})});data=await response.json();}catch(e){data={error:e.message||"Could not reach AutoIntel AI."};}
   if(!response?.ok||data?.error){
+   if(data?.conversationId){setConversationId(data.conversationId);await loadConversations();}
    setError(data?.error||"The AI assistant could not respond.");
    setMessages(items=>items.filter(x=>!String(x.id).startsWith("pending-")));
   }else{
