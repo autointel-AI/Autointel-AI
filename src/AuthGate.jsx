@@ -25,12 +25,19 @@ export default function AuthGate({ children }) {
 
   useEffect(() => {
     let mounted = true;
-    supabase.auth.getSession().then(({ data, error: sessionError }) => {
-      if (!mounted) return;
-      if (sessionError) setError(sessionError.message);
-      setSession(data?.session ?? null);
-      setReady(true);
-    });
+    supabase.auth.getSession()
+      .then(({ data, error: sessionError }) => {
+        if (!mounted) return;
+        if (sessionError) setError(sessionError.message);
+        setSession(data?.session ?? null);
+        setReady(true);
+      })
+      .catch((sessionError) => {
+        if (!mounted) return;
+        setSession(null);
+        setError(sessionError?.message || "Unable to initialize secure sign-in. Please refresh the page.");
+        setReady(true);
+      });
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
       setSession(nextSession);
