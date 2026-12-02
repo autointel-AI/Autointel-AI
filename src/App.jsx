@@ -48,7 +48,7 @@ export default function App(){
   try{
    const {data:a,error:e}=await supabase.auth.getUser();if(e)throw e;setUser(a.user);
    if(a.user){try{await supabase.functions.invoke("organization-employees",{body:{action:"accept"}});}catch{ /* invitation acceptance is best-effort; sign-in must still work */ }}
-   const {data:m,error:me}=await supabase.from("organization_memberships").select("organization_id,organizations(id,name,organization_type,subscription_enforcement_enabled)").eq("user_id",a.user.id);
+   const {data:m,error:me}=await supabase.from("organization_memberships").select("organization_id,role,organizations(id,name,organization_type,subscription_enforcement_enabled)").eq("user_id",a.user.id);
    if(me)throw me;const firstMembership=m?.find(x=>x.organizations);const first=firstMembership?.organizations||null;setOrg(first);setOrgRole(firstMembership?.role||"");
   }catch(e){setError(e.message);}finally{setLoading(false);}
  })();},[]);
