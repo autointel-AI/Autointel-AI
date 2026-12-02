@@ -107,3 +107,17 @@ The Network Center UI supports provider registration and searching verified list
 - AutoIntel Network provider profile table and RLS policies applied and verified.
 - Network Center added to main navigation.
 - The latest changes are on `feature/supabase-auth`. Vercel deployment API is currently rate-limited for this team; the latest commit is not yet deployed or live-tested.
+
+
+## AutoIntel Opportunity Engine — first release
+
+The first release is available in the application navigation on `feature/supabase-auth`.
+- Rules-based signals from organization-scoped records: inventory in stock for 30+ days, repair orders open for 7+ days, draft estimates for 3+ days, active rentals past due, unassigned open tow jobs, and overdue business tasks.
+- Each recommendation displays its triggering evidence, department, priority and a route to the relevant records.
+- Owners and staff can create a follow-up task in the existing Business Task Center; task creation is not an automatic external communication or business commitment.
+- No estimated profit, savings, vehicle market value or AI forecast is presented without source data.
+- The component uses existing tables and RLS; no additional database migration was needed.
+
+Build verification:
+- GitHub Actions build check succeeded for commit `fc3d8f0bf1f7305d51d25dd81d02bb1877fd0a6c` on 2026-12-02.
+- A Vercel preview deployment could not be created because the team hit Vercel's 24-hour deployment API limit (more than 100 deployments). The code is not yet live in production.
