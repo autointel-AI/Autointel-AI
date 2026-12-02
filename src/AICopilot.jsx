@@ -1,20 +1,62 @@
-import React,{useMemo,useState} from "react";
-const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:18,marginBottom:14},btn={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"10px 14px",fontWeight:800,cursor:"pointer"};
-export default function AICopilot({org,data,user}){
+import React,{useCallback,useEffect,useState} from "react";
+const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:16,marginBottom:14},input={width:"100%",boxSizing:"border-box",padding:12,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"},button={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"10px 14px",fontWeight:800,cursor:"pointer"};
+const prompts=["Give me a business overview","Which repair orders need attention?","Summarize our inventory","What rentals are due soon?","Summarize our collision estimates","What should I follow up on today?"];
+export default function AICopilot({org,user,supabase}){
  const [question,setQuestion]=useState("Give me a business overview.");
- const [answer,setAnswer]=useState("");
- const [history,setHistory]=useState([]);
- const metrics=useMemo(()=>({vehicles:data.vehicles?.length||0,repairs:data.repairs?.length||0,openRepairs:(data.repairs||[]).filter(x=>!["closed","completed","delivered","cancelled"].includes(String(x.status||"").toLowerCase())).length,estimates:data.estimates?.length||0,rentals:data.rentals?.length||0,activeRentals:(data.rentals||[]).filter(x=>["active","open","out"].includes(String(x.status||"").toLowerCase())).length,towJobs:data.towJobs?.length||0,drivers:data.towDrivers?.length||0,trucks:data.towTrucks?.length||0,estimateValue:(data.estimates||[]).reduce((n,x)=>n+Number(x.grand_total||0),0)}),[data]);
- const respond=q=>{const text=q.trim();if(!text)return;const s=text.toLowerCase();let result="";
- if(s.includes("overview")||s.includes("summary")||s.includes("how is")||s.includes("business"))result=`Here's the current snapshot for ${org.name}: ${metrics.vehicles} vehicles in inventory; ${metrics.repairs} repair orders (${metrics.openRepairs} not marked closed/completed); ${metrics.estimates} estimates totaling ${metrics.estimateValue.toLocaleString("en-US",{style:"currency",currency:"USD"} )}; ${metrics.rentals} rental contracts (${metrics.activeRentals} marked active); and ${metrics.towJobs} tow jobs. Team records show ${metrics.drivers} drivers and ${metrics.trucks} trucks.`;
- else if(s.includes("inventory")||s.includes("vehicle")||s.includes("stock")){const list=(data.vehicles||[]).slice(0,8).map(v=>[v.year,v.make,v.model,v.vin].filter(Boolean).join(" · "));result=`There are ${metrics.vehicles} vehicles in the current workspace. Recent inventory: ${list.join("; ")||"No vehicles have been entered yet."}`;}
- else if(s.includes("repair")||s.includes("ro")){const list=(data.repairs||[]).filter(x=>!["closed","completed","delivered","cancelled"].includes(String(x.status||"").toLowerCase())).slice(0,8).map(x=>`RO ${x.repair_order_number||"—"} · ${x.customer_name||"Customer"} · ${x.status||"open"}`);result=`There are ${metrics.openRepairs} repair orders not marked closed/completed. ${list.join("; ")||"No open repair orders were found."}`;}
- else if(s.includes("estimate")||s.includes("sales")||s.includes("dollar")||s.includes("revenue"))result=`The workspace has ${metrics.estimates} estimates with a combined recorded estimate total of ${metrics.estimateValue.toLocaleString("en-US",{style:"currency",currency:"USD"})}. This is estimate value, not collected revenue. Reconcile invoices and payments before using it as revenue.`;
- else if(s.includes("rental")||s.includes("loaner"))result=`There are ${metrics.rentals} rental contracts and ${metrics.activeRentals} with a status marked active/open/out. Review due dates and vehicle availability before promising a vehicle.`;
- else if(s.includes("tow")||s.includes("driver")||s.includes("truck"))result=`Tow operations currently show ${metrics.towJobs} jobs, ${metrics.drivers} drivers and ${metrics.trucks} trucks. Check driver and truck availability before dispatching a new job.`;
- else if(s.includes("help")||s.includes("what can"))result="I can summarize inventory, repair orders, estimates, rentals and towing records currently loaded in this workspace. Try: “Show open repair orders” or “Give me a business overview.”";
- else result="I can answer questions from the records currently loaded in this workspace. Try asking about inventory, repair orders, estimates, rentals, tow jobs or a business overview.";
- setAnswer(result);setHistory(h=>[{q:text,a:result},...h].slice(0,8));};
- const prompts=["Give me a business overview","Show open repair orders","How much estimate value do we have?","Summarize our tow operations"];
- return <div style={{color:"#fff"}}><h1 style={{color:gold}}>AutoIntel AI Copilot</h1><p style={{color:"#aaa"}}>A business-aware assistant preview using your current company records.</p><section style={panel}><div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><strong style={{color:gold}}>Workspace snapshot · {org.name}</strong><span style={{fontSize:12,color:"#999"}}>{user?.email}</span></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:10,marginTop:14}}>{[["Vehicles",metrics.vehicles],["Open ROs",metrics.openRepairs],["Estimates",metrics.estimates],["Rentals",metrics.rentals],["Tow jobs",metrics.towJobs]].map(([k,v])=><div key={k} style={{background:"#0b0b0b",border:"1px solid #403316",borderRadius:9,padding:12}}><div style={{color:"#aaa",fontSize:12}}>{k}</div><strong style={{fontSize:22,color:gold}}>{v}</strong></div>)}</div></section><section style={panel}><h3 style={{color:gold,marginTop:0}}>Ask your business assistant</h3><div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>{prompts.map(p=><button key={p} style={{...btn,background:"#30250d",color:"#e7cb71",border:"1px solid #705820"}} onClick={()=>{setQuestion(p);respond(p);}}>{p}</button>)}</div><form onSubmit={e=>{e.preventDefault();respond(question);}} style={{display:"flex",gap:8,flexWrap:"wrap"}}><input value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Ask about your company…" style={{flex:"1 1 240px",background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff",padding:12}}/><button style={btn}>Ask</button></form>{answer&&<div style={{marginTop:16,padding:14,background:"#0b0b0b",borderLeft:"3px solid #d4af37",borderRadius:8,whiteSpace:"pre-wrap",lineHeight:1.55}}>{answer}</div>}</section><p style={{color:"#888",fontSize:12}}>Preview limitation: these answers are generated from live workspace records using built-in business rules. A connected generative AI model, document retrieval and external vendor data will be added after the AI service is configured. It does not send company records to an external AI provider in this preview.</p>{history.length>0&&<section style={panel}><h3 style={{color:gold,marginTop:0}}>Recent questions</h3>{history.map((h,i)=><div key={i} style={{padding:"9px 0",borderTop:"1px solid #403316"}}><strong>{h.q}</strong><p style={{color:"#aaa",marginBottom:0}}>{h.a}</p></div>)}</section>}</div>;
+ const [messages,setMessages]=useState([]),[conversations,setConversations]=useState([]),[conversationId,setConversationId]=useState(null);
+ const [loading,setLoading]=useState(false),[historyLoading,setHistoryLoading]=useState(true),[error,setError]=useState(""),[usage,setUsage]=useState(null);
+ const loadConversations=useCallback(async()=>{
+  if(!org?.id)return;setHistoryLoading(true);
+  const {data,error}=await supabase.from("ai_conversations").select("id,subject,created_at,updated_at,status").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(15);
+  if(!error)setConversations(data||[]);else setError(error.message);
+  setHistoryLoading(false);
+ },[org?.id,supabase]);
+ useEffect(()=>{setMessages([]);setConversationId(null);loadConversations();},[loadConversations]);
+ const openConversation=async id=>{
+  setError("");setLoading(true);
+  const {data,error}=await supabase.from("ai_messages").select("id,role,content,created_at").eq("organization_id",org.id).eq("conversation_id",id).order("created_at",{ascending:true}).limit(50);
+  if(error)setError(error.message);else{setConversationId(id);setMessages(data||[]);}
+  setLoading(false);
+ };
+ const newConversation=()=>{setConversationId(null);setMessages([]);setQuestion("");setError("");setUsage(null);};
+ const send=async value=>{
+  const text=String(value??question).trim();if(!text||loading)return;
+  setError("");setLoading(true);setQuestion("");
+  setMessages(items=>[...items,{id:"pending-"+Date.now(),role:"user",content:text}]);
+  const {data,error}=await supabase.functions.invoke("autointel-ai-assistant",{body:{organizationId:org.id,conversationId,question:text}});
+  if(error||data?.error){
+   setError(data?.error||error?.message||"The AI assistant could not respond.");
+   setMessages(items=>items.filter(x=>!String(x.id).startsWith("pending-")));
+  }else{
+   setConversationId(data.conversationId);setUsage(data.usage||null);
+   setMessages(items=>[...items.filter(x=>!String(x.id).startsWith("pending-")),{id:"reply-"+Date.now(),role:"assistant",content:data.answer}]);
+   await loadConversations();
+  }
+  setLoading(false);
+ };
+ return <div style={{color:"#fff"}}>
+  <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}>
+   <div><h1 style={{color:gold,marginBottom:3}}>AutoIntel AI Assistant</h1><p style={{color:"#aaa",marginTop:0}}>Your dealership's business-aware assistant · {org?.name}</p></div>
+   <button style={button} onClick={newConversation}>+ New chat</button>
+  </div>
+  <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:12}}>
+   <section style={panel}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><strong style={{color:gold}}>Ask AutoIntel</strong><span style={{fontSize:11,color:"#888"}}>{user?.email||"Workspace member"}</span></div>
+    {!messages.length&&<div style={{padding:"24px 4px 10px",textAlign:"center"}}><div style={{fontSize:32,marginBottom:8}}>✦</div><h2 style={{fontSize:20,margin:"0 0 8px"}}>How can I help your dealership?</h2><p style={{color:"#999",fontSize:13}}>Ask questions about records your role is allowed to access. I can analyze, explain, calculate and prepare follow-ups.</p><div style={{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap",marginTop:14}}>{prompts.map(p=><button key={p} style={{...button,background:"#30250d",color:"#e7cb71",border:"1px solid #705820",fontSize:12}} onClick={()=>send(p)}>{p}</button>)}</div></div>}
+    {messages.map((m,i)=><div key={m.id||i} style={{display:"flex",justifyContent:m.role==="user"?"flex-end":"flex-start",marginTop:14}}><div style={{maxWidth:"92%",padding:13,borderRadius:12,background:m.role==="user"?"#30250d":"#090909",border:m.role==="user"?"1px solid #705820":"1px solid #403316",whiteSpace:"pre-wrap",lineHeight:1.55,overflowWrap:"anywhere"}}><div style={{color:gold,fontSize:11,fontWeight:800,marginBottom:5}}>{m.role==="user"?"YOU":"AUT0INTEL AI"}</div>{m.content}</div></div>)}
+    {loading&&<div style={{color:"#d8c27a",padding:12}}>AutoIntel is reviewing your workspace…</div>}
+    {error&&<div style={{marginTop:12,padding:12,border:"1px solid #754040",borderRadius:8,color:"#ffaaaa",fontSize:13}}>{error}</div>}
+    <form onSubmit={e=>{e.preventDefault();send();}} style={{display:"flex",gap:8,marginTop:16,alignItems:"end"}}>
+     <textarea value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Ask about sales, inventory, service, collision, rentals, towing…" rows={2} style={{...input,resize:"vertical",flex:1}}/>
+     <button style={{...button,opacity:loading||!question.trim()?0.55:1}} disabled={loading||!question.trim()}>Send</button>
+    </form>
+    <p style={{fontSize:11,color:"#777",marginBottom:0}}>AI answers are decision support. Verify important financial, safety, insurance, lending and repair decisions. The assistant cannot execute external actions in this release.</p>
+    {usage&&<p style={{fontSize:11,color:"#777"}}>Last response · {usage.inputTokens} input / {usage.outputTokens} output tokens</p>}
+   </section>
+   <section style={panel}>
+    <h3 style={{color:gold,marginTop:0}}>Recent conversations</h3>
+    {historyLoading?<p style={{color:"#888"}}>Loading conversations…</p>:conversations.length?conversations.map(c=><button key={c.id} onClick={()=>openConversation(c.id)} style={{display:"block",width:"100%",textAlign:"left",padding:11,marginBottom:7,background:conversationId===c.id?"#30250d":"#090909",border:"1px solid #403316",borderRadius:8,color:"#eee",cursor:"pointer"}}><strong style={{display:"block",fontSize:13}}>{c.subject||"AutoIntel conversation"}</strong><span style={{fontSize:11,color:"#888"}}>{new Date(c.created_at).toLocaleString()}</span></button>):<p style={{color:"#888"}}>Your conversations will appear here.</p>}
+   </section>
+  </div>
+ </div>;
 }
