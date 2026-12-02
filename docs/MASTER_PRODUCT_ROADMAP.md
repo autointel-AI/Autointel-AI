@@ -294,6 +294,15 @@ Verification still required after deployment: test with owner/admin and staff ac
 - Database migrations applied: `20261202075645_vehicle_intelligence_history_recalls_and_reminders`, `20261202075844_lock_vehicle_history_write_columns` and `20261202080114_enforce_vehicle_history_organization_links`.
 - Remaining verification: live browser test with owner/admin and technician roles; test NHTSA lookup against known VINs and confirm campaign applicability separately; test report data entry and service reminder completion; test vehicle-level ledger completeness. No live CARFAX/AutoCheck vendor integration has been activated.
 
+## Vehicle Inspections & Damage Capture
+- Added an organization-scoped inspection workflow for inventory intake, pre-purchase/auction, customer delivery, rental return, service and collision inspections.
+- Includes a structured condition checklist for exterior, glass/lights, tires/wheels/brakes, interior, dashboard warnings, engine bay, undercarriage, mechanical/road test and keys/accessories.
+- Staff can record odometer, overall condition, damage summary, notes and categorized photo evidence.
+- Photos use a private Supabase Storage bucket with a 12 MB per-image limit and JPEG/PNG/WebP/HEIC support. Storage paths are scoped to organization, vehicle and inspection; members of the same organization can view; uploads are accepted only for draft inspections.
+- Inspection photo metadata is organization-scoped and tied to the exact inspection/vehicle composite key. Photo metadata is append-only; completed/cancelled inspections are locked and require a follow-up inspection for additional records.
+- Creating and completing inspections automatically append lifecycle events. No accounting entries are created.
+- This is a manual inspection and photo documentation workflow; AI damage recognition, VIN decoding from images, OEM procedure lookups and automated repair estimates remain future integrations requiring validation and licensed data.
+
 ## Vehicle Appraisal & Pricing Intelligence
 - Added an owner/admin-only appraisal workspace linked to each vehicle and its lifecycle history.
 - Stores dated valuation snapshots, condition, odometer, dealer-entered retail/wholesale/trade-in values, valuation source notes and structured comparable vehicle evidence.
