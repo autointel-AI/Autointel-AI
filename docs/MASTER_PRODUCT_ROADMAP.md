@@ -153,10 +153,11 @@ The owner/admin Financial Intelligence Center is connected in app navigation on 
 - Reporting is explicitly cash-basis management reporting, not a full accrual P&L, bank reconciliation, tax return or accounting-system replacement.
 
 Database migrations applied and committed:
-- `20261202093000_create_financial_transactions_ledger`
-- `20261202093100_validate_financial_transaction_organization_links`
-- `20261202093200_make_financial_ledger_entries_immutable`
-- `20261202093300_preserve_financial_ledger_references`
+- `20261202073006_create_financial_transactions_ledger`
+- `20261202073109_validate_financial_transaction_organization_links`
+- `20261202073123_make_financial_ledger_entries_immutable`
+- `20261202073201_preserve_financial_ledger_references`
+- `20261202073257_index_financial_transaction_foreign_keys`
 
 Next financial milestones:
 - Accounts receivable and payable with invoice/bill due dates, aging, partial payments and payment status.
