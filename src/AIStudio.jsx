@@ -21,8 +21,8 @@ export default function AIStudio({supabase,org,user,role}){
  const set=(key,value)=>setProfile(p=>({...p,[key]:value}));
  const save=async e=>{
   e.preventDefault();if(!canManage)return;setSaving(true);setError("");setNotice("");
-  const payload={...profile,organization_id:org.id,created_by:profile.created_by||user.id,updated_at:new Date().toISOString()};
-  delete payload.id;delete payload.created_at;
+  const payload={...profile,organization_id:org.id,created_by:profile.created_by||user.id,updated_at:new Date().toISOString(),enabled_channels:arr(profile.enabled_channels_text||""),supported_languages:arr(profile.supported_languages_text||""),allowed_modules:arr(profile.allowed_modules_text||""),allowed_actions:arr(profile.allowed_actions_text||""),require_approval_for:arr(profile.require_approval_for_text||"")};
+  delete payload.id;delete payload.created_at;delete payload.enabled_channels_text;delete payload.supported_languages_text;delete payload.allowed_modules_text;delete payload.allowed_actions_text;delete payload.require_approval_for_text;
   const {error}=await supabase.from("ai_agent_profiles").upsert(payload,{onConflict:"organization_id"});
   if(error)setError(error.message);else setNotice("AI agent settings saved. These settings configure the agent; live voice and generative AI still require provider connections.");
   setSaving(false);await load();
