@@ -172,3 +172,28 @@ Executive Manager integration:
 - The owner/admin briefing now reads posted financial transactions for the current month and displays recorded income, expenses and net cash movement.
 - The financial summary links directly to Financial Intelligence.
 - Values are sourced from the new ledger and are explicitly described as recorded cash movement, not accrual profit or reconciled bank balances.
+
+
+## Accounts Receivable & Accounts Payable — first release
+
+The owner/admin Accounts Center is connected in app navigation as **Receivables & Payables**.
+- Create customer invoices (AR) and vendor bills (AP), with document number, customer/vendor, issue date, due date, department, description, subtotal, tax, total, reference and notes.
+- Optionally link receivable invoices to an existing CRM customer and link documents to a vehicle, repair order, rental contract or tow job.
+- Record full or partial payments with date, method, check/transaction reference and notes.
+- Each payment is posted atomically into the existing `financial_transactions` cash ledger: AR payments become income; AP payments become expenses. Unpaid documents do not affect cash totals.
+- Remaining balances are calculated from document totals less immutable payment records.
+- Aging report separates not-yet-due, 1–30, 31–60, 61–90 and 90+ day balances for AR and AP.
+- Voiding is available only before any payment has been recorded. Documents with payments cannot have their financial amounts changed; payment records cannot be edited or deleted. Payment reversal/correction workflow is a future milestone.
+- RLS restricts document and payment access to organization owners/admins. Same-organization customer/vehicle/repair/rental/tow links are validated; payments are protected by a composite document/organization foreign key and row lock during balance validation.
+- These tools provide operational AR/AP tracking, not a complete general ledger, bank reconciliation, tax system or accrual accounting package.
+
+Database migrations applied and committed:
+- `20261202073400_create_accounts_receivable_payable`
+- `20261202073500_tighten_ar_ap_document_and_payment_guards`
+
+Next milestones:
+- Payment reversals/credit notes and refund handling with compensating ledger entries.
+- Vendor master records, recurring bills, purchase orders and approval workflow.
+- Customer statements, reminders, payment links and payment portal.
+- Multi-invoice payment allocation and bank reconciliation.
+- Sales tax liabilities, accounting exports and full accrual accounting.
