@@ -281,3 +281,15 @@ Implemented on `feature/supabase-auth` using the existing organization-scoped CR
 - Customer estimate action is labeled “Request approval” to make clear that the business must review and accept it before the estimate changes status.
 
 Verification still required after deployment: test with owner/admin and staff accounts, confirm RLS-limited history visibility, verify vehicle/customer search and selection, and check records with missing customer links. No new database migration was required.
+
+## Vehicle Intelligence — history, safety and lifecycle release
+
+- Added organization-scoped vehicle ownership/title event history (acquisition, transfer, sale, trade-in, title updates), including owner/counterparty, odometer, title state/status, date and notes. Ownership entries are append-only for staff; owner/admin deletion is governed by RLS.
+- Added vehicle recall campaign records with status tracking (open, repaired, not applicable), campaign/component/summary/consequence/remedy, source and last-checked timestamps.
+- Added NHTSA public recall lookup from the selected vehicle's year/make/model and save-new-campaign behavior that preserves previously marked recall statuses. Important: this public lookup is year/make/model-based, not a VIN-level determination; confirm applicability with NHTSA or an authorized dealer.
+- Added date- and mileage-based service reminders, due/overdue indicators and completion audit fields. This release displays reminders in the workspace; scheduled SMS/email/push notifications require the separate notification/automation layer.
+- Expanded vehicle report records for CARFAX, AutoCheck, NHTSA and other providers: provider reference/order ID, report type, import timestamp, notes and pasted raw/JSON report data. This is a report-import ledger, not a paid report retrieval integration; direct CARFAX/AutoCheck API access remains subject to vendor approval, credentials and licensing. PDF upload/storage and automated ordering remain follow-up work.
+- Added owner/admin-only vehicle financial summary using posted transactions linked directly to the vehicle: recorded income, recorded expenses and recorded margin. It is explicitly not represented as full vehicle profit unless all acquisition, recon, operating costs and revenue are recorded.
+- Added dedicated RLS policies and restricted update grants so staff cannot rewrite ownership history or change protected vehicle/report linkage fields. New history tables are organization-scoped.
+- Database migrations applied: `20261202075645_vehicle_intelligence_history_recalls_and_reminders` and `20261202075812_lock_vehicle_history_write_columns`.
+- Remaining verification: live browser test with owner/admin and technician roles; test NHTSA lookup against known VINs and confirm campaign applicability separately; test report data entry and service reminder completion; test vehicle-level ledger completeness. No live CARFAX/AutoCheck vendor integration has been activated.
