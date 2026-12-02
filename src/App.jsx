@@ -9,8 +9,9 @@ import CustomerHub from "./CustomerHub";
 import AIStudio from "./AIStudio";
 import TaskCenter from "./TaskCenter";
 import NetworkCenter from "./NetworkCenter";
+import OpportunityEngine from "./OpportunityEngine";
 
-const tabs=[["dashboard","Dashboard"],["customers","Customer Hub"],["vehicles","Vehicles"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["network","AutoIntel Network"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
+const tabs=[["dashboard","Dashboard"],["opportunities","Opportunity Engine"],["customers","Customer Hub"],["vehicles","Vehicles"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["network","AutoIntel Network"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
 const money=v=>"$"+Number(v||0).toFixed(2);
 const btn={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"12px 16px",fontWeight:800,cursor:"pointer"};
 const input={width:"100%",padding:12,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"};
@@ -150,6 +151,7 @@ export default function App(){
   if(section==="copilot")return <AICopilot org={org} data={data} user={user} supabase={supabase}/>;
   if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user}/>;
   if(section==="network")return <NetworkCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
+  if(section==="opportunities")return <OpportunityEngine supabase={supabase} org={org} user={user} data={data} onNavigate={setSection}/>;
   if(section==="tasks")return <TaskCenter supabase={supabase} org={org} user={user}/>;
   if(section==="ai_studio")return ["owner","admin"].includes(orgRole)?<AIStudio supabase={supabase} org={org} user={user} role={orgRole}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Organization owner or admin access is required.</p></div>;
   if(section==="platform_admin")return isPlatformAdmin?<PlatformAdmin supabase={supabase} user={user}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Platform administrator access is required.</p></div>;
