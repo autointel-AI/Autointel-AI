@@ -33,10 +33,10 @@ export default function AICopilot({org,user,supabase,role}){
   const results=await Promise.all(specs.map(async([key,query])=>({key,...await query})));
   const next={tasks:[],documents:[],rentals:[],parts:[],team:[],approvals:[],schedules:[]},issues=[];
   results.forEach(({key,data,error})=>{if(error)issues.push(key+": "+error.message);else next[key]=data||[];});
-  setWorkflow(next);if(issues.length)setWorkflowError("Some workflow panels could not load: "+issues.join(" · "));
   if(!canManage)next.team=[];
+  setWorkflow(next);if(issues.length)setWorkflowError("Some workflow panels could not load: "+issues.join(" · "));
   setWorkflowLoading(false);
- },[org?.id,supabase]);
+ },[org?.id,supabase,canManage]);
  useEffect(()=>{setMessages([]);setConversationId(null);loadConversations();},[loadConversations]);
  useEffect(()=>{loadWorkflow();},[loadWorkflow]);
  const now=Date.now();
