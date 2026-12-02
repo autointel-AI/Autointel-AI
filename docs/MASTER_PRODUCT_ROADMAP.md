@@ -294,6 +294,15 @@ Verification still required after deployment: test with owner/admin and staff ac
 - Database migrations applied: `20261202075645_vehicle_intelligence_history_recalls_and_reminders`, `20261202075844_lock_vehicle_history_write_columns` and `20261202080114_enforce_vehicle_history_organization_links`.
 - Remaining verification: live browser test with owner/admin and technician roles; test NHTSA lookup against known VINs and confirm campaign applicability separately; test report data entry and service reminder completion; test vehicle-level ledger completeness. No live CARFAX/AutoCheck vendor integration has been activated.
 
+## Vehicle Appraisal & Pricing Intelligence
+- Added an owner/admin-only appraisal workspace linked to each vehicle and its lifecycle history.
+- Stores dated valuation snapshots, condition, odometer, dealer-entered retail/wholesale/trade-in values, valuation source notes and structured comparable vehicle evidence.
+- Includes an auction maximum-bid calculator: selected exit value less fixed buyer fees, transport, recon, title/registration, other costs, contingency and target gross profit, divided by one plus the buyer-fee percentage.
+- Displays comparable price average, median and range using only comps entered by the organization. Comparable listings and completed sales are explicitly typed; their source, date, mileage, distance and URL can be retained.
+- Appraisals are append-only, organization-scoped and linked to the vehicle through a composite foreign key. Members can read; owners/admins can create; client-side updates/deletes are revoked.
+- New appraisals automatically append an `appraisal_created` lifecycle event. No financial transaction or accounting posting is created by an appraisal.
+- Market-data limitation: no live pricing feeds, auction results, CARFAX/AutoCheck, Black Book or KBB vendor API is connected. The first release relies on staff-entered valuation evidence and labels it accordingly. It does not fabricate market values or treat an asking price as a completed sale.
+
 ## Vehicle Acquisition & Sales Center
 - Added an owner/admin-only center for recording acquisition method, auction house, lot number, seller, purchase date/odometer, sale channel, buyer, sale date/odometer and deal notes for each organization vehicle.
 - Vehicle costs and proceeds are posted once to the existing immutable financial transaction ledger and linked to the vehicle. Categories include purchase price, auction fees, transportation, reconditioning, parts, inspection, detailing, title/registration, other expenses and sale proceeds.
