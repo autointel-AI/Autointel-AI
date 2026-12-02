@@ -293,3 +293,13 @@ Verification still required after deployment: test with owner/admin and staff ac
 - Added dedicated RLS policies and restricted update grants so staff cannot rewrite ownership history or change protected vehicle/report linkage fields. Composite organization/vehicle foreign keys now prevent cross-organization vehicle references in ownership, recall, reminder and report records.
 - Database migrations applied: `20261202075645_vehicle_intelligence_history_recalls_and_reminders`, `20261202075844_lock_vehicle_history_write_columns` and `20261202080114_enforce_vehicle_history_organization_links`.
 - Remaining verification: live browser test with owner/admin and technician roles; test NHTSA lookup against known VINs and confirm campaign applicability separately; test report data entry and service reminder completion; test vehicle-level ledger completeness. No live CARFAX/AutoCheck vendor integration has been activated.
+
+## Vehicle Lifecycle Manager
+
+- Added an organization-scoped, append-only `vehicle_lifecycle_events` ledger attached to each vehicle with composite organization/vehicle foreign-key enforcement.
+- Tracks the vehicle journey through auction acquisition, inventory receipt, reconditioning, retail listing/sale, service, rental, wholesale sale, transport and disposal. Each event stores lifecycle stage, date, odometer, counterparty, notes and optional linked record reference.
+- Supports separately categorized lifecycle amounts: acquisition cost, reconditioning cost, sale proceeds, rental revenue, service revenue, operating expense and other income/expense. The Vehicle Intelligence screen summarizes recorded lifecycle costs and inflows without claiming a complete profit calculation.
+- Lifecycle entries do not automatically mutate vehicle inventory status or create accounting transactions. This prevents silent cross-module state changes and duplicate financial postings while the approved handoff workflows are built.
+- RLS limits reads to organization members, event creation to authorized operational roles, and deletion to owners/admins. No update grant is provided, preserving an auditable event trail.
+- Migration applied: `20261202080500_vehicle_lifecycle_event_history`.
+- Remaining work: live owner/technician UI verification; add approved handoff actions that create lifecycle events from purchase, recon, sale, service, rental and transport workflows; validate linked-record IDs against each target table before enabling automated linking; add reconciliation controls before lifecycle amounts are ever posted to the accounting ledger.
