@@ -53,7 +53,7 @@ export default function VehicleAcquisitionCenter({supabase,org,user,role,onNavig
   e.preventDefault();if(!selected||!allowed)return;setSaving("deal");setError("");setNotice("");
   try{
    const payload={organization_id:org.id,vehicle_id:selected.id,...dealForm,purchase_odometer:dealForm.purchase_odometer===""?null:Number(dealForm.purchase_odometer),sale_odometer:dealForm.sale_odometer===""?null:Number(dealForm.sale_odometer),purchased_at:dealForm.purchased_at||null,sold_at:dealForm.sold_at||null,auction_name:dealForm.auction_name||null,auction_lot_number:dealForm.auction_lot_number||null,seller_name:dealForm.seller_name||null,buyer_name:dealForm.buyer_name||null,notes:dealForm.notes||null,updated_by:user.id,updated_at:new Date().toISOString()};
-   const result=deal?await supabase.from("vehicle_deal_records").update(payload).eq("id",deal.id).eq("organization_id",org.id).select("*").single():await supabase.from("vehicle_deal_records").insert({...payload,created_by:user.id}).select("*").single();
+   const {organization_id,vehicle_id,...updatePayload}=payload;const result=deal?await supabase.from("vehicle_deal_records").update(updatePayload).eq("id",deal.id).eq("organization_id",org.id).select("*").single():await supabase.from("vehicle_deal_records").insert({...payload,created_by:user.id}).select("*").single();
    if(result.error)throw result.error;setDeal(result.data);setNotice("Acquisition and disposition details saved. Vehicle lifecycle events were added where dates were provided.");
   }catch(e){setError(e.message||"Could not save deal details.");}finally{setSaving("");}
  };
