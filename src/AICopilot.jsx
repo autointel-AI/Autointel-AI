@@ -83,8 +83,9 @@ export default function AICopilot({org,user,supabase,role}){
  const taskAction=async fn=>{setWorkflowBusy(true);setWorkflowNotice("");setWorkflowError("");try{await fn();await loadWorkflow();}catch(e){setWorkflowError(e.message||"Workflow action failed.");}finally{setWorkflowBusy(false);}};
  const createTask=()=>taskAction(async()=>{
   if(!taskTitle.trim())throw Error("Enter a task title.");
-  if(taskAssignee&&!workflow.team.some(m=>m.user_id===taskAssignee))throw Error("Choose a current member of this workspace.");
-  const {error}=await supabase.from("business_tasks").insert({organization_id:org.id,title:taskTitle.trim(),description:taskDescription.trim()||null,department:taskDepartment,priority:taskPriority,status:"open",due_at:taskDue?new Date(taskDue).toISOString():null,assigned_to:taskAssignee||null,source:"manual",created_by:user.id});
+  if(canManage&&taskAssignee&&!workflow.team.some(m=>m.user_id===taskAssignee))throw Error("Choose a current member of this workspace.");
+  const assignedTo=canManage?(taskAssignee||null):user.id;
+  const {error}=await supabase.from("business_tasks").insert({organization_id:org.id,title:taskTitle.trim(),description:taskDescription.trim()||null,department:taskDepartment,priority:taskPriority,status:"open",due_at:taskDue?new Date(taskDue).toISOString():null,assigned_to:assignedTo,source:"manual",created_by:user.id});
   if(error)throw error;setTaskTitle("");setTaskDescription("");setTaskDue("");setTaskAssignee("");setWorkflowNotice("Task created in this workspace.");
  });
  const changeTask=async(task,changes)=>taskAction(async()=>{
@@ -141,18 +142,18 @@ export default function AICopilot({org,user,supabase,role}){
     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:"#ffb27d",fontSize:20}}>{workflowLoading?"—":escalations.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Escalation candidates</div></div>
    </div>
    {canManage&&<div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"8px 0 12px"}}>{workflow.team.map(member=>{const count=workflow.tasks.filter(t=>openStatus(t.status)&&t.assigned_to===member.user_id).length;return <div key={member.user_id} style={{background:"#090909",border:"1px solid #403316",borderRadius:8,padding:9,minWidth:125}}><strong style={{color:gold,fontSize:17}}>{count}</strong><div style={{fontSize:10,color:"#aaa"}}>{member.role} · {member.user_id.slice(0,8)}</div><div style={{fontSize:10,color:"#777"}}>Open assigned tasks</div></div>;})}</div>}
-   {canManage&&<div style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:12,marginBottom:12}}>
-    <strong style={{color:gold,fontSize:13}}>Create and assign a task</strong>
+   <div style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:12,marginBottom:12}}>
+    <strong style={{color:gold,fontSize:13}}>Create a task {canManage?"and assign it":"for yourself"}</strong>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8,marginTop:9}}>
      <input style={input} value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} placeholder="Task title"/>
      <select style={input} value={taskDepartment} onChange={e=>setTaskDepartment(e.target.value)}>{["general","sales","service","collision","finance","parts","rental","towing","transportation"].map(x=><option key={x}>{x}</option>)}</select>
      <select style={input} value={taskPriority} onChange={e=>setTaskPriority(e.target.value)}>{["low","normal","high","urgent"].map(x=><option key={x}>{x}</option>)}</select>
      <input style={input} type="datetime-local" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/>
-     <select style={input} value={taskAssignee} onChange={e=>setTaskAssignee(e.target.value)}><option value="">Unassigned</option>{workflow.team.map(m=><option key={m.user_id} value={m.user_id}>{m.role} · {m.user_id.slice(0,8)}</option>)}</select>
+     {canManage?<select style={input} value={taskAssignee} onChange={e=>setTaskAssignee(e.target.value)}><option value="">Unassigned</option>{workflow.team.map(m=><option key={m.user_id} value={m.user_id}>{m.role} · {m.user_id.slice(0,8)}</option>)}</select>:<div style={{...input,fontSize:12,color:"#aaa"}}>Assigned to you</div>}
     </div>
     <textarea style={{...input,marginTop:8}} rows={2} value={taskDescription} onChange={e=>setTaskDescription(e.target.value)} placeholder="Instructions or context"/>
     <button type="button" style={{...button,marginTop:8}} disabled={workflowBusy||!taskTitle.trim()} onClick={createTask}>Create task</button>
-   </div>}
+   </div>
    {escalations.length>0&&<div style={{background:"#211411",border:"1px solid #754040",borderRadius:9,padding:11,marginBottom:10}}><strong style={{color:"#ffb29f",fontSize:12}}>Escalation review</strong>{escalations.slice(0,6).map(task=><div key={"escalate-"+task.id} style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",padding:"7px 0",borderTop:"1px solid #54332e"}}><span style={{fontSize:11}}>{task.title} · {task.priority} · {task.due_at?dateLabel(task.due_at):"No due date"}</span>{canManage&&task.priority!=="urgent"&&<button type="button" style={{...button,padding:"5px 7px",fontSize:10}} disabled={workflowBusy} onClick={()=>changeTask(task,{priority:"urgent"})}>Escalate to urgent</button>}</div>)}</div>}
    {workflow.tasks.filter(t=>openStatus(t.status)).slice(0,12).map(task=><div key={task.id} style={{borderTop:"1px solid #403316",padding:"9px 0",display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
     <div style={{flex:1,minWidth:180}}><strong style={{fontSize:12}}>{task.title}</strong><div style={{fontSize:11,color:"#999"}}>{task.department} · {task.priority} · {task.status} · {task.assigned_to?"Assigned":"Unassigned"} · {task.due_at?dateLabel(task.due_at):"No due date"}</div></div>
