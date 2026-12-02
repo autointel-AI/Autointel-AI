@@ -302,6 +302,7 @@ Verification still required after deployment: test with owner/admin and staff ac
 - Appraisals are append-only, organization-scoped and linked to the vehicle through a composite foreign key. Members can read; owners/admins can create; client-side updates/deletes are revoked.
 - New appraisals automatically append an `appraisal_created` lifecycle event. No financial transaction or accounting posting is created by an appraisal.
 - Market-data limitation: no live pricing feeds, auction results, CARFAX/AutoCheck, Black Book or KBB vendor API is connected. The first release relies on staff-entered valuation evidence and labels it accordingly. It does not fabricate market values or treat an asking price as a completed sale.
+- The Acquisition & Sales Center now displays the latest saved appraisal, market estimates and maximum-bid guidance for the selected vehicle, creating a direct handoff from appraisal to acquisition planning.
 
 ## Vehicle Acquisition & Sales Center
 - Added an owner/admin-only center for recording acquisition method, auction house, lot number, seller, purchase date/odometer, sale channel, buyer, sale date/odometer and deal notes for each organization vehicle.
