@@ -4,29 +4,37 @@ const prompts=["Prepare today's manager briefing","Build my top 10 follow-up pri
 const openStatus=value=>!["completed","complete","closed","cancelled","canceled","returned","paid","void"].includes(String(value||"").toLowerCase());
 const dateLabel=value=>value?new Date(value).toLocaleString(): "No due date";
 const money=value=>Number(value||0).toLocaleString(undefined,{style:"currency",currency:"USD"});
-export default function AICopilot({org,user,supabase}){
+export default function AICopilot({org,user,supabase,role}){
  const [question,setQuestion]=useState("Give me a business overview.");
  const [messages,setMessages]=useState([]),[conversations,setConversations]=useState([]),[conversationId,setConversationId]=useState(null);
  const [loading,setLoading]=useState(false),[historyLoading,setHistoryLoading]=useState(true),[error,setError]=useState(""),[usage,setUsage]=useState(null);
- const [workflow,setWorkflow]=useState({tasks:[],documents:[],rentals:[],parts:[]}),[workflowLoading,setWorkflowLoading]=useState(true),[workflowError,setWorkflowError]=useState("");
+ const [workflow,setWorkflow]=useState({tasks:[],documents:[],rentals:[],parts:[],team:[],approvals:[],schedules:[]}),[workflowLoading,setWorkflowLoading]=useState(true),[workflowError,setWorkflowError]=useState("");
+ const [taskTitle,setTaskTitle]=useState(""),[taskDescription,setTaskDescription]=useState(""),[taskDepartment,setTaskDepartment]=useState("general"),[taskPriority,setTaskPriority]=useState("normal"),[taskDue,setTaskDue]=useState(""),[taskAssignee,setTaskAssignee]=useState("");
+ const [scheduleTitle,setScheduleTitle]=useState(""),[scheduleDescription,setScheduleDescription]=useState(""),[scheduleFrequency,setScheduleFrequency]=useState("weekly"),[scheduleNext,setScheduleNext]=useState(""),[scheduleAssignee,setScheduleAssignee]=useState("");
+ const [workflowBusy,setWorkflowBusy]=useState(false),[workflowNotice,setWorkflowNotice]=useState("");
+ const canManage=["owner","admin"].includes(role);
  const loadConversations=useCallback(async()=>{
   if(!org?.id)return;setHistoryLoading(true);
   const {data,error}=await supabase.from("ai_conversations").select("id,subject,created_at,status").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(15);
   if(!error)setConversations(data||[]);else setError(error.message);
   setHistoryLoading(false);
- },[org?.id,supabase]);
+ },[org?.id,supabase,canManage]);
  const loadWorkflow=useCallback(async()=>{
   if(!org?.id)return;setWorkflowLoading(true);setWorkflowError("");
   const specs=[
    ["tasks",supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,created_at").eq("organization_id",org.id).order("due_at",{ascending:true}).limit(50)],
    ["documents",supabase.from("ar_ap_documents").select("id,direction,document_number,party_name,due_date,total_amount,document_status,description").eq("organization_id",org.id).eq("document_status","open").order("due_date",{ascending:true}).limit(50)],
    ["rentals",supabase.from("rental_contracts").select("id,customer_name,due_at,status,vehicle_id").eq("organization_id",org.id).in("status",["active","overdue","open"]).order("due_at",{ascending:true}).limit(30)],
-   ["parts",supabase.from("parts_inventory").select("id,sku,part_number,description,on_hand,reorder_point,is_active").eq("organization_id",org.id).eq("is_active",true).order("on_hand",{ascending:true}).limit(50)]
+   ["parts",supabase.from("parts_inventory").select("id,sku,part_number,description,on_hand,reorder_point,is_active").eq("organization_id",org.id).eq("is_active",true).order("on_hand",{ascending:true}).limit(50)],
+   ["approvals",supabase.from("ai_action_approvals").select("id,requested_by,action_type,action_payload,status,reviewed_by,reviewed_at,created_at,expires_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(40)],
+   ["schedules",supabase.from("follow_up_schedules").select("id,title,description,department,priority,assigned_to,frequency,next_run_at,is_active,last_generated_at").eq("organization_id",org.id).order("next_run_at",{ascending:true}).limit(40)],
+   ...(canManage?[["team",supabase.from("organization_memberships").select("user_id,role").eq("organization_id",org.id).order("role",{ascending:true})]]:[])
   ];
   const results=await Promise.all(specs.map(async([key,query])=>({key,...await query})));
-  const next={tasks:[],documents:[],rentals:[],parts:[]},issues=[];
+  const next={tasks:[],documents:[],rentals:[],parts:[],team:[],approvals:[],schedules:[]},issues=[];
   results.forEach(({key,data,error})=>{if(error)issues.push(key+": "+error.message);else next[key]=data||[];});
   setWorkflow(next);if(issues.length)setWorkflowError("Some workflow panels could not load: "+issues.join(" · "));
+  if(!canManage)next.team=[];
   setWorkflowLoading(false);
  },[org?.id,supabase]);
  useEffect(()=>{setMessages([]);setConversationId(null);loadConversations();},[loadConversations]);
@@ -70,6 +78,44 @@ export default function AICopilot({org,user,supabase}){
   send("Prepare a customer or staff follow-up draft for this item. Use only these facts, do not send anything, and include a short subject plus message: "+description);
  };
  const overdueCount=priorities.filter(x=>x.overdue).length;
+ const escalations=workflow.tasks.filter(t=>openStatus(t.status)&&((t.due_at&&now-new Date(t.due_at).getTime()>24*60*60*1000)||["urgent","high"].includes(String(t.priority).toLowerCase())));
+ const unassigned=workflow.tasks.filter(t=>openStatus(t.status)&&!t.assigned_to);
+ const taskAction=async fn=>{setWorkflowBusy(true);setWorkflowNotice("");setWorkflowError("");try{await fn();await loadWorkflow();}catch(e){setWorkflowError(e.message||"Workflow action failed.");}finally{setWorkflowBusy(false);}};
+ const createTask=()=>taskAction(async()=>{
+  if(!taskTitle.trim())throw Error("Enter a task title.");
+  if(taskAssignee&&!workflow.team.some(m=>m.user_id===taskAssignee))throw Error("Choose a current member of this workspace.");
+  const {error}=await supabase.from("business_tasks").insert({organization_id:org.id,title:taskTitle.trim(),description:taskDescription.trim()||null,department:taskDepartment,priority:taskPriority,status:"open",due_at:taskDue?new Date(taskDue).toISOString():null,assigned_to:taskAssignee||null,source:"manual",created_by:user.id});
+  if(error)throw error;setTaskTitle("");setTaskDescription("");setTaskDue("");setTaskAssignee("");setWorkflowNotice("Task created in this workspace.");
+ });
+ const changeTask=async(task,changes)=>taskAction(async()=>{
+  if(!canManage&&task.assigned_to!==user.id)throw Error("You can update only tasks assigned to you.");
+  const payload={...changes,updated_at:new Date().toISOString()};
+  if(changes.status==="completed")payload.completed_at=new Date().toISOString();
+  const {error}=await supabase.from("business_tasks").update(payload).eq("id",task.id).eq("organization_id",org.id);
+  if(error)throw error;setWorkflowNotice("Task updated.");
+ });
+ const saveSchedule=()=>taskAction(async()=>{
+  if(!canManage)throw Error("Only workspace owners and admins can create recurring schedules.");
+  if(!scheduleTitle.trim()||!scheduleNext)throw Error("Enter a schedule title and next run date.");
+  if(scheduleAssignee&&!workflow.team.some(m=>m.user_id===scheduleAssignee))throw Error("Choose a current workspace member.");
+  const {error}=await supabase.from("follow_up_schedules").insert({organization_id:org.id,title:scheduleTitle.trim(),description:scheduleDescription.trim()||null,department:"general",priority:"normal",assigned_to:scheduleAssignee||null,frequency:scheduleFrequency,next_run_at:new Date(scheduleNext+"T09:00:00").toISOString(),is_active:true,created_by:user.id});
+  if(error)throw error;setScheduleTitle("");setScheduleDescription("");setScheduleNext("");setScheduleAssignee("");setWorkflowNotice("Recurring follow-up schedule saved. Generation is manual until a scheduler is configured.");
+ });
+ const generateSchedule=schedule=>taskAction(async()=>{
+  if(!canManage||!schedule.is_active)throw Error("Only admins can generate from an active schedule.");
+  if(new Date(schedule.next_run_at).getTime()>Date.now())throw Error("This recurring follow-up is not due yet.");
+  const {error}=await supabase.from("business_tasks").insert({organization_id:org.id,title:schedule.title,description:schedule.description||null,department:schedule.department||"general",priority:schedule.priority||"normal",status:"open",due_at:new Date().toISOString(),assigned_to:schedule.assigned_to||null,source:"workflow",created_by:user.id});
+  if(error)throw error;
+  const next=new Date(schedule.next_run_at);if(schedule.frequency==="weekly")next.setDate(next.getDate()+7);else if(schedule.frequency==="monthly")next.setMonth(next.getMonth()+1);else next.setMonth(next.getMonth()+3);
+  const {error:updateError}=await supabase.from("follow_up_schedules").update({next_run_at:next.toISOString(),last_generated_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",schedule.id).eq("organization_id",org.id).eq("is_active",true);
+  if(updateError)throw updateError;setWorkflowNotice("Follow-up task generated and next run advanced. No message was sent.");
+ });
+ const reviewApproval=(approval,status)=>taskAction(async()=>{
+  if(!canManage)throw Error("Only workspace owners and admins can review AI action requests.");
+  if(approval.status!=="pending")throw Error("This request is no longer pending.");
+  const {error}=await supabase.from("ai_action_approvals").update({status,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq("id",approval.id).eq("organization_id",org.id).eq("status","pending");
+  if(error)throw error;setWorkflowNotice("Approval decision recorded. This does not execute the requested action.");
+ });
  const lowStock=workflow.parts.filter(p=>Number(p.on_hand)<=Number(p.reorder_point));
  return <div style={{color:"#fff"}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}>
@@ -87,6 +133,47 @@ export default function AICopilot({org,user,supabase}){
     <div style={{minWidth:0,flex:1}}><div style={{display:"flex",gap:7,alignItems:"center",flexWrap:"wrap"}}><strong style={{fontSize:13}}>{item.kind==="task"?item.title:item.kind==="document"?(item.document_number||"Finance document")+" · "+item.party_name:"Rental · "+item.customer_name}</strong>{item.overdue&&<span style={{fontSize:10,color:"#ffaaa0",border:"1px solid #754040",borderRadius:20,padding:"2px 7px"}}>OVERDUE</span>}</div><div style={{fontSize:11,color:"#999",marginTop:3}}>{item.kind==="task"?"Task · "+(item.department||"general")+" · "+item.status:item.kind==="document"?(item.direction||"Finance")+" · "+money(item.total_amount):"Rental · "+item.status} · Due {dateLabel(item.due_at||item.due_date)}</div></div>
     <button type="button" style={{...button,padding:"7px 10px",fontSize:11}} disabled={loading} onClick={()=>draftFor(item)}>Draft follow-up</button>
    </div>):<p style={{color:"#888",fontSize:13}}>No open tasks, overdue open finance documents or active rentals were returned by the available workspace queries.</p>}
+   {workflowNotice&&<p style={{color:"#a9d9a9",fontSize:12}}>{workflowNotice}</p>}
+   <h3 style={{color:gold,fontSize:14,margin:"18px 0 8px"}}>Task management</h3>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8,marginBottom:10}}>
+    <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:gold,fontSize:20}}>{workflowLoading?"—":unassigned.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Unassigned open tasks</div></div>
+    <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:"#ffb27d",fontSize:20}}>{workflowLoading?"—":escalations.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Escalation candidates</div></div>
+   </div>
+   {canManage&&<div style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:12,marginBottom:12}}>
+    <strong style={{color:gold,fontSize:13}}>Create and assign a task</strong>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8,marginTop:9}}>
+     <input style={input} value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} placeholder="Task title"/>
+     <select style={input} value={taskDepartment} onChange={e=>setTaskDepartment(e.target.value)}>{["general","sales","service","collision","finance","parts","rental","towing","transportation"].map(x=><option key={x}>{x}</option>)}</select>
+     <select style={input} value={taskPriority} onChange={e=>setTaskPriority(e.target.value)}>{["low","normal","high","urgent"].map(x=><option key={x}>{x}</option>)}</select>
+     <input style={input} type="datetime-local" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/>
+     <select style={input} value={taskAssignee} onChange={e=>setTaskAssignee(e.target.value)}><option value="">Unassigned</option>{workflow.team.map(m=><option key={m.user_id} value={m.user_id}>{m.role} · {m.user_id.slice(0,8)}</option>)}</select>
+    </div>
+    <textarea style={{...input,marginTop:8}} rows={2} value={taskDescription} onChange={e=>setTaskDescription(e.target.value)} placeholder="Instructions or context"/>
+    <button type="button" style={{...button,marginTop:8}} disabled={workflowBusy||!taskTitle.trim()} onClick={createTask}>Create task</button>
+   </div>}
+   {workflow.tasks.filter(t=>openStatus(t.status)).slice(0,12).map(task=><div key={task.id} style={{borderTop:"1px solid #403316",padding:"9px 0",display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+    <div style={{flex:1,minWidth:180}}><strong style={{fontSize:12}}>{task.title}</strong><div style={{fontSize:11,color:"#999"}}>{task.department} · {task.priority} · {task.status} · {task.assigned_to?"Assigned":"Unassigned"} · {task.due_at?dateLabel(task.due_at):"No due date"}</div></div>
+    <div style={{display:"flex",gap:6,alignItems:"center"}}>{task.assigned_to===user.id&&<button type="button" style={{...button,padding:"6px 8px",fontSize:10}} disabled={workflowBusy} onClick={()=>changeTask(task,{status:"in_progress"})}>Start</button>}{(canManage||task.assigned_to===user.id)&&<button type="button" style={{...button,padding:"6px 8px",fontSize:10}} disabled={workflowBusy} onClick={()=>changeTask(task,{status:"completed"})}>Complete</button>}</div>
+   </div>)}
+   {canManage&&<><h3 style={{color:gold,fontSize:14,margin:"18px 0 8px"}}>Recurring follow-up schedules</h3>
+    <div style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:12}}>
+     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8}}>
+      <input style={input} value={scheduleTitle} onChange={e=>setScheduleTitle(e.target.value)} placeholder="Follow-up title"/>
+      <select style={input} value={scheduleFrequency} onChange={e=>setScheduleFrequency(e.target.value)}>{["weekly","monthly","quarterly"].map(x=><option key={x}>{x}</option>)}</select>
+      <input style={input} type="date" value={scheduleNext} onChange={e=>setScheduleNext(e.target.value)}/>
+      <select style={input} value={scheduleAssignee} onChange={e=>setScheduleAssignee(e.target.value)}><option value="">Unassigned</option>{workflow.team.map(m=><option key={m.user_id} value={m.user_id}>{m.role} · {m.user_id.slice(0,8)}</option>)}</select>
+     </div>
+     <textarea style={{...input,marginTop:8}} rows={2} value={scheduleDescription} onChange={e=>setScheduleDescription(e.target.value)} placeholder="Recurring task instructions"/>
+     <button type="button" style={{...button,marginTop:8}} disabled={workflowBusy||!scheduleTitle.trim()||!scheduleNext} onClick={saveSchedule}>Save recurring schedule</button>
+    </div>
+    {workflow.schedules.map(schedule=><div key={schedule.id} style={{borderTop:"1px solid #403316",padding:"9px 0",display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><span style={{fontSize:12}}>{schedule.title} · {schedule.frequency} · Next {dateLabel(schedule.next_run_at)} · {schedule.is_active?"Active":"Paused"}</span><button type="button" style={{...button,padding:"6px 8px",fontSize:10}} disabled={workflowBusy||!schedule.is_active||new Date(schedule.next_run_at)>new Date()} onClick={()=>generateSchedule(schedule)}>Generate due task</button></div>)}
+   </>}
+   <h3 style={{color:gold,fontSize:14,margin:"18px 0 8px"}}>Manager approval inbox</h3>
+   {workflow.approvals.filter(a=>a.status==="pending").length?workflow.approvals.filter(a=>a.status==="pending").map(approval=><div key={approval.id} style={{background:"#090909",border:"1px solid #403316",borderRadius:8,padding:10,marginBottom:8}}>
+    <strong style={{fontSize:12}}>{approval.action_type}</strong><div style={{fontSize:11,color:"#999",margin:"4px 0"}}>Requested {dateLabel(approval.created_at)} · Requester {approval.requested_by.slice(0,8)}</div><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:10,color:"#bbb",maxHeight:100,overflow:"auto"}}>{JSON.stringify(approval.action_payload,null,2)}</pre>
+    {canManage?<div style={{display:"flex",gap:7}}><button type="button" style={{...button,padding:"7px 9px",fontSize:10}} disabled={workflowBusy} onClick={()=>reviewApproval(approval,"approved")}>Approve request</button><button type="button" style={{...button,padding:"7px 9px",fontSize:10,background:"#442222",color:"#fff"}} disabled={workflowBusy} onClick={()=>reviewApproval(approval,"rejected")}>Reject</button></div>:<span style={{fontSize:11,color:"#aaa"}}>Waiting for owner/admin review</span>}
+   </div>):<p style={{fontSize:12,color:"#888"}}>No pending AI action requests visible to this account.</p>}
+   <p style={{fontSize:10,color:"#777"}}>Escalation candidates are overdue by more than 24 hours or marked high/urgent. This is an in-app flag, not an automatic notification. Approval decisions do not execute actions.</p>
    <h3 style={{color:gold,fontSize:14,margin:"16px 0 8px"}}>Parts reorder watch</h3>
    {workflowLoading?<p style={{color:"#888",fontSize:13}}>Checking inventory…</p>:lowStock.length?lowStock.slice(0,6).map(part=><div key={part.id} style={{display:"flex",justifyContent:"space-between",gap:10,borderTop:"1px solid #403316",padding:"8px 0",fontSize:12}}><span>{part.description} <span style={{color:"#888"}}>({part.sku||part.part_number||"No SKU"})</span></span><strong style={{color:"#f0c66b"}}>{part.on_hand} on hand / reorder at {part.reorder_point}</strong></div>):<p style={{color:"#888",fontSize:12}}>No parts at or below reorder point in the returned inventory records.</p>}
    <p style={{fontSize:10,color:"#777",marginBottom:0}}>Data is limited to the most recent 50 tasks, 50 open finance documents, 30 active rentals and 50 inventory records. Access is controlled by your workspace's Supabase policies. This panel does not create tasks, send messages, approve payments or change records.</p>
