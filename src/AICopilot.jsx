@@ -10,6 +10,7 @@ export default function AICopilot({org,user,supabase,role}){
  const [loading,setLoading]=useState(false),[historyLoading,setHistoryLoading]=useState(true),[error,setError]=useState(""),[usage,setUsage]=useState(null);
  const [workflow,setWorkflow]=useState({tasks:[],documents:[],rentals:[],parts:[],team:[],branches:[],approvals:[],schedules:[],notifications:[]}),[workflowLoading,setWorkflowLoading]=useState(true),[workflowError,setWorkflowError]=useState("");
  const [branchName,setBranchName]=useState(""),[branchCode,setBranchCode]=useState(""),[branchCity,setBranchCity]=useState(""),[branchRegion,setBranchRegion]=useState(""),[branchPhone,setBranchPhone]=useState("");
+ const [inviteEmail,setInviteEmail]=useState(""),[inviteRole,setInviteRole]=useState("staff");
  const [taskTitle,setTaskTitle]=useState(""),[taskDescription,setTaskDescription]=useState(""),[taskDepartment,setTaskDepartment]=useState("general"),[taskPriority,setTaskPriority]=useState("normal"),[taskDue,setTaskDue]=useState(""),[taskAssignee,setTaskAssignee]=useState("");
  const [scheduleTitle,setScheduleTitle]=useState(""),[scheduleDescription,setScheduleDescription]=useState(""),[scheduleFrequency,setScheduleFrequency]=useState("weekly"),[scheduleNext,setScheduleNext]=useState(""),[scheduleAssignee,setScheduleAssignee]=useState("");
  const [workflowBusy,setWorkflowBusy]=useState(false),[workflowNotice,setWorkflowNotice]=useState("");
@@ -23,7 +24,7 @@ export default function AICopilot({org,user,supabase,role}){
  const loadWorkflow=useCallback(async()=>{
   if(!org?.id)return;setWorkflowLoading(true);setWorkflowError("");
   const specs=[
-   ["tasks",supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,created_at").eq("organization_id",org.id).order("due_at",{ascending:true}).limit(50)],
+   ["tasks",supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,completed_at,created_at").eq("organization_id",org.id).order("due_at",{ascending:true}).limit(50)],
    ["documents",supabase.from("ar_ap_documents").select("id,direction,document_number,party_name,due_date,total_amount,document_status,description").eq("organization_id",org.id).eq("document_status","open").order("due_date",{ascending:true}).limit(50)],
    ["rentals",supabase.from("rental_contracts").select("id,customer_name,due_at,status,vehicle_id").eq("organization_id",org.id).in("status",["active","overdue","open"]).order("due_at",{ascending:true}).limit(30)],
    ["parts",supabase.from("parts_inventory").select("id,sku,part_number,description,on_hand,reorder_point,is_active").eq("organization_id",org.id).eq("is_active",true).order("on_hand",{ascending:true}).limit(50)],
@@ -31,12 +32,11 @@ export default function AICopilot({org,user,supabase,role}){
    ["schedules",supabase.from("follow_up_schedules").select("id,title,description,department,priority,assigned_to,frequency,next_run_at,is_active,last_generated_at").eq("organization_id",org.id).order("next_run_at",{ascending:true}).limit(40)],
    ["notifications",supabase.from("user_notifications").select("id,notification_type,title,message,entity_type,entity_id,read_at,created_at").eq("organization_id",org.id).eq("user_id",user.id).order("created_at",{ascending:false}).limit(30)],
    ["branches",supabase.from("organization_branches").select("id,name,branch_code,city,region,phone,is_primary,is_active").eq("organization_id",org.id).order("is_primary",{ascending:false}).order("name",{ascending:true})],
-   ...(canManage?[["team",supabase.from("organization_memberships").select("user_id,role").eq("organization_id",org.id).order("role",{ascending:true})]]:[])
   ];
   const results=await Promise.all(specs.map(async([key,query])=>({key,...await query})));
-  const next={tasks:[],documents:[],rentals:[],parts:[],team:[],branches:[],approvals:[],schedules:[],notifications:[]},issues=[];
+  const next={tasks:[],documents:[],rentals:[],parts:[],team:[],invites:[],branches:[],approvals:[],schedules:[],notifications:[]},issues=[];
   results.forEach(({key,data,error})=>{if(error)issues.push(key+": "+error.message);else next[key]=data||[];});
-  if(!canManage)next.team=[];
+  if(canManage){const {data:employeeData,error:employeeError}=await supabase.functions.invoke("organization-employees",{body:{action:"list",organization_id:org.id}});if(employeeError||employeeData?.error)issues.push("team: "+(employeeError?.message||employeeData?.error||"Could not load employee directory."));else{next.team=employeeData?.members||[];next.invites=employeeData?.invites||[];}}
   setWorkflow(next);if(issues.length)setWorkflowError("Some workflow panels could not load: "+issues.join(" · "));
   setWorkflowLoading(false);
  },[org?.id,supabase,canManage,user?.id]);
@@ -89,10 +89,17 @@ export default function AICopilot({org,user,supabase,role}){
  const escalations=workflow.tasks.filter(t=>openStatus(t.status)&&((t.due_at&&now-new Date(t.due_at).getTime()>24*60*60*1000)||["urgent","high"].includes(String(t.priority).toLowerCase())));
  const unassigned=workflow.tasks.filter(t=>openStatus(t.status)&&!t.assigned_to);
  const taskAction=async fn=>{setWorkflowBusy(true);setWorkflowNotice("");setWorkflowError("");try{await fn();await loadWorkflow();}catch(e){setWorkflowError(e.message||"Workflow action failed.");}finally{setWorkflowBusy(false);}};
+ const inviteEmployee=()=>taskAction(async()=>{
+  if(!canManage)throw Error("Only workspace owners and admins can invite employees.");
+  const email=inviteEmail.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error("Enter a valid employee email address.");
+  const {data,error}=await supabase.functions.invoke("organization-employees",{body:{action:"invite",organization_id:org.id,email,role:inviteRole}});
+  if(error)throw error;if(data?.error)throw Error(data.error);if(!data?.sent)throw Error("The invitation was not confirmed.");
+  setInviteEmail("");setWorkflowNotice("Invitation sent to "+email+". It expires in 7 days.");
+ });
  const createBranch=()=>taskAction(async()=>{
   if(!canManage)throw Error("Only workspace owners and admins can add branches.");
   if(branchName.trim().length<2)throw Error("Enter a branch name with at least 2 characters.");
-  const {error}=await supabase.from("organization_branches").insert({organization_id:org.id,name:branchName.trim(),branch_code:branchCode.trim()||null,city:branchCity.trim()||null,region:branchRegion.trim()||null,phone:branchPhone.trim()||null,is_primary:workflow.branches.length===0,created_by:user.id});
+  const {error}=await supabase.from("organization_branches").insert({organization_id:org.id,name:branchName.trim(),branch_code:branchCode.trim()||null,city:branchCity.trim()||null,region:branchRegion.trim()||null,phone:branchPhone.trim()||null,is_primary:!workflow.branches.some(branch=>branch.is_primary),created_by:user.id});
   if(error)throw error;setBranchName("");setBranchCode("");setBranchCity("");setBranchRegion("");setBranchPhone("");setWorkflowNotice("Branch location added. The first branch is marked as primary.");
  });
  const createTask=()=>taskAction(async()=>{
@@ -175,7 +182,7 @@ export default function AICopilot({org,user,supabase,role}){
     </div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:8,marginBottom:12}}>
      {workflow.team.map(member=>{const memberTasks=workflow.tasks.filter(t=>t.assigned_to===member.user_id);const openCount=memberTasks.filter(t=>openStatus(t.status)).length;const overdueCount=memberTasks.filter(t=>openStatus(t.status)&&t.due_at&&new Date(t.due_at).getTime()<now).length;const completedCount=memberTasks.filter(t=>["completed","complete"].includes(String(t.status||"").toLowerCase())&&t.completed_at&&new Date(t.completed_at).getTime()>=now-30*24*60*60*1000).length;return <div key={member.user_id} style={{background:"#090909",border:"1px solid #403316",borderRadius:8,padding:10}}>
-      <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}><strong style={{color:gold,fontSize:12,textTransform:"capitalize"}}>{member.role}</strong><span style={{fontSize:10,color:"#777"}}>ID {member.user_id.slice(0,8)}</span></div>
+      <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}><strong style={{color:gold,fontSize:12,textTransform:"capitalize"}}>{member.email||"Employee"}</strong><span style={{fontSize:10,color:"#777",textTransform:"capitalize"}}>{member.role}</span></div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:5,marginTop:9}}>
        <div><strong style={{fontSize:17}}>{openCount}</strong><div style={{fontSize:9,color:"#aaa"}}>Open</div></div>
        <div><strong style={{fontSize:17,color:overdueCount?"#ffb27d":"#ddd"}}>{overdueCount}</strong><div style={{fontSize:9,color:"#aaa"}}>Overdue</div></div>
@@ -183,7 +190,10 @@ export default function AICopilot({org,user,supabase,role}){
       </div>
      </div>;})}
     </div>
-    <p style={{fontSize:10,color:"#777",margin:"0 0 12px"}}>Workload counts are based on the tasks currently loaded (up to 50). Completed counts use the last 30 days where completion timestamps are available. Employee identity details remain private in this overview.</p>
+    <div style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:11,marginBottom:10}}><strong style={{color:gold,fontSize:12}}>Invite an employee</strong><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8,marginTop:8}}><input style={input} type="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="Employee email"/><select style={input} value={inviteRole} onChange={e=>setInviteRole(e.target.value)}>{(role==="owner"?["staff","technician","dealer","body_shop","fleet","dispatcher","driver","admin"]:["staff","technician","dealer","body_shop","fleet","dispatcher","driver"]).map(x=><option key={x} value={x}>{x}</option>)}</select></div><button type="button" style={{...button,marginTop:8}} disabled={workflowBusy||!inviteEmail.trim()} onClick={inviteEmployee}>Send invitation</button><p style={{fontSize:10,color:"#777",margin:"7px 0 0"}}>Invitations expire after 7 days. Only the company owner can invite another administrator.</p></div>
+    <strong style={{color:gold,fontSize:12}}>Employee invitations</strong>
+    {workflow.invites.length?workflow.invites.slice(0,8).map(invite=><div key={invite.id} style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",borderTop:"1px solid #403316",padding:"7px 0",fontSize:11}}><span>{invite.email} · {invite.role}</span><span style={{color:invite.status==="pending"?"#e7cb71":"#999"}}>{invite.status} · expires {dateLabel(invite.expires_at)}</span></div>):<p style={{fontSize:11,color:"#888"}}>No employee invitations yet.</p>}
+    <p style={{fontSize:10,color:"#777",margin:"0 0 12px"}}>Workload counts are based on the 50 most relevant loaded tasks. Completed counts use the last 30 days where completion timestamps are available.</p>
    </>}
    <div style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:12,marginBottom:12}}>
     <strong style={{color:gold,fontSize:13}}>Create a task {canManage?"and assign it":"for yourself"}</strong>
@@ -192,7 +202,7 @@ export default function AICopilot({org,user,supabase,role}){
      <select style={input} value={taskDepartment} onChange={e=>setTaskDepartment(e.target.value)}>{["general","sales","service","collision","finance","parts","rental","towing","transportation"].map(x=><option key={x}>{x}</option>)}</select>
      <select style={input} value={taskPriority} onChange={e=>setTaskPriority(e.target.value)}>{["low","normal","high","urgent"].map(x=><option key={x}>{x}</option>)}</select>
      <input style={input} type="datetime-local" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/>
-     {canManage?<select style={input} value={taskAssignee} onChange={e=>setTaskAssignee(e.target.value)}><option value="">Unassigned</option>{workflow.team.map(m=><option key={m.user_id} value={m.user_id}>{m.role} · {m.user_id.slice(0,8)}</option>)}</select>:<div style={{...input,fontSize:12,color:"#aaa"}}>Assigned to you</div>}
+     {canManage?<select style={input} value={taskAssignee} onChange={e=>setTaskAssignee(e.target.value)}><option value="">Unassigned</option>{workflow.team.map(m=><option key={m.user_id} value={m.user_id}>{m.email||m.role}</option>)}</select>:<div style={{...input,fontSize:12,color:"#aaa"}}>Assigned to you</div>}
     </div>
     <textarea style={{...input,marginTop:8}} rows={2} value={taskDescription} onChange={e=>setTaskDescription(e.target.value)} placeholder="Instructions or context"/>
     <button type="button" style={{...button,marginTop:8}} disabled={workflowBusy||!taskTitle.trim()} onClick={createTask}>Create task</button>
