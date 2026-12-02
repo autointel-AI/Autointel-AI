@@ -22,7 +22,8 @@ export default function AICopilot({org,user,supabase}){
  const send=async value=>{
   const text=String(value??question).trim();if(!text||loading)return;
   setError("");setLoading(true);setQuestion("");
-  setMessages(items=>[...items,{id:"pending-"+Date.now(),role:"user",content:text}]);
+  const pendingId="pending-"+Date.now();
+  setMessages(items=>[...items,{id:pendingId,role:"user",content:text}]);
   const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
   if(sessionError||!sessionData.session?.access_token){setError("Your login session expired. Please sign in again.");setMessages(items=>items.filter(x=>!String(x.id).startsWith("pending-")));setLoading(false);return;}
   let response,data;
@@ -33,7 +34,7 @@ export default function AICopilot({org,user,supabase}){
    setMessages(items=>items.filter(x=>!String(x.id).startsWith("pending-")));
   }else{
    setConversationId(data.conversationId);setUsage(data.usage||null);
-   setMessages(items=>[...items.filter(x=>!String(x.id).startsWith("pending-")),{id:"reply-"+Date.now(),role:"assistant",content:data.answer}]);
+   setMessages(items=>[...items.filter(x=>x.id!==pendingId),{id:"user-"+Date.now(),role:"user",content:text},{id:"reply-"+Date.now(),role:"assistant",content:data.answer}]);
    await loadConversations();
   }
   setLoading(false);
