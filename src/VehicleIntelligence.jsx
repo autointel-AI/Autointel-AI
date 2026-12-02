@@ -54,7 +54,7 @@ export default function VehicleIntelligence({supabase,org,user,role,initialSearc
 
  const loadHistory=useCallback(async vehicle=>{
   if(!vehicle||!org?.id)return;
-  setDetailLoading(true);setError("");setNotice("");
+  setDetailLoading(true);setError("");
   try{
    const requests=[
     ["repairs",supabase.from("repair_orders").select("id,repair_order_number,status,complaint,diagnosis,opened_at,completed_at,created_at").eq("organization_id",org.id).eq("vehicle_id",vehicle.id).order("created_at",{ascending:false})],
@@ -77,7 +77,7 @@ export default function VehicleIntelligence({supabase,org,user,role,initialSearc
   }catch(e){setError(e.message||"Could not load vehicle history.");}
   finally{setDetailLoading(false);}
  },[org?.id,supabase,canSeeFinance]);
- useEffect(()=>{if(selected){loadHistory(selected);setCustomerToLink(selected.customer_id||"");}else setHistory({repairs:[],estimates:[],rentals:[],towJobs:[],maintenance:[],reports:[],ownership:[],recalls:[],reminders:[],events:[],transactions:[]});},[selectedId,selected?.id,loadHistory]);
+ useEffect(()=>{if(selected){setNotice("");setError("");loadHistory(selected);setCustomerToLink(selected.customer_id||"");}else setHistory({repairs:[],estimates:[],rentals:[],towJobs:[],maintenance:[],reports:[],ownership:[],recalls:[],reminders:[],events:[],transactions:[]});},[selectedId,selected?.id,loadHistory]);
  const canLinkCustomer=["owner","admin","dealer","body_shop","fleet"].includes(role);
  const saveCustomerLink=async()=>{if(!selected||!canLinkCustomer)return;setLinkBusy(true);setError("");setNotice("");try{const {error}=await supabase.from("vehicles").update({customer_id:customerToLink||null}).eq("id",selected.id).eq("organization_id",org.id);if(error)throw error;setVehicles(old=>old.map(v=>v.id===selected.id?{...v,customer_id:customerToLink||null}:v));setNotice("Vehicle customer link updated.");}catch(e){setError(e.message||"Could not update vehicle customer link.");}finally{setLinkBusy(false);}};
 
