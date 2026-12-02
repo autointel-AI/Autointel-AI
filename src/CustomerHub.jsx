@@ -9,7 +9,7 @@ const label = { display:"grid", gap:6, color:gold, fontSize:12 };
 const blank = { customer_type:"individual", first_name:"", last_name:"", company_name:"", email:"", phone:"", alternate_phone:"", preferred_contact_method:"phone", street_address:"", city:"", state:"", postal_code:"", notes:"" };
 const displayName = value => value.customer_type === "individual" ? [value.first_name,value.last_name].filter(Boolean).join(" ") : (value.company_name || [value.first_name,value.last_name].filter(Boolean).join(" "));
 
-export default function CustomerHub({ supabase, org, user, role }) {
+export default function CustomerHub({ supabase, org, user, role, initialCustomerId = "" }) {
   const [customers,setCustomers] = useState([]);
   const [selected,setSelected] = useState(null);
   const [events,setEvents] = useState([]);
@@ -64,6 +64,8 @@ export default function CustomerHub({ supabase, org, user, role }) {
   },[org?.id,supabase]);
 
   useEffect(()=>{ loadCustomers(); },[loadCustomers]);
+
+  useEffect(()=>{ if(!initialCustomerId || !customers.length) return; const match=customers.find(c=>c.id===initialCustomerId); if(match && selected?.id!==match.id) loadProfile(match); },[initialCustomerId,customers,selected?.id,loadProfile]);
 
   const saveCustomer = async e => {
     e.preventDefault();
