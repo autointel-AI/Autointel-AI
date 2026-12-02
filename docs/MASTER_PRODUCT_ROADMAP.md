@@ -188,8 +188,8 @@ The owner/admin Accounts Center is connected in app navigation as **Receivables 
 - These tools provide operational AR/AP tracking, not a complete general ledger, bank reconciliation, tax system or accrual accounting package.
 
 Database migrations applied and committed:
-- `20261202073400_create_accounts_receivable_payable`
-- `20261202073500_tighten_ar_ap_document_and_payment_guards`
+- `20261202073715_create_accounts_receivable_payable`
+- `20261202073830_tighten_ar_ap_document_and_payment_guards`
 
 Next milestones:
 - Payment reversals/credit notes and refund handling with compensating ledger entries.
