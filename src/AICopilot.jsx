@@ -7,7 +7,7 @@ export default function AICopilot({org,user,supabase}){
  const [loading,setLoading]=useState(false),[historyLoading,setHistoryLoading]=useState(true),[error,setError]=useState(""),[usage,setUsage]=useState(null);
  const loadConversations=useCallback(async()=>{
   if(!org?.id)return;setHistoryLoading(true);
-  const {data,error}=await supabase.from("ai_conversations").select("id,subject,created_at,updated_at,status").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(15);
+  const {data,error}=await supabase.from("ai_conversations").select("id,subject,created_at,status").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(15);
   if(!error)setConversations(data||[]);else setError(error.message);
   setHistoryLoading(false);
  },[org?.id,supabase]);
@@ -43,7 +43,7 @@ export default function AICopilot({org,user,supabase}){
    <section style={panel}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><strong style={{color:gold}}>Ask AutoIntel</strong><span style={{fontSize:11,color:"#888"}}>{user?.email||"Workspace member"}</span></div>
     {!messages.length&&<div style={{padding:"24px 4px 10px",textAlign:"center"}}><div style={{fontSize:32,marginBottom:8}}>✦</div><h2 style={{fontSize:20,margin:"0 0 8px"}}>How can I help your dealership?</h2><p style={{color:"#999",fontSize:13}}>Ask questions about records your role is allowed to access. I can analyze, explain, calculate and prepare follow-ups.</p><div style={{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap",marginTop:14}}>{prompts.map(p=><button key={p} style={{...button,background:"#30250d",color:"#e7cb71",border:"1px solid #705820",fontSize:12}} onClick={()=>send(p)}>{p}</button>)}</div></div>}
-    {messages.map((m,i)=><div key={m.id||i} style={{display:"flex",justifyContent:m.role==="user"?"flex-end":"flex-start",marginTop:14}}><div style={{maxWidth:"92%",padding:13,borderRadius:12,background:m.role==="user"?"#30250d":"#090909",border:m.role==="user"?"1px solid #705820":"1px solid #403316",whiteSpace:"pre-wrap",lineHeight:1.55,overflowWrap:"anywhere"}}><div style={{color:gold,fontSize:11,fontWeight:800,marginBottom:5}}>{m.role==="user"?"YOU":"AUT0INTEL AI"}</div>{m.content}</div></div>)}
+    {messages.map((m,i)=><div key={m.id||i} style={{display:"flex",justifyContent:m.role==="user"?"flex-end":"flex-start",marginTop:14}}><div style={{maxWidth:"92%",padding:13,borderRadius:12,background:m.role==="user"?"#30250d":"#090909",border:m.role==="user"?"1px solid #705820":"1px solid #403316",whiteSpace:"pre-wrap",lineHeight:1.55,overflowWrap:"anywhere"}}><div style={{color:gold,fontSize:11,fontWeight:800,marginBottom:5}}>{m.role==="user"?"YOU":"AUTOINTEL AI"}</div>{m.content}</div></div>)}
     {loading&&<div style={{color:"#d8c27a",padding:12}}>AutoIntel is reviewing your workspace…</div>}
     {error&&<div style={{marginTop:12,padding:12,border:"1px solid #754040",borderRadius:8,color:"#ffaaaa",fontSize:13}}>{error}</div>}
     <form onSubmit={e=>{e.preventDefault();send();}} style={{display:"flex",gap:8,marginTop:16,alignItems:"end"}}>
