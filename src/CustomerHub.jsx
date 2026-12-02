@@ -24,6 +24,7 @@ export default function CustomerHub({ supabase, org, user, role }) {
   const [notice,setNotice] = useState("");
   const [portalUserId,setPortalUserId] = useState("");
   const [portalAccess,setPortalAccess] = useState([]);
+  const [portalRequests,setPortalRequests] = useState([]);
   const [portalBusy,setPortalBusy] = useState(false);
 
   const loadCustomers = useCallback(async () => {
@@ -44,20 +45,22 @@ export default function CustomerHub({ supabase, org, user, role }) {
   const loadProfile = useCallback(async customer => {
     if (!customer) { setEvents([]); setRelated({vehicles:[],repairs:[],estimates:[],rentals:[],tows:[]}); return; }
     setSelected(customer);
-    const [eventRows,vehicles,repairs,estimates,rentals,tows,portalRows] = await Promise.all([
+    const [eventRows,vehicles,repairs,estimates,rentals,tows,portalRows,requestRows] = await Promise.all([
       supabase.from("activity_events").select("*").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false}).limit(50),
       supabase.from("vehicles").select("id,year,make,model,vin,status").eq("organization_id",org.id).eq("customer_id",customer.id),
       supabase.from("repair_orders").select("id,repair_order_number,status,complaint,created_at").eq("organization_id",org.id).eq("customer_id",customer.id),
       supabase.from("repair_estimates").select("id,estimate_number,status,grand_total,created_at").eq("organization_id",org.id).eq("customer_id",customer.id),
       supabase.from("rental_contracts").select("id,status,start_at,due_at,daily_rate").eq("organization_id",org.id).eq("customer_id",customer.id),
       supabase.from("tow_jobs").select("id,job_number,job_status,pickup_address,created_at").eq("organization_id",org.id).eq("customer_id",customer.id),
-      supabase.from("customer_portal_access").select("id,user_id,is_active,granted_at").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false})
+      supabase.from("customer_portal_access").select("id,user_id,is_active,granted_at").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false}),
+      supabase.from("customer_portal_actions").select("*").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false})
     ]);
-    const failure=[eventRows,vehicles,repairs,estimates,rentals,tows,portalRows].find(x=>x.error);
+    const failure=[eventRows,vehicles,repairs,estimates,rentals,tows,portalRows,requestRows].find(x=>x.error);
     if (failure) { setError(failure.error.message); return; }
     setEvents(eventRows.data || []);
     setRelated({vehicles:vehicles.data||[],repairs:repairs.data||[],estimates:estimates.data||[],rentals:rentals.data||[],tows:tows.data||[]});
     setPortalAccess(portalRows.data||[]);
+    setPortalRequests(requestRows.data||[]);
   },[org?.id,supabase]);
 
   useEffect(()=>{ loadCustomers(); },[loadCustomers]);
@@ -89,6 +92,16 @@ export default function CustomerHub({ supabase, org, user, role }) {
     else { setPortalUserId(""); setNotice("Customer portal access granted."); await loadProfile(selected); }
     setPortalBusy(false);
   };
+  const updatePortalRequest = async (row,status) => {
+    if (!["owner","admin"].includes(role)) return;
+    setPortalBusy(true); setError(""); setNotice("");
+    const response=status==="reviewing"?"The business is reviewing your request.":status==="declined"?"The business could not accept this request.":"The business marked this request as completed.";
+    const {error}=await supabase.from("customer_portal_actions").update({status,business_response:response,responded_by:user.id,responded_at:new Date().toISOString()}).eq("id",row.id).eq("organization_id",org.id);
+    if(error) setError(error.message);
+    else { setNotice("Customer request updated."); await loadProfile(selected); }
+    setPortalBusy(false);
+  };
+
   const togglePortalAccess = async row => {
     if (!["owner","admin"].includes(role)) return;
     setPortalBusy(true); setError(""); setNotice("");
@@ -169,6 +182,20 @@ export default function CustomerHub({ supabase, org, user, role }) {
             </form>}
             {portalAccess.length?portalAccess.map(row=><div key={row.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,borderTop:"1px solid #403316",padding:"9px 0",marginTop:8}}><span style={{fontSize:12,wordBreak:"break-all"}}>{row.user_id} · {row.is_active?"Active":"Disabled"}</span>{["owner","admin"].includes(role)&&<button style={{...button,background:row.is_active?"#432323":"#2b2719",color:row.is_active?"#fff":gold}} disabled={portalBusy} onClick={()=>togglePortalAccess(row)}>{row.is_active?"Disable":"Restore"}</button>}</div>):<p style={{color:"#888",fontSize:12}}>No portal accounts linked yet.</p>}
           </section>
+          {["owner","admin"].includes(role) && <section style={panel}>
+            <h3 style={{color:gold,marginTop:0}}>Customer Portal requests</h3>
+            {portalRequests.length?portalRequests.map(row=><div key={row.id} style={{borderTop:"1px solid #403316",padding:"10px 0"}}>
+              <strong>{row.action_type.replaceAll("_"," ")} · {row.status}</strong>
+              <p style={{color:"#aaa",fontSize:12}}>{row.message||"No message"} · {new Date(row.created_at).toLocaleString()}</p>
+              {row.preferred_at&&<p style={{color:"#aaa",fontSize:12}}>Preferred time requested: {new Date(row.preferred_at).toLocaleString()} (not booked)</p>}
+              {row.status!=="completed"&&row.status!=="declined"&&<div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
+                <button style={button} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"reviewing")}>Mark reviewing</button>
+                <button style={{...button,background:"#292313",color:gold}} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"completed")}>Complete</button>
+                <button style={{...button,background:"#432323",color:"#fff"}} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"declined")}>Decline</button>
+              </div>}
+              {row.business_response&&<p style={{color:"#b8e5bd",fontSize:12}}>{row.business_response}</p>}
+            </div>):<p style={{color:"#888",fontSize:12}}>No customer portal requests yet.</p>}
+          </section>}
           {rows("Linked vehicles",related.vehicles,v=><><strong>{[v.year,v.make,v.model].filter(Boolean).join(" ")}</strong><div style={{color:"#aaa",fontSize:12}}>{v.vin} · {v.status}</div></>)}
           {rows("Repair orders",related.repairs,v=><><strong>RO {v.repair_order_number||"—"}</strong><div style={{color:"#aaa",fontSize:12}}>{v.complaint||"No complaint"} · {v.status}</div></>)}
           {rows("Estimates",related.estimates,v=><><strong>Estimate {v.estimate_number||"—"}</strong><div style={{color:"#aaa",fontSize:12}}>{Number(v.grand_total||0).toLocaleString("en-US",{style:"currency",currency:"USD"})} · {v.status}</div></>)}
