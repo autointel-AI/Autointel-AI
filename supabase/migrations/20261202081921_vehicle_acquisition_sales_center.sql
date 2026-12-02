@@ -34,9 +34,8 @@ create policy "Owners and admins create vehicle deal records" on public.vehicle_
 create policy "Owners and admins update vehicle deal records" on public.vehicle_deal_records for update to authenticated
  using(exists(select 1 from public.organization_memberships m where m.organization_id=vehicle_deal_records.organization_id and m.user_id=(select auth.uid()) and m.role in ('owner','admin')))
  with check(updated_by=(select auth.uid()) and exists(select 1 from public.organization_memberships m where m.organization_id=vehicle_deal_records.organization_id and m.user_id=(select auth.uid()) and m.role in ('owner','admin')));
-grant select,insert on public.vehicle_deal_records to authenticated;
-revoke update,delete on public.vehicle_deal_records from anon,authenticated;
-grant update(acquisition_method,auction_name,auction_lot_number,seller_name,purchased_at,purchase_odometer,sale_channel,buyer_name,sold_at,sale_odometer,notes,updated_by,updated_at) on public.vehicle_deal_records to authenticated;
+grant select,insert,update on public.vehicle_deal_records to authenticated;
+revoke delete on public.vehicle_deal_records from anon,authenticated;
 create or replace function private.sync_vehicle_deal_record_lifecycle_event()
 returns trigger language plpgsql security invoker set search_path=''
 as $function$
