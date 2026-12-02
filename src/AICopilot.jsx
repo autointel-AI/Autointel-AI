@@ -153,7 +153,24 @@ export default function AICopilot({org,user,supabase,role}){
     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:gold,fontSize:20}}>{workflowLoading?"—":unassigned.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Unassigned open tasks</div></div>
     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:"#ffb27d",fontSize:20}}>{workflowLoading?"—":escalations.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Escalation candidates</div></div>
    </div>
-   {canManage&&<div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"8px 0 12px"}}>{workflow.team.map(member=>{const count=workflow.tasks.filter(t=>openStatus(t.status)&&t.assigned_to===member.user_id).length;return <div key={member.user_id} style={{background:"#090909",border:"1px solid #403316",borderRadius:8,padding:9,minWidth:125}}><strong style={{color:gold,fontSize:17}}>{count}</strong><div style={{fontSize:10,color:"#aaa"}}>{member.role} · {member.user_id.slice(0,8)}</div><div style={{fontSize:10,color:"#777"}}>Open assigned tasks</div></div>;})}</div>}
+   {canManage&&<><h3 style={{color:gold,fontSize:14,margin:"16px 0 8px"}}>Employee & team overview</h3>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8,marginBottom:10}}>
+     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:gold,fontSize:20}}>{workflowLoading?"—":workflow.team.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Active workspace members</div></div>
+     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:gold,fontSize:20}}>{workflowLoading?"—":workflow.tasks.filter(t=>openStatus(t.status)).length}</strong><div style={{fontSize:11,color:"#aaa"}}>Open tasks in loaded list</div></div>
+     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:"#ffb27d",fontSize:20}}>{workflowLoading?"—":workflow.tasks.filter(t=>openStatus(t.status)&&t.due_at&&new Date(t.due_at).getTime()<now).length}</strong><div style={{fontSize:11,color:"#aaa"}}>Overdue tasks in loaded list</div></div>
+    </div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:8,marginBottom:12}}>
+     {workflow.team.map(member=>{const memberTasks=workflow.tasks.filter(t=>t.assigned_to===member.user_id);const openCount=memberTasks.filter(t=>openStatus(t.status)).length;const overdueCount=memberTasks.filter(t=>openStatus(t.status)&&t.due_at&&new Date(t.due_at).getTime()<now).length;const completedCount=memberTasks.filter(t=>["completed","complete"].includes(String(t.status||"").toLowerCase())&&t.completed_at&&new Date(t.completed_at).getTime()>=now-30*24*60*60*1000).length;return <div key={member.user_id} style={{background:"#090909",border:"1px solid #403316",borderRadius:8,padding:10}}>
+      <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}><strong style={{color:gold,fontSize:12,textTransform:"capitalize"}}>{member.role}</strong><span style={{fontSize:10,color:"#777"}}>ID {member.user_id.slice(0,8)}</span></div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:5,marginTop:9}}>
+       <div><strong style={{fontSize:17}}>{openCount}</strong><div style={{fontSize:9,color:"#aaa"}}>Open</div></div>
+       <div><strong style={{fontSize:17,color:overdueCount?"#ffb27d":"#ddd"}}>{overdueCount}</strong><div style={{fontSize:9,color:"#aaa"}}>Overdue</div></div>
+       <div><strong style={{fontSize:17,color:"#b7d9b0"}}>{completedCount}</strong><div style={{fontSize:9,color:"#aaa"}}>Done · 30d</div></div>
+      </div>
+     </div>;})}
+    </div>
+    <p style={{fontSize:10,color:"#777",margin:"0 0 12px"}}>Workload counts are based on the tasks currently loaded (up to 50). Completed counts use the last 30 days where completion timestamps are available. Employee identity details remain private in this overview.</p>
+   </>}
    <div style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:12,marginBottom:12}}>
     <strong style={{color:gold,fontSize:13}}>Create a task {canManage?"and assign it":"for yourself"}</strong>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8,marginTop:9}}>
