@@ -26,3 +26,9 @@ jobs:
         run: npm install --no-package-lock
       - name: Build production bundle
         run: npm run build
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check parts inventory Edge Function
+        run: deno check supabase/functions/parts-inventory/index.ts
