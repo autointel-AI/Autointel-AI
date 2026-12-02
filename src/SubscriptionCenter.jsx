@@ -90,7 +90,7 @@ export default function SubscriptionCenter({supabase,org,user}){
       <div style={{fontSize:27,fontWeight:800,color:gold}}>{plan.pricing_status==="quote_required"?"Custom":money(price)}<span style={{fontSize:12,color:"#aaa",fontWeight:400}}>{price==null?"":interval==="annual"?" / year":" / month"}</span></div>
       <div style={muted}>{plan.trial_days}-day trial proposed · final activation requires billing setup</div>
       <div style={{display:"flex",flexWrap:"wrap",gap:6}}>{(plan.included_modules||[]).map(x=><span key={x} style={chip}>{x.replaceAll("_"," ")}</span>)}</div>
-      <button disabled={busy||alreadyPending||!canManage} onClick={()=>request({type:"plan",plan})} style={{...button,marginTop:"auto",opacity:busy||alreadyPending||!canManage?.55:1}}>{alreadyPending?"Request pending":canManage?"Request this plan":"Owner/admin only"}</button>
+      <button disabled={busy||alreadyPending||!canManage} onClick={()=>request({type:"plan",plan})} style={{...button,marginTop:"auto",opacity:(busy||alreadyPending||!canManage)?0.55:1}}>{alreadyPending?"Request pending":canManage?"Request this plan":"Owner/admin only"}</button>
      </div>;
     })}
    </div>
@@ -108,7 +108,7 @@ export default function SubscriptionCenter({supabase,org,user}){
       <div style={{fontSize:23,fontWeight:800,color:gold}}>{isQuote?"Quote required":money(price)}<span style={{fontSize:12,color:"#aaa",fontWeight:400}}>{isQuote?"":interval==="annual"?" / year":" / month"}</span></div>
       {product.requires_vendor_account&&<span style={chip}>Requires vendor account</span>}
       {active&&<span style={chip}>Current status: {active.status}</span>}
-      <button disabled={busy||pending||!!active||!canManage} onClick={()=>request({type:product.product_type==="software_integration"?"integration":"module",product})} style={{...button,marginTop:"auto",opacity:busy||pending||!!active||!canManage?.55:1}}>{active?"Already requested / subscribed":pending?"Request pending":canManage?(isQuote?"Request a quote":"Request add-on"):"Owner/admin only"}</button>
+      <button disabled={busy||pending||!!active||!canManage} onClick={()=>request({type:product.product_type==="software_integration"?"integration":"module",product})} style={{...button,marginTop:"auto",opacity:(busy||pending||!!active||!canManage)?0.55:1}}>{active?"Already requested / subscribed":pending?"Request pending":canManage?(isQuote?"Request a quote":"Request add-on"):"Owner/admin only"}</button>
      </div>;
     })}
    </div>
