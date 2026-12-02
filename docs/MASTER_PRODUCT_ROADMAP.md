@@ -84,6 +84,26 @@ The AI Assistant screen now calls a same-origin Vercel serverless endpoint at `/
 - Tracks model/token usage and enforces a preliminary 60-request-per-user rolling 24-hour limit.
 - Uses Vercel OIDC via `@vercel/oidc` so no provider API key is placed in the browser or Supabase.
 
-The current model default is `openai/gpt-6-luna`, configurable through the server-side `AUTOINTEL_AI_MODEL` environment variable. The assistant is read-only: it can analyze and draft, but it cannot execute external actions or mutate dealership records. Human approval and action-execution services remain a separate phase.
+The current model default is `openai/gpt-6.2-sol`, configurable through the server-side `AUTOINTEL_AI_MODEL` environment variable. The assistant is read-only: it can analyze and draft, but it cannot execute external actions or mutate dealership records. Human approval and action-execution services remain a separate phase.
 
 The endpoint and UI are committed to `feature/supabase-auth`. The API also checks active platform and module subscriptions when subscription enforcement is enabled. A preliminary 60-request-per-user rolling 24-hour cap is applied. Technician and driver access remains intentionally excluded until assigned-record-level permissions are implemented. The current Vercel project is still blocked by the account's build-rate limit, so this new endpoint has not yet been built or deployed. Live model responses are not verified until a successful Vercel deployment and authenticated smoke test.
+
+
+## AutoIntel Network — provider directory foundation
+
+The first cross-category provider directory is now in the database and app navigation:
+- Provider categories: dealerships, body shops, mechanical repair, parts suppliers, towing, rentals, vehicle transport, insurance support and finance providers.
+- Organization-owned provider profiles with contact details, service area, radius and referral preference.
+- Directory visibility is limited to authenticated AutoIntel users and only verified, listed providers appear to other organizations.
+- New profiles default to pending and unlisted. Organization owners/admins can edit business details but cannot grant themselves verified/listed status through the client.
+- Row-level security is enabled; only owners/admins can register or edit their organization's profile. Verification is reserved for trusted server-side administration.
+
+The Network Center UI supports provider registration and searching verified listings. The existing Tow Center remains available and is not replaced.
+
+## Current implementation status — 2026-12-02
+
+- AI Brain model configuration corrected to the live Vercel AI Gateway catalog ID `openai/gpt-6.2-sol`; the model does not accept temperature, so that parameter is omitted.
+- AI Brain context now includes the cross-department activity feed for approved modules.
+- AutoIntel Network provider profile table and RLS policies applied and verified.
+- Network Center added to main navigation.
+- The latest changes are on `feature/supabase-auth`. Vercel deployment API is currently rate-limited for this team; the latest commit is not yet deployed or live-tested.
