@@ -47,6 +47,38 @@ export default function SubscriptionCenter({supabase,org,user}){
  const activeByProduct=useMemo(()=>Object.fromEntries(subscriptions.filter(x=>["active","trialing"].includes(x.status)).map(x=>[x.catalog_product_id,x])),[subscriptions]);
  const activePlans=useMemo(()=>planSubscriptions.filter(x=>["active","trialing"].includes(x.status)),[planSubscriptions]);
 
+ const startCheckout=async(product)=>{
+  if(!canManage||!product?.product_code)return;
+  setBusy(true);setError("");setNotice("");
+  try{
+   const {data:{session}}=await supabase.auth.getSession();
+   if(!session?.access_token)throw new Error("Please sign in again before checkout.");
+   const {data,error:e}=await supabase.functions.invoke("billing-checkout",{
+    body:{organization_id:org.id,product_code:product.product_code,billing_interval:interval},
+    headers:{Authorization:"Bearer "+session.access_token}
+   });
+   if(e)throw e;
+   if(!data?.checkout_url)throw new Error(data?.error||"Checkout link was not returned.");
+   window.location.assign(data.checkout_url);
+  }catch(e){setError(e.message||"Could not start secure checkout.");}
+  finally{setBusy(false);}
+ };
+ const openBillingPortal=async()=>{
+  if(!canManage)return;
+  setBusy(true);setError("");
+  try{
+   const {data:{session}}=await supabase.auth.getSession();
+   if(!session?.access_token)throw new Error("Please sign in again.");
+   const {data,error:e}=await supabase.functions.invoke("billing-portal",{
+    body:{organization_id:org.id},
+    headers:{Authorization:"Bearer "+session.access_token}
+   });
+   if(e)throw e;
+   if(!data?.portal_url)throw new Error(data?.error||"Billing portal is not available yet.");
+   window.location.assign(data.portal_url);
+  }catch(e){setError(e.message||"Could not open billing portal.");}
+  finally{setBusy(false);}
+ };
  const request=async({type,plan,product})=>{
   if(!canManage){setError("Only an organization owner or admin can request subscription changes.");return;}
   setBusy(true);setError("");setNotice("");
@@ -72,7 +104,7 @@ export default function SubscriptionCenter({supabase,org,user}){
  return <div style={{display:"grid",gap:18}}>
   <div>
    <h1 style={sectionTitle}>Subscription Center</h1>
-   <p style={muted}>Choose a platform plan, add the modules your company needs, and request approved integrations. Your subscription choices are managed by your organization.</p>
+   <p style={muted}>Choose a platform plan, add the modules your company needs, and manage billing securely. Third-party integrations may require separate vendor approval.</p>
   </div>
   {error&&<div role="alert" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>{error}</div>}
   {notice&&<div role="status" style={{...panel,borderColor:"#426b46",color:"#b8e5bd"}}>{notice}</div>}
@@ -116,7 +148,7 @@ export default function SubscriptionCenter({supabase,org,user}){
       <div style={{fontSize:23,fontWeight:800,color:gold}}>{isQuote?"Quote required":money(price)}<span style={{fontSize:12,color:"#aaa",fontWeight:400}}>{isQuote?"":interval==="annual"?" / year":" / month"}</span></div>
       {product.requires_vendor_account&&<span style={chip}>Requires vendor account</span>}
       {active&&<span style={chip}>Current status: {active.status}</span>}
-      <button disabled={busy||pending||!!active||!canManage} onClick={()=>request({type:product.product_type==="software_integration"?"integration":"module",product})} style={{...button,marginTop:"auto",opacity:(busy||pending||!!active||!canManage)?0.55:1}}>{active?"Already requested / subscribed":pending?"Request pending":canManage?(isQuote?"Request a quote":"Request add-on"):"Owner/admin only"}</button>
+      <button disabled={busy||pending||!!active||!canManage} onClick={()=>product.product_type!=="software_integration"&&product.pricing_status==="configured"&&(interval==="annual"?product.stripe_annual_price_id:product.stripe_monthly_price_id)?startCheckout(product):request({type:product.product_type==="software_integration"?"integration":"module",product})} style={{...button,marginTop:"auto",opacity:(busy||pending||!!active||!canManage)?0.55:1}}>{active?"Already subscribed":pending?"Request pending":!canManage?"Owner/admin only":product.product_type!=="software_integration"&&product.pricing_status==="configured"&&(interval==="annual"?product.stripe_annual_price_id:product.stripe_monthly_price_id)?"Subscribe securely":(isQuote?"Request a quote":"Request add-on")}</button>
      </div>;
     })}
    </div>
