@@ -93,7 +93,7 @@ export default async function handler(req:any,res:any){
     if(["dealer_management","service_management","collision_suite","rental_fleet","tow_center"].some(m=>allowed.includes(m)))jobs.push(load("customers","customers",["display_name","customer_type","city","state","status","created_at"]));
     if(allowed.includes("service_management")||allowed.includes("mechanical_suite")){
       jobs.push(load("repair_orders","repair_orders",["repair_order_number","customer_name","complaint","diagnosis","status","opened_at","completed_at","branch_id","created_at"]));
-      jobs.push(load("service_estimates","repair_estimates",["estimate_number","labor_total","parts_total","materials_total","tax_total","grand_total","status","branch_id","created_at"]));
+      jobs.push(load("service_estimates","repair_estimates",["estimate_number","labor_total","parts_total","materials_total","tax_total","grand_total","status","created_at"]));
     }
     if(allowed.includes("collision_suite"))jobs.push(load("collision_estimates","collision_estimates",["estimate_number","estimate_type","customer_name","insurer_name","vehicle_year","vehicle_make","vehicle_model","labor_total","parts_total","materials_total","other_charges","tax_total","grand_total","status","created_at"]));
     if(allowed.includes("rental_fleet")||allowed.includes("loaner_management"))jobs.push(load("rentals","rental_contracts",["customer_name","start_at","due_at","daily_rate","total_amount","status","branch_id","created_at"],"due_at",true));
