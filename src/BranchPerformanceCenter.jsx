@@ -36,7 +36,7 @@ export default function BranchPerformanceCenter({supabase,org,user,role}){
  const scoped={vehicles:vehicles.filter(within),repairs:repairs.filter(within),rentals:rentals.filter(within),towJobs:towJobs.filter(within),tasks:tasks.filter(within),parts:parts.filter(within),transactions:transactions.filter(within),documents:documents.filter(within)};
  const now=Date.now();
  const paidFor=id=>payments.filter(p=>p.document_id===id).reduce((s,p)=>s+Number(p.amount||0),0);
- const balanceFor=id=>{const applied=adjustments.filter(a=>a.document_id===id&&a.status==="applied").reduce((s,a)=>s+(a.adjustment_type==="credit_note"?-Number(a.amount):Number(a.amount)),0);return Math.max(0,Number(scoped.documents.find(d=>d.id===id)?.total_amount||0)-paidFor(id)+applied);};
+ const balanceFor=id=>{const applied=adjustments.filter(a=>a.document_id===id&&a.status==="applied").reduce((s,a)=>s+(a.adjustment_type==="credit_note"?-Number(a.amount):Number(a.amount)),0);return Math.max(0,Number(documents.find(d=>d.id===id)?.total_amount||0)-paidFor(id)+applied);};
  const arOutstanding=scoped.documents.filter(d=>d.direction==="receivable"&&d.document_status==="open").reduce((s,d)=>s+balanceFor(d.id),0);
  const apOutstanding=scoped.documents.filter(d=>d.direction==="payable"&&d.document_status==="open").reduce((s,d)=>s+balanceFor(d.id),0);
  const summary={
