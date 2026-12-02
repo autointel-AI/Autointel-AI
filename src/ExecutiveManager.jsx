@@ -6,7 +6,7 @@ const dateLabel=value=>value?new Date(value).toLocaleString():"Date unavailable"
 const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();};
 
 export default function ExecutiveManager({supabase,org,user,role,data,onNavigate}){
- const [tasks,setTasks]=useState([]),[activity,setActivity]=useState([]),[financialRows,setFinancialRows]=useState([]),[arDocuments,setArDocuments]=useState([]),[arPayments,setArPayments]=useState([]),[parts,setParts]=useState([]),[loading,setLoading]=useState(true),[error,setError]="";
+ const [tasks,setTasks]=useState([]),[activity,setActivity]=useState([]),[financialRows,setFinancialRows]=useState([]),[arDocuments,setArDocuments]=useState([]),[arPayments,setArPayments]=useState([]),[parts,setParts]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [taskBusy,setTaskBusy]=useState("");
  const allowed=["owner","admin"].includes(role);
  const load=useCallback(async()=>{
