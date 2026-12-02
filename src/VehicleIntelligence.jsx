@@ -14,6 +14,8 @@ export default function VehicleIntelligence({supabase,org,user,role,initialSearc
  const [customers,setCustomers]=useState([]);
  const [search,setSearch]=useState(initialSearch);
  const [selectedId,setSelectedId]=useState("");
+ const [customerToLink,setCustomerToLink]=useState("");
+ const [linkBusy,setLinkBusy]=useState(false);
  const [history,setHistory]=useState({repairs:[],estimates:[],rentals:[],towJobs:[],maintenance:[],reports:[],events:[],transactions:[]});
  const [loading,setLoading]=useState(true);
  const [detailLoading,setDetailLoading]=useState(false);
@@ -67,7 +69,9 @@ export default function VehicleIntelligence({supabase,org,user,role,initialSearc
   }catch(e){setError(e.message||"Could not load vehicle history.");}
   finally{setDetailLoading(false);}
  },[org?.id,supabase,canSeeFinance]);
- useEffect(()=>{if(selected)loadHistory(selected);else setHistory({repairs:[],estimates:[],rentals:[],towJobs:[],maintenance:[],reports:[],events:[],transactions:[]});},[selectedId,selected?.id,loadHistory]);
+ useEffect(()=>{if(selected){loadHistory(selected);setCustomerToLink(selected.customer_id||"");}else setHistory({repairs:[],estimates:[],rentals:[],towJobs:[],maintenance:[],reports:[],events:[],transactions:[]});},[selectedId,selected?.id,loadHistory]);
+ const canLinkCustomer=["owner","admin","dealer","body_shop","fleet"].includes(role);
+ const saveCustomerLink=async()=>{if(!selected||!canLinkCustomer)return;setLinkBusy(true);setError("");setNotice("");try{const {error}=await supabase.from("vehicles").update({customer_id:customerToLink||null}).eq("id",selected.id).eq("organization_id",org.id);if(error)throw error;setVehicles(old=>old.map(v=>v.id===selected.id?{...v,customer_id:customerToLink||null}:v));setNotice("Vehicle customer link updated.");}catch(e){setError(e.message||"Could not update vehicle customer link.");}finally{setLinkBusy(false);}};
 
  const customer=selected?.customer_id?customers.find(c=>c.id===selected.customer_id):null;
  const stat=(label,value)=><div style={{...panel,margin:0,flex:"1 1 120px"}}><div style={muted}>{label}</div><strong style={{display:"block",fontSize:25,color:gold,marginTop:6}}>{value}</strong></div>;
@@ -90,7 +94,7 @@ export default function VehicleIntelligence({supabase,org,user,role,initialSearc
      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,marginTop:14}}>
       {[["Stock #",selected.stock_number||"—"],["Mileage",selected.mileage==null?"—":Number(selected.mileage).toLocaleString()],["Exterior",selected.exterior_color||"—"],["Interior",selected.interior_color||"—"],["Body",selected.body_style||"—"],["Drivetrain",selected.drivetrain||"—"],["Engine",selected.engine||"—"],["Transmission",selected.transmission||"—"]].map(([k,v])=><div key={k} style={{background:"#0b0b0b",padding:9,borderRadius:7}}><div style={muted}>{k}</div><strong>{v}</strong></div>)}
      </div>
-     <div style={{borderTop:"1px solid #403316",marginTop:14,paddingTop:12}}><strong>Linked customer</strong><div style={muted}>{customer?customer.display_name+" · "+(customer.phone||customer.email||"No contact details"):"No customer linked to this vehicle"}</div></div>
+     <div style={{borderTop:"1px solid #403316",marginTop:14,paddingTop:12}}><strong>Linked customer</strong><div style={muted}>{customer?customer.display_name+" · "+(customer.phone||customer.email||"No contact details"):"No customer linked to this vehicle"}</div>{canLinkCustomer&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:9}}><select style={{...input,flex:"1 1 190px"}} value={customerToLink} onChange={e=>setCustomerToLink(e.target.value)}><option value="">No linked customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.display_name}</option>)}</select><button style={button} disabled={linkBusy||customerToLink===(selected.customer_id||"")} onClick={saveCustomerLink}>{linkBusy?"Saving…":"Save link"}</button></div>}</div>
     </section>
     <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:14}}>{stat("Repair orders",history.repairs.length)}{stat("Estimates",history.estimates.length)}{stat("Rentals",history.rentals.length)}{stat("Maintenance",history.maintenance.length)}</div>
     {detailLoading?<p style={muted}>Loading complete vehicle history…</p>:<>
