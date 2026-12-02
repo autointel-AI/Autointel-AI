@@ -4,8 +4,10 @@ import CollisionSuite from "./CollisionSuite";
 import SubscriptionCenter from "./SubscriptionCenter";
 import EmployeeManagement from "./EmployeeManagement";
 import AICopilot from "./AICopilot";
-import PlatformAdmin from "./PlatformAdmin";\nimport CustomerHub from "./CustomerHub";\nimport AIStudio from "./AIStudio";\nimport TaskCenter from "./TaskCenter";
+import PlatformAdmin from "./PlatformAdmin";
 import CustomerHub from "./CustomerHub";
+import AIStudio from "./AIStudio";
+import TaskCenter from "./TaskCenter";
 
 const tabs=[["dashboard","Dashboard"],["customers","Customer Hub"],["vehicles","Vehicles"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
 const money=v=>"$"+Number(v||0).toFixed(2);
@@ -145,7 +147,9 @@ export default function App(){
  const content=()=>{
   if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user}/>;
   if(section==="copilot")return <AICopilot org={org} data={data} user={user}/>;
-  if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user}/>;\n  if(section==="tasks")return <TaskCenter supabase={supabase} org={org} user={user}/>;\n  if(section==="ai_studio")return ["owner","admin"].includes(orgRole)?<AIStudio supabase={supabase} org={org} user={user} role={orgRole}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Organization owner or admin access is required.</p></div>;
+  if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user}/>;
+  if(section==="tasks")return <TaskCenter supabase={supabase} org={org} user={user}/>;
+  if(section==="ai_studio")return ["owner","admin"].includes(orgRole)?<AIStudio supabase={supabase} org={org} user={user} role={orgRole}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Organization owner or admin access is required.</p></div>;
   if(section==="platform_admin")return isPlatformAdmin?<PlatformAdmin supabase={supabase} user={user}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Platform administrator access is required.</p></div>;
   if(org?.subscription_enforcement_enabled&&moduleRequirements[section]&&!moduleAllowed(section))return <div style={panel}><h1 style={heading}>Module access required</h1><p style={{color:"#aaa"}}>{access.loading?"Checking your company subscription…":access.error?"We could not verify your subscription. Please refresh or contact support.":"This module is not included in your active company subscription."}</p><button style={btn} onClick={()=>setSection("subscriptions")}>View plans and modules</button></div>;
   if(section==="collision")return <CollisionSuite supabase={supabase} org={org} user={user} vehicles={data.vehicles}/>;
