@@ -1,0 +1,28 @@
+name: AutoIntel build verification
+
+on:
+  push:
+    branches:
+      - feature/collections-hardening
+  pull_request:
+    branches:
+      - feature/collections-hardening
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-package-lock
+      - name: Build production bundle
+        run: npm run build
