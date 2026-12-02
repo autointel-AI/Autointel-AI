@@ -164,7 +164,7 @@ export default function App(){
  const content=()=>{
   if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user}/>;
    if(section==="data_import")return <DataImportCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
-  if(section==="copilot")return <AICopilot org={org} data={data} user={user} supabase={supabase}/>;
+  if(section==="copilot")return <AICopilot org={org} data={data} user={user} supabase={supabase} role={orgRole}/>;
   if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user} role={orgRole} initialCustomerId={selectedCustomerId}/>;
   if(section==="vehicle_intel")return <VehicleIntelligence supabase={supabase} org={org} user={user} role={orgRole} initialSearch={vehicleIntelSearch}/>;
   if(section==="inspections")return <VehicleInspectionCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>;
