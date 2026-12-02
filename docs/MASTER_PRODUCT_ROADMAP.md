@@ -138,3 +138,30 @@ Verification on 2026-12-02:
 - GitHub Actions run 58 succeeded for app navigation commit `4035dd57a8e8ca3018429b05872a5cd903fe2fb7`.
 - GitHub Actions run 57 succeeded for Executive Manager component commit `976641412b4ff7ebd1bc48b70e8e270f947c8833`.
 - No production deployment was performed. Preview deployment limits previously prevented a deployment; the feature is committed and build-verified but still requires preview/browser validation.
+
+
+## Financial Intelligence Center — first release
+
+The owner/admin Financial Intelligence Center is connected in app navigation on `feature/supabase-auth`.
+- Added an organization-scoped `financial_transactions` cash ledger for actual money received and paid.
+- Captures date, income/expense direction, department, category, amount (USD), counterparty, reference, payment method, notes and optional links to a vehicle, repair order, rental contract or tow job.
+- Dashboard supports month-to-date, last 30 days, year-to-date and all-time filters; department performance; net recorded cash movement; linked vehicle/job contribution; and transaction history.
+- Quotes, estimates, unpaid invoices and uncollected deposits are not automatically treated as revenue.
+- Only organization owners/admins can view or create entries. RLS is enabled; authenticated table access is explicitly granted for the Supabase Data API; same-organization record links are validated.
+- Posted ledger entries are immutable. Owners/admins may void an entry; voided records remain in the audit ledger and are excluded from totals. Delete permission is revoked.
+- Linked source records cannot be deleted while referenced by ledger entries, preserving audit traceability.
+- Reporting is explicitly cash-basis management reporting, not a full accrual P&L, bank reconciliation, tax return or accounting-system replacement.
+
+Database migrations applied and committed:
+- `20261202093000_create_financial_transactions_ledger`
+- `20261202093100_validate_financial_transaction_organization_links`
+- `20261202093200_make_financial_ledger_entries_immutable`
+- `20261202093300_preserve_financial_ledger_references`
+
+Next financial milestones:
+- Accounts receivable and payable with invoice/bill due dates, aging, partial payments and payment status.
+- Bank and card reconciliation / import.
+- Payroll, commissions, tax liability and accounting exports.
+- Vehicle acquisition and recon costing with sale proceeds to calculate complete vehicle gross.
+- Job costing for repair orders, rentals and tow jobs with linked parts, labor and subcontractor costs.
+- Accrual accounting and formal P&L only after the accounting model is designed and reconciled.
