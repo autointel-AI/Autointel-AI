@@ -8,7 +8,8 @@ export default function AICopilot({org,user,supabase,role}){
  const [question,setQuestion]=useState("Give me a business overview.");
  const [messages,setMessages]=useState([]),[conversations,setConversations]=useState([]),[conversationId,setConversationId]=useState(null);
  const [loading,setLoading]=useState(false),[historyLoading,setHistoryLoading]=useState(true),[error,setError]=useState(""),[usage,setUsage]=useState(null);
- const [workflow,setWorkflow]=useState({tasks:[],documents:[],rentals:[],parts:[],team:[],approvals:[],schedules:[],notifications:[]}),[workflowLoading,setWorkflowLoading]=useState(true),[workflowError,setWorkflowError]=useState("");
+ const [workflow,setWorkflow]=useState({tasks:[],documents:[],rentals:[],parts:[],team:[],branches:[],approvals:[],schedules:[],notifications:[]}),[workflowLoading,setWorkflowLoading]=useState(true),[workflowError,setWorkflowError]=useState("");
+ const [branchName,setBranchName]=useState(""),[branchCode,setBranchCode]=useState(""),[branchCity,setBranchCity]=useState(""),[branchRegion,setBranchRegion]=useState(""),[branchPhone,setBranchPhone]=useState("");
  const [taskTitle,setTaskTitle]=useState(""),[taskDescription,setTaskDescription]=useState(""),[taskDepartment,setTaskDepartment]=useState("general"),[taskPriority,setTaskPriority]=useState("normal"),[taskDue,setTaskDue]=useState(""),[taskAssignee,setTaskAssignee]=useState("");
  const [scheduleTitle,setScheduleTitle]=useState(""),[scheduleDescription,setScheduleDescription]=useState(""),[scheduleFrequency,setScheduleFrequency]=useState("weekly"),[scheduleNext,setScheduleNext]=useState(""),[scheduleAssignee,setScheduleAssignee]=useState("");
  const [workflowBusy,setWorkflowBusy]=useState(false),[workflowNotice,setWorkflowNotice]=useState("");
@@ -29,10 +30,11 @@ export default function AICopilot({org,user,supabase,role}){
    ["approvals",supabase.from("ai_action_approvals").select("id,requested_by,action_type,action_payload,status,reviewed_by,reviewed_at,created_at,expires_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(40)],
    ["schedules",supabase.from("follow_up_schedules").select("id,title,description,department,priority,assigned_to,frequency,next_run_at,is_active,last_generated_at").eq("organization_id",org.id).order("next_run_at",{ascending:true}).limit(40)],
    ["notifications",supabase.from("user_notifications").select("id,notification_type,title,message,entity_type,entity_id,read_at,created_at").eq("organization_id",org.id).eq("user_id",user.id).order("created_at",{ascending:false}).limit(30)],
+   ["branches",supabase.from("organization_branches").select("id,name,branch_code,city,region,phone,is_primary,is_active").eq("organization_id",org.id).order("is_primary",{ascending:false}).order("name",{ascending:true})],
    ...(canManage?[["team",supabase.from("organization_memberships").select("user_id,role").eq("organization_id",org.id).order("role",{ascending:true})]]:[])
   ];
   const results=await Promise.all(specs.map(async([key,query])=>({key,...await query})));
-  const next={tasks:[],documents:[],rentals:[],parts:[],team:[],approvals:[],schedules:[],notifications:[]},issues=[];
+  const next={tasks:[],documents:[],rentals:[],parts:[],team:[],branches:[],approvals:[],schedules:[],notifications:[]},issues=[];
   results.forEach(({key,data,error})=>{if(error)issues.push(key+": "+error.message);else next[key]=data||[];});
   if(!canManage)next.team=[];
   setWorkflow(next);if(issues.length)setWorkflowError("Some workflow panels could not load: "+issues.join(" · "));
@@ -87,6 +89,12 @@ export default function AICopilot({org,user,supabase,role}){
  const escalations=workflow.tasks.filter(t=>openStatus(t.status)&&((t.due_at&&now-new Date(t.due_at).getTime()>24*60*60*1000)||["urgent","high"].includes(String(t.priority).toLowerCase())));
  const unassigned=workflow.tasks.filter(t=>openStatus(t.status)&&!t.assigned_to);
  const taskAction=async fn=>{setWorkflowBusy(true);setWorkflowNotice("");setWorkflowError("");try{await fn();await loadWorkflow();}catch(e){setWorkflowError(e.message||"Workflow action failed.");}finally{setWorkflowBusy(false);}};
+ const createBranch=()=>taskAction(async()=>{
+  if(!canManage)throw Error("Only workspace owners and admins can add branches.");
+  if(branchName.trim().length<2)throw Error("Enter a branch name with at least 2 characters.");
+  const {error}=await supabase.from("organization_branches").insert({organization_id:org.id,name:branchName.trim(),branch_code:branchCode.trim()||null,city:branchCity.trim()||null,region:branchRegion.trim()||null,phone:branchPhone.trim()||null,is_primary:workflow.branches.length===0,created_by:user.id});
+  if(error)throw error;setBranchName("");setBranchCode("");setBranchCity("");setBranchRegion("");setBranchPhone("");setWorkflowNotice("Branch location added. The first branch is marked as primary.");
+ });
  const createTask=()=>taskAction(async()=>{
   if(!taskTitle.trim())throw Error("Enter a task title.");
   if(canManage&&taskAssignee&&!workflow.team.some(m=>m.user_id===taskAssignee))throw Error("Choose a current member of this workspace.");
@@ -153,6 +161,12 @@ export default function AICopilot({org,user,supabase,role}){
     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:gold,fontSize:20}}>{workflowLoading?"—":unassigned.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Unassigned open tasks</div></div>
     <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:"#ffb27d",fontSize:20}}>{workflowLoading?"—":escalations.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Escalation candidates</div></div>
    </div>
+   <h3 style={{color:gold,fontSize:14,margin:"16px 0 8px"}}>Branch locations</h3>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:8,marginBottom:10}}>
+    {workflow.branches.map(branch=><div key={branch.id} style={{background:"#090909",border:"1px solid #403316",borderRadius:8,padding:10}}><div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong style={{color:gold,fontSize:12}}>{branch.name}</strong>{branch.is_primary&&<span style={{fontSize:9,color:"#e7cb71"}}>PRIMARY</span>}</div><div style={{fontSize:10,color:"#aaa",marginTop:5}}>{[branch.city,branch.region].filter(Boolean).join(", ")||"Address not added"}{branch.branch_code?" · "+branch.branch_code:""}</div><div style={{fontSize:10,color:"#777",marginTop:3}}>{branch.phone||"No phone listed"} · {branch.is_active?"Active":"Inactive"}</div></div>)}
+    {!workflow.branches.length&&!workflowLoading&&<p style={{fontSize:11,color:"#888"}}>No branches have been added to this workspace yet.</p>}
+   </div>
+   {canManage&&<div style={{background:"#090909",border:"1px solid #403316",borderRadius:9,padding:12,marginBottom:12}}><strong style={{color:gold,fontSize:12}}>Add a branch location</strong><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8,marginTop:8}}><input style={input} value={branchName} onChange={e=>setBranchName(e.target.value)} placeholder="Branch name"/><input style={input} value={branchCode} onChange={e=>setBranchCode(e.target.value)} placeholder="Branch code (optional)"/><input style={input} value={branchCity} onChange={e=>setBranchCity(e.target.value)} placeholder="City"/><input style={input} value={branchRegion} onChange={e=>setBranchRegion(e.target.value)} placeholder="State / region"/><input style={input} value={branchPhone} onChange={e=>setBranchPhone(e.target.value)} placeholder="Phone (optional)"/></div><button type="button" style={{...button,marginTop:8}} disabled={workflowBusy||branchName.trim().length<2} onClick={createBranch}>Add branch</button></div>}
    {canManage&&<><h3 style={{color:gold,fontSize:14,margin:"16px 0 8px"}}>Employee & team overview</h3>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8,marginBottom:10}}>
      <div style={{background:"#090909",padding:10,borderRadius:8,border:"1px solid #403316"}}><strong style={{color:gold,fontSize:20}}>{workflowLoading?"—":workflow.team.length}</strong><div style={{fontSize:11,color:"#aaa"}}>Active workspace members</div></div>
