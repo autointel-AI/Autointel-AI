@@ -49,7 +49,7 @@ export default function ExecutiveManager({supabase,org,user,role,data,onNavigate
   const agedInventory=(data.vehicles||[]).filter(v=>["in_stock","available","inventory"].includes(String(v.status||"").toLowerCase())&&v.created_at&&(now-new Date(v.created_at).getTime())>=60*86400000);
   const dueSoonRentals=activeRentals.filter(r=>r.due_at&&!r.returned_at&&new Date(r.due_at).getTime()>=now&&new Date(r.due_at).getTime()<=now+24*60*60*1000);
   return {openTasks,overdue,high,todaysActivity,activeRepairs,availableInventory,activeRentals,overdueRentals,openTows,unassignedTows,draftEstimates,lowStockParts,agedInventory,dueSoonRentals};
- },[tasks,activity,data]);
+ },[tasks,activity,data,parts]);
  const briefing=useMemo(()=>{
   const out=[];
   if(summary.high.length)out.push({level:"urgent",title:summary.high.length+" high-priority overdue task"+(summary.high.length===1?"":"s"),detail:"Start with urgent and high-priority items in the task queue.",to:"tasks"});
