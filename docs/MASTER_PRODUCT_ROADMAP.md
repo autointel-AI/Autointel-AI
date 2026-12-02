@@ -197,3 +197,32 @@ Next milestones:
 - Customer statements, reminders, payment links and payment portal.
 - Multi-invoice payment allocation and bank reconciliation.
 - Sales tax liabilities, accounting exports and full accrual accounting.
+
+
+## AutoIntel Collections & Payments — workflow foundation
+
+The next collections and payments milestone has started on `feature/supabase-auth`.
+
+Database foundation applied:
+- Reminder queue records for email, SMS, phone and manual follow-up, with delivery status and audit references. Queueing a reminder does not send it.
+- Vendor payment approval records with requester and approver identity.
+- Recurring vendor-bill templates with weekly, monthly, quarterly and annual schedules. Bills are generated only when an authorized user triggers generation; no automatic payments occur.
+- Payment-link intent records. Provider remains unconfigured and no checkout link is issued until a processor integration is approved and tested.
+- Credit-note and payment-reversal request records. Requests remain pending; no financial ledger changes are made by this initial workflow.
+- Parts inventory catalog, purchase orders, purchase-order lines and inventory movement history.
+- Receiving a purchase-order line increases the linked part's on-hand quantity and writes an inventory movement record through a database trigger.
+- New tables have RLS enabled, organization-scoped owner/admin policies, authenticated grants and no authenticated delete grants.
+
+Application surface:
+- Added Collections & Payments navigation with customer statement print view, reminder queue, vendor approval queue, recurring bill templates and manual bill generation, payment-link status, pending adjustment requests, parts inventory and purchase order receipt UI.
+- Customer statements are generated for printing only; no email/SMS is sent.
+- Payment links remain draft/unconfigured until provider integration.
+- Credit-note/reversal requests remain pending until a controlled accounting posting workflow is completed.
+
+Important limitations:
+- No live payment processor is connected and no card data is stored.
+- No reminder messages are transmitted; provider credentials, consent, opt-out and delivery webhooks are not configured.
+- Purchase order receipts update the new AutoIntel parts inventory table. This is the initial parts stock ledger and still needs to be connected to repair-order parts usage and supplier catalogs.
+- Vendor approval UI is owner/admin-only; separation of duties prevents the requester from approving their own request.
+- Payment reversal and credit-note posting must be completed with compensating ledger entries and balance recalculation before these requests can be marked applied.
+
