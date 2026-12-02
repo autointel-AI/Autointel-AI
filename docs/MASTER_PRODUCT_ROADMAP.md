@@ -226,3 +226,8 @@ Important limitations:
 - Vendor approval UI is owner/admin-only; separation of duties prevents the requester from approving their own request.
 - Payment reversal and credit-note posting must be completed with compensating ledger entries and balance recalculation before these requests can be marked applied.
 
+
+Additional hardening:
+- Server-managed transitions are protected by database triggers: clients cannot mark reminders sent/failed, activate or settle payment links, or post credit/reversal adjustments.
+- Vendor approval records must be created pending; approver identity must match the signed-in user, and a requester cannot approve their own payment.
+- The follow-up migration `20261202074319_guard_collections_server_managed_transitions` is applied and committed.
