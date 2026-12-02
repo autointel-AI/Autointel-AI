@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "autointel-daily-workflows": {
+      "schedule": "0 7 * * *",
+      "function": "api/cron/daily-workflows.ts",
+      "timezone": "America/Chicago"
+    }
+  },
+  "functions": {
+    "api/cron/daily-workflows.ts": {
+      "experimentalTriggers": [
+        { "type": "schedule/v1beta" }
+      ]
+    }
+  }
+}
