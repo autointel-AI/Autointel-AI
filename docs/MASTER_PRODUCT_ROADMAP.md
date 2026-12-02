@@ -270,3 +270,14 @@ Limitations / next steps:
 
 - When an owner/admin accepts a customer estimate-approval request, a database trigger updates the linked estimate to `approved` in the same transaction. The customer cannot self-approve or alter the estimate directly.
 - Customer portal API grants are explicitly limited: access/action tables allow select/insert/update; customer-facing views are select-only. No customer-facing delete or direct payment-write permissions are granted.
+
+## Unified Customer & Vehicle Intelligence — first workspace release
+
+Implemented on `feature/supabase-auth` using the existing organization-scoped CRM and vehicle records; no duplicate customer or vehicle tables were introduced.
+- Added Vehicle Intelligence navigation and a searchable vehicle registry by VIN, stock number, year, make, model, trim and status.
+- Vehicle detail brings together linked customer contact, repair orders, estimates, rental history, maintenance records, vehicle-report metadata and the vehicle activity timeline.
+- Owner/admin users also see recorded vehicle-linked cash transactions; other roles do not receive that query or financial display.
+- Extended global search to customer names, company names, phone numbers and email addresses. Selecting a customer opens that customer's 360 profile; selecting a vehicle opens its Vehicle Intelligence record.
+- Customer estimate action is labeled “Request approval” to make clear that the business must review and accept it before the estimate changes status.
+
+Verification still required after deployment: test with owner/admin and staff accounts, confirm RLS-limited history visibility, verify vehicle/customer search and selection, and check records with missing customer links. No new database migration was required.
