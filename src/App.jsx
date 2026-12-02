@@ -176,7 +176,7 @@ export default function App(){
   if(section==="finance")return <FinancialCenter supabase={supabase} org={org} user={user} role={orgRole} data={data}/>;
   if(section==="accounts")return <AccountsCenter supabase={supabase} org={org} user={user} role={orgRole} data={data}/>;
   if(section==="collections")return <CollectionsCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
-  if(section==="tasks")return <TaskCenter supabase={supabase} org={org} user={user}/>;
+  if(section==="tasks")return <TaskCenter supabase={supabase} org={org} user={user} branches={data.branches||[]}/>;
   if(section==="ai_studio")return ["owner","admin"].includes(orgRole)?<AIStudio supabase={supabase} org={org} user={user} role={orgRole}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Organization owner or admin access is required.</p></div>;
   if(section==="platform_admin")return isPlatformAdmin?<PlatformAdmin supabase={supabase} user={user}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Platform administrator access is required.</p></div>;
   if(org?.subscription_enforcement_enabled&&moduleRequirements[section]&&!moduleAllowed(section))return <div style={panel}><h1 style={heading}>Module access required</h1><p style={{color:"#aaa"}}>{access.loading?"Checking your company subscription…":access.error?"We could not verify your subscription. Please refresh or contact support.":"This module is not included in your active company subscription."}</p><button style={btn} onClick={()=>setSection("subscriptions")}>View plans and modules</button></div>;
