@@ -15,8 +15,9 @@ import FinancialCenter from "./FinancialCenter";
 import AccountsCenter from "./AccountsCenter";
 import CollectionsCenter from "./CollectionsCenter";
 import CustomerPortal from "./CustomerPortal";
+import VehicleIntelligence from "./VehicleIntelligence";
 
-const tabs=[["dashboard","Dashboard"],["opportunities","Opportunity Engine"],["customers","Customer Hub"],["vehicles","Vehicles"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["network","AutoIntel Network"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
+const tabs=[["dashboard","Dashboard"],["opportunities","Opportunity Engine"],["customers","Customer Hub"],["vehicle_intel","Vehicle Intelligence"],["vehicles","Vehicles"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["network","AutoIntel Network"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
 const money=v=>"$"+Number(v||0).toFixed(2);
 const btn={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"12px 16px",fontWeight:800,cursor:"pointer"};
 const input={width:"100%",padding:12,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"};
@@ -34,6 +35,8 @@ export default function App(){
  const [vin,setVin]=useState(""),[decoded,setDecoded]=useState(null),[recalls,setRecalls]=useState([]);
  const [query,setQuery]=useState("");
  const [globalSearch,setGlobalSearch]=useState("");
+ const [selectedCustomerId,setSelectedCustomerId]=useState("");
+ const [vehicleIntelSearch,setVehicleIntelSearch]=useState("");
  const [isPlatformAdmin,setIsPlatformAdmin]=useState(false);
  const [access,setAccess]=useState({loading:false,modules:[],hasPlan:false,error:""});
  const [towSearch,setTowSearch]=useState({city:"",state:""}),[networkProviders,setNetworkProviders]=useState([]);
@@ -141,7 +144,8 @@ export default function App(){
  const formField=(title,name,type="text",required=false)=><label style={label} key={name}>{title}{field(name,type,required)}</label>;
  const startForm=(kind)=>{setError("");if(kind==="vehicle"){setVehicleMake("");setVehicleYear("");setVehicleVin("");setVehicleModels([]);}setForm(kind);};
  const searchableRecords=[
-  ...data.vehicles.map(x=>({section:"vehicles",title:[x.year,x.make,x.model].filter(Boolean).join(" ")||"Vehicle",detail:[x.vin,x.stock_number].filter(Boolean).join(" · "),search:[x.year,x.make,x.model,x.vin,x.stock_number,x.status].join(" ")})),
+  ...data.customers.map(x=>({section:"customers",customerId:x.id,title:x.display_name||"Customer",detail:[x.phone,x.email].filter(Boolean).join(" · "),search:[x.display_name,x.company_name,x.phone,x.alternate_phone,x.email].join(" ")})),
+  ...data.vehicles.map(x=>({section:"vehicle_intel",searchTerm:x.vin||x.stock_number||[x.year,x.make,x.model].filter(Boolean).join(" "),title:[x.year,x.make,x.model].filter(Boolean).join(" ")||"Vehicle",detail:[x.vin,x.stock_number].filter(Boolean).join(" · "),search:[x.year,x.make,x.model,x.vin,x.stock_number,x.status].join(" ")})),
   ...data.repairs.map(x=>({section:"repairs",title:"Repair Order "+(x.repair_order_number||""),detail:[x.customer_name,x.customer_phone,x.status].filter(Boolean).join(" · "),search:[x.repair_order_number,x.customer_name,x.customer_phone,x.complaint,x.status].join(" ")})),
   ...data.estimates.map(x=>({section:"estimates",title:"Estimate "+(x.estimate_number||""),detail:[x.status,money(x.grand_total)].filter(Boolean).join(" · "),search:[x.estimate_number,x.status,x.grand_total].join(" ")})),
   ...data.rentals.map(x=>({section:"rentals",title:"Rental · "+(x.customer_name||"Customer"),detail:[x.customer_phone,x.status].filter(Boolean).join(" · "),search:[x.customer_name,x.customer_phone,x.status,x.vehicle_id].join(" ")})),
@@ -150,13 +154,14 @@ export default function App(){
   ...data.towTrucks.map(x=>({section:"tow",title:"Truck "+(x.unit_number||""),detail:[x.truck_type,x.license_plate].filter(Boolean).join(" · "),search:[x.unit_number,x.truck_type,x.license_plate,x.vin,x.truck_status].join(" ")}))
  ];
  const globalResults=globalSearch.trim()?searchableRecords.filter(x=>x.search.toLowerCase().includes(globalSearch.trim().toLowerCase())).slice(0,8):[];
- const openSearchResult=item=>{setSection(item.section);setForm(null);setGlobalSearch("");setError("");};
+ const openSearchResult=item=>{setSection(item.section);if(item.customerId)setSelectedCustomerId(item.customerId);if(item.searchTerm)setVehicleIntelSearch(item.searchTerm);setForm(null);setGlobalSearch("");setError("");};
  const moduleRequirements={repairs:["service_management","mechanical_suite"],estimates:["service_management","collision_suite"],rentals:["rental_fleet","loaner_management"],collision:["collision_suite"],tow:["tow_center"]};
  const moduleAllowed=section=>!org?.subscription_enforcement_enabled||!moduleRequirements[section]||(access.hasPlan&&moduleRequirements[section].some(code=>access.modules.includes(code)));
  const content=()=>{
   if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user}/>;
   if(section==="copilot")return <AICopilot org={org} data={data} user={user} supabase={supabase}/>;
-  if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user} role={orgRole}/>;
+  if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user} role={orgRole} initialCustomerId={selectedCustomerId}/>;
+  if(section==="vehicle_intel")return <VehicleIntelligence supabase={supabase} org={org} user={user} role={orgRole} initialSearch={vehicleIntelSearch}/>;
   if(section==="network")return <NetworkCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
   if(section==="opportunities")return <OpportunityEngine supabase={supabase} org={org} user={user} data={data} onNavigate={setSection}/>;
   if(section==="executive")return <ExecutiveManager supabase={supabase} org={org} user={user} role={orgRole} data={data} onNavigate={setSection}/>;
