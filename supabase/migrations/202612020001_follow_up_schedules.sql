@@ -18,7 +18,7 @@ create table if not exists public.follow_up_schedules (
   constraint follow_up_schedules_assignee_membership_fk
     foreign key (organization_id, assigned_to)
     references public.organization_memberships(organization_id, user_id)
-    on delete set null
+    on delete set null (assigned_to)
 );
 
 create index if not exists follow_up_schedules_org_due_idx
