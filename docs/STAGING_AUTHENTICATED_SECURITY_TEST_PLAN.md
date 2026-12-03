@@ -52,10 +52,15 @@ Current membership role constraint allows only `owner`, `admin`, `dealer`, `body
 ### Employee and role permissions
 1. Owner can perform owner-only membership and branch administration.
 2. Admin can manage permitted team roles but cannot promote another member to owner.
-3. Non-admin employee cannot view the full organization team or change team roles.\n4. A designated branch manager can read employee time entries, breaks, and audit history for their assigned branch only.\n5. A branch manager cannot read other branches or workspace-wide time entries belonging to other employees.\n6. A branch manager cannot correct their own time record, cannot correct a branchless entry, and cannot correct another branch's record.\n7. A branch manager correction must include a reason and create an audit row.\n8. A branch manager cannot grant branch access, invite users, change organization roles, or access owner/admin-only supplier and finance operations.
-5. Technician can perform only the operational actions granted by the relevant table policies.
-6. Technician cannot create supplier quotes or supplier-provider requests where owner/admin is required.
-7. Verify delete permissions independently; do not infer them from update permissions.
+3. Non-admin employee cannot view the full organization team or change team roles.
+4. A designated branch manager can read employee time entries, breaks, and audit history for their assigned branch only.
+5. A branch manager cannot read other branches or workspace-wide time entries belonging to other employees.
+6. A branch manager cannot correct their own time record, cannot correct a branchless entry, and cannot correct another branch's record.
+7. A branch manager correction must include a reason and create an audit row.
+8. A branch manager cannot grant branch access, invite users, change organization roles, or access owner/admin-only supplier and finance operations.
+9. Technician can perform only the operational actions granted by the relevant table policies.
+10. Technician cannot create supplier quotes or supplier-provider requests where owner/admin is required.
+11. Verify delete permissions independently; do not infer them from update permissions.
 
 ### Branch isolation
 1. North employee can access North branch records within allowed department scope.
