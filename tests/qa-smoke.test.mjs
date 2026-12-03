@@ -197,7 +197,7 @@ test("digital inspections link to repair orders and enforce branch-scoped photo 
 test("Profit Leak Detector uses organization-scoped, read-only, explainable findings", async () => {
   const app = await read("../src/App.jsx");
   const component = await read("../src/ProfitLeakCenter.jsx");
-  assert.match(app, /import ProfitLeakCenter from "\.\/ProfitLeakCenter"/);
+  assert.match(app, /const ProfitLeakCenter = lazy\(\(\) => import\("\.\/ProfitLeakCenter"\)\)/);
   assert.match(app, /\["profit_leaks","Profit Leak Detector"\]/);
   assert.match(app, /<ProfitLeakCenter\s+supabase=\{supabase\}/);
   assert.match(component, /\["owner","admin"\]\.includes\(role\)/);
