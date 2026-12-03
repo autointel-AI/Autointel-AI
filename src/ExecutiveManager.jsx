@@ -6,7 +6,7 @@ const dateLabel=value=>value?new Date(value).toLocaleString():"Date unavailable"
 const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();};
 
 export default function ExecutiveManager({supabase,org,user,role,data,onNavigate}){
- const [tasks,setTasks]=useState([]),[activity,setActivity]=useState([]),[financialRows,setFinancialRows]=useState([]),[arDocuments,setArDocuments]=useState([]),[arPayments,setArPayments]=useState([]),[parts,setParts]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [tasks,setTasks]=useState([]),[activity,setActivity]=useState([]),[financialRows,setFinancialRows]=useState([]),[arDocuments,setArDocuments]=useState([]),[arPayments,setArPayments]=useState([]),[arAdjustments,setArAdjustments]=useState([]),[parts,setParts]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [taskBusy,setTaskBusy]=useState("");
  const allowed=["owner","admin"].includes(role);
  const load=useCallback(async()=>{
@@ -24,22 +24,23 @@ export default function ExecutiveManager({supabase,org,user,role,data,onNavigate
     }
    };
    const now=new Date(),monthStart=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),"01"].join("-"),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
-   const [taskRows,activityResult,financialRows,documentRows,paymentRows,partRows]=await Promise.all([
+   const [taskRows,activityResult,financialRows,documentRows,paymentRows,adjustmentRows,partRows]=await Promise.all([
     fetchAll(()=>supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,created_at").eq("organization_id",org.id).order("created_at",{ascending:false}).order("id",{ascending:true})),
     supabase.from("activity_events").select("id,event_type,source_module,summary,created_at,actor_user_id").eq("organization_id",org.id).order("created_at",{ascending:false}).order("id",{ascending:true}).limit(30),
     fetchAll(()=>supabase.from("financial_transactions").select("id,direction,amount,transaction_date").eq("organization_id",org.id).eq("status","posted").gte("transaction_date",monthStart).lte("transaction_date",today).order("transaction_date",{ascending:false}).order("id",{ascending:true})),
     fetchAll(()=>supabase.from("ar_ap_documents").select("id,direction,total_amount,due_date,document_status").eq("organization_id",org.id).eq("document_status","open").order("id",{ascending:true})),
     fetchAll(()=>supabase.from("ar_ap_payments").select("id,document_id,amount").eq("organization_id",org.id).order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("ar_ap_adjustments").select("id,document_id,adjustment_type,amount,status").eq("organization_id",org.id).eq("status","applied").order("id",{ascending:true})),
     fetchAll(()=>supabase.from("parts_inventory").select("id,sku,part_number,description,on_hand,reorder_point,is_active").eq("organization_id",org.id).eq("is_active",true).order("id",{ascending:true}))
    ]);
    if(activityResult.error)throw activityResult.error;
-   setTasks(taskRows);setActivity(activityResult.data||[]);setFinancialRows(financialRows);setArDocuments(documentRows);setArPayments(paymentRows);setParts(partRows);
+   setTasks(taskRows);setActivity(activityResult.data||[]);setFinancialRows(financialRows);setArDocuments(documentRows);setArPayments(paymentRows);setArAdjustments(adjustmentRows);setParts(partRows);
   }catch(e){setError(e.message||"Could not load the executive briefing.");}
   finally{setLoading(false);}
  },[supabase,org?.id,allowed]);
  useEffect(()=>{load();},[load]);
  const financialSummary=useMemo(()=>{const income=financialRows.filter(r=>r.direction==="income").reduce((s,r)=>s+Number(r.amount),0),expenses=financialRows.filter(r=>r.direction==="expense").reduce((s,r)=>s+Number(r.amount),0);return {income,expenses,net:income-expenses,count:financialRows.length};},[financialRows]);
- const arApSummary=useMemo(()=>{const paid=new Map();arPayments.forEach(p=>paid.set(p.document_id,(paid.get(p.document_id)||0)+Number(p.amount)));const now=new Date(),todayKey=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");const open=arDocuments.map(d=>({...d,balance:Math.max(0,Number(d.total_amount)-(paid.get(d.id)||0))})).filter(d=>d.balance>0.005);const overdue=open.filter(d=>d.due_date<todayKey);const overdueReceivables=overdue.filter(d=>d.direction==="receivable"),overduePayables=overdue.filter(d=>d.direction==="payable");return {receivable:overdueReceivables.reduce((s,d)=>s+d.balance,0),payable:overduePayables.reduce((s,d)=>s+d.balance,0),receivableCount:overdueReceivables.length,payableCount:overduePayables.length};},[arDocuments,arPayments]);
+ const arApSummary=useMemo(()=>{const paid=new Map(),credits=new Map(),reversals=new Map();arPayments.forEach(p=>paid.set(p.document_id,(paid.get(p.document_id)||0)+Number(p.amount)));arAdjustments.forEach(a=>{const target=a.adjustment_type==="credit_note"?credits:a.adjustment_type==="payment_reversal"?reversals:null;if(target)target.set(a.document_id,(target.get(a.document_id)||0)+Number(a.amount));});const now=new Date(),todayKey=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");const open=arDocuments.map(d=>({...d,balance:Math.max(0,Number(d.total_amount)-(paid.get(d.id)||0)+(reversals.get(d.id)||0)-(credits.get(d.id)||0))})).filter(d=>d.balance>0.005);const overdue=open.filter(d=>d.due_date&&d.due_date<todayKey);const overdueReceivables=overdue.filter(d=>d.direction==="receivable"),overduePayables=overdue.filter(d=>d.direction==="payable");return {receivable:overdueReceivables.reduce((s,d)=>s+d.balance,0),payable:overduePayables.reduce((s,d)=>s+d.balance,0),receivableCount:overdueReceivables.length,payableCount:overduePayables.length};},[arDocuments,arPayments,arAdjustments]);
 
 
  const summary=useMemo(()=>{
