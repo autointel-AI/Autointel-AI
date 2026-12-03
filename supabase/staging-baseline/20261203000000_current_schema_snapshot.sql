@@ -2,7 +2,6 @@
 -- GENERATED FROM READ-ONLY PRODUCTION CATALOG METADATA.
 -- Contains no business/customer records. DO NOT apply to production.
 -- Intended only for the approved empty staging project.
--- Existing legacy migrations are not replayed as part of this snapshot.
 -- Order: schema -> tables -> indexes (including alternate unique keys) -> foreign keys
 -- -> functions -> views -> triggers -> RLS -> policies -> grants.
 create schema if not exists private authorization postgres;
@@ -1356,7 +1355,8 @@ create table public.vehicles (
 
 -- ===== SOURCE: docs/schema-baseline/03_indexes.sql =====
 -- READ-ONLY schema snapshot generated from production catalog.
--- No business data. Review dependency order and privileges before applying.
+-- Includes non-constraint-backed indexes, including indexes referenced by foreign keys.
+-- Review redundant/unused indexes separately; do not remove them blindly.
 
 CREATE INDEX activity_events_customer_idx ON public.activity_events USING btree (organization_id, customer_id, created_at DESC);
 
@@ -1605,6 +1605,8 @@ CREATE INDEX vehicle_reports_vehicle_id_idx ON public.vehicle_reports USING btre
 CREATE INDEX vehicle_service_reminders_due_idx ON public.vehicle_service_reminders USING btree (organization_id, status, due_date, due_mileage);
 
 CREATE INDEX vehicles_created_by_idx ON public.vehicles USING btree (created_by);
+
+CREATE UNIQUE INDEX vehicles_id_organization_id_uidx ON public.vehicles USING btree (id, organization_id);
 
 CREATE INDEX vehicles_org_branch_status_idx ON public.vehicles USING btree (organization_id, branch_id, status);
 
