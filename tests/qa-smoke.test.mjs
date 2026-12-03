@@ -207,3 +207,21 @@ test("Profit Leak Detector uses organization-scoped, read-only, explainable find
   assert.match(component, /not guaranteed savings/);
   assert.doesNotMatch(component, /\.insert\(|\.update\(|\.delete\(|functions\.invoke/);
 });
+
+
+test("Owner Command Center paginates organization-scoped metrics instead of silently truncating totals", async () => {
+  const app = await read("../src/App.jsx");
+  const component = await read("../src/ExecutiveManager.jsx");
+  assert.match(app, /\["executive","Owner Command Center"\]/);
+  assert.match(component, /AutoIntel AI Owner Command Center/);
+  assert.match(component, /const fetchAll=async makeQuery/);
+  assert.match(component, /\.range\(offset,offset\+pageSize-1\)/);
+  assert.match(component, /offset\+=pageSize/);
+  assert.match(component, /eq\("organization_id",org\.id\)/);
+  assert.match(component, /business_tasks/);
+  assert.match(component, /financial_transactions/);
+  assert.match(component, /ar_ap_documents/);
+  assert.match(component, /ar_ap_payments/);
+  assert.match(component, /parts_inventory/);
+  assert.match(component, /\.limit\(30\)/, "recent activity remains intentionally limited to the latest 30 events");
+});
