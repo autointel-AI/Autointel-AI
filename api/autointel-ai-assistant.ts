@@ -80,22 +80,23 @@ export default async function handler(req:any,res:any){
       if(error)throw new Error(`Could not read ${key} records for your role.`);
       snapshots[key]={totalRecords:count||0,records:safeRows(data||[],fields),recordLimit:30,ordering:`${orderBy} ${ascending?"ascending":"descending"}`};
     };
-    if(allowed.includes("dealer_management"))jobs.push(load("inventory","vehicles",["year","make","model","trim","stock_number","status","mileage","branch_id","created_at"]));
+    if(["dealer_management","service_management","collision_suite","rental_fleet","loaner_management"].some(module=>allowed.includes(module)))jobs.push(load("vehicles","vehicles",["id","vin","year","make","model","trim","stock_number","status","mileage","branch_id","created_at"]));
     if(allowed.includes("finance_management")){
       jobs.push(load("receivables_payables","ar_ap_documents",["direction","document_number","party_name","issue_date","due_date","department","description","subtotal","tax_amount","total_amount","document_status","branch_id","created_at"],"due_date",true));
       jobs.push(load("recorded_payments","ar_ap_payments",["document_id","payment_date","amount","payment_method","reference_number","created_at"]));
       jobs.push(load("payment_reminders","ar_ap_reminder_events",["document_id","channel","reminder_stage","scheduled_for","status","sent_at","created_at"]));
     }
     if(allowed.includes("parts_inventory")){
-      jobs.push(load("parts_inventory","parts_inventory",["sku","part_number","description","category","on_hand","reorder_point","location","is_active","branch_id","created_at"],"on_hand",true));
-      jobs.push(load("purchase_orders","purchase_orders",["po_number","vendor_name","order_date","expected_date","status","subtotal","tax_amount","created_at"]));
+      jobs.push(load("parts_inventory","parts_inventory",["id","sku","part_number","description","category","on_hand","reorder_point","unit_cost","location","is_active","branch_id","created_at"],"on_hand",true));
+      jobs.push(load("purchase_orders","purchase_orders",["id","po_number","vendor_name","order_date","expected_date","status","subtotal","tax_amount","branch_id","created_at"]));
+      if(role==="owner"||role==="admin")jobs.push(load("supplier_quotes","parts_supplier_quotes",["id","inventory_item_id","branch_id","vendor_name","vendor_part_number","unit_price","availability","delivery_days","return_policy","quoted_at","expires_at","source","notes"],"quoted_at",false));
     }
     if(["dealer_management","service_management","collision_suite","rental_fleet","tow_center"].some(m=>allowed.includes(m)))jobs.push(load("customers","customers",["display_name","customer_type","city","state","status","created_at"]));
     if(allowed.includes("service_management")||allowed.includes("mechanical_suite")){
-      jobs.push(load("repair_orders","repair_orders",["repair_order_number","customer_name","complaint","diagnosis","status","opened_at","completed_at","branch_id","created_at"]));
-      jobs.push(load("service_estimates","repair_estimates",["estimate_number","labor_total","parts_total","materials_total","tax_total","grand_total","status","created_at"]));
+      jobs.push(load("repair_orders","repair_orders",["id","vehicle_id","vehicle_vin","repair_order_number","customer_name","complaint","diagnosis","status","opened_at","completed_at","branch_id","created_at"]));
+      jobs.push(load("service_estimates","repair_estimates",["id","vehicle_id","repair_order_id","customer_id","estimate_number","line_items","labor_total","parts_total","materials_total","tax_total","grand_total","status","branch_id","created_at"]));
     }
-    if(allowed.includes("collision_suite"))jobs.push(load("collision_estimates","collision_estimates",["estimate_number","estimate_type","customer_name","insurer_name","vehicle_year","vehicle_make","vehicle_model","labor_total","parts_total","materials_total","other_charges","tax_total","grand_total","status","created_at"]));
+    if(allowed.includes("collision_suite"))jobs.push(load("collision_estimates","collision_estimates",["id","vehicle_id","vin","estimate_number","estimate_type","customer_name","insurer_name","vehicle_year","vehicle_make","vehicle_model","vehicle_trim","mileage","claim_status","authorization_status","line_items","labor_total","parts_total","materials_total","other_charges","tax_total","grand_total","status","branch_id","created_at"]));
     if(allowed.includes("rental_fleet")||allowed.includes("loaner_management"))jobs.push(load("rentals","rental_contracts",["customer_name","start_at","due_at","daily_rate","total_amount","status","branch_id","created_at"],"due_at",true));
     if(allowed.includes("tow_center")||allowed.includes("tow_network"))jobs.push(load("tow_jobs","tow_jobs",["job_number","customer_name","vehicle_year","vehicle_make","vehicle_model","tow_type","job_status","quoted_price","scheduled_at","branch_id","created_at"]));
     jobs.push(load("tasks","business_tasks",["title","description","department","priority","status","due_at","assigned_to","related_customer_id","related_vehicle_id","source","branch_id","completed_at","created_at"],"due_at",true));
@@ -115,6 +116,8 @@ WORKSPACE AND ACCESS:
 
 HOW TO HELP:
 - Be practical, accurate and commercially useful across dealership sales, inventory, appraisals, trade-ins, service, collision, parts, rental, towing, transportation, insurance claims and finance.
+- For repair and collision parts planning, inspect repair_orders, service_estimates and collision_estimates together with vehicles, parts_inventory and (when present) supplier_quotes. Match records only by explicit vehicle_id, repair_order_id, VIN, or inventory_item_id references; do not guess links. Extract part-operation estimate lines first. You may propose likely part categories from a complaint/diagnosis, but label them as AI suggestions requiring technician confirmation. For every proposed part show its source estimate/repair order and exact source description. Check on-hand quantity and reorder point; compare supplier quotes only when quote records are present, unexpired and their availability is not unavailable/unknown. Show quote source, quoted date, expiry, availability, delivery days and return policy when present. Never invent a vendor, price, part number, stock status, delivery date or OEM fitment. Do not claim exact VIN fitment or OEM equivalence unless a licensed catalog result explicitly appears in the workspace snapshot. Distinguish estimate price from supplier cost and do not assume the two are interchangeable.
+- When asked to prepare a parts purchase plan, return a review-ready table grouped by branch and supplier, suggested quantity with a transparent basis, quote evidence, inventory status, estimated line cost only when unit price is recorded, and unresolved checks. Do not create or submit a purchase order; state that a manager must verify fitment, freight, taxes, cores, return terms and approve the draft in Parts & Purchasing.
 - Explain what numbers represent. Estimates are not collected revenue; deposits are not profit; quoted prices are not collected payments.
 - Distinguish workspace facts from general recommendations. Never invent vehicle history, prices, approvals, repair procedures, legal requirements, insurance coverage or vendor data.
 - Show assumptions for calculations. Recommend qualified human review for safety, legal, insurance, lending, tax and repair-procedure decisions.
