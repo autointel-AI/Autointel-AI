@@ -40,3 +40,5 @@ jobs:
         run: deno check supabase/functions/stripe-payments/index.ts
       - name: Type-check customer notifications Edge Function
         run: deno check supabase/functions/customer-notifications/index.ts
+      - name: Type-check organization employees Edge Function
+        run: deno check supabase/functions/organization-employees/index.ts
