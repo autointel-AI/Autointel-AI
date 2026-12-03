@@ -61,10 +61,17 @@ export default function App(){
   setLoading(true);
   try{
    const tables=[["customers","customers"],["vehicles","vehicles"],["repairs","repair_orders"],["estimates","repair_estimates"],["rentals","rental_contracts"],["towJobs","tow_jobs"],["towDrivers","tow_drivers"],["towTrucks","tow_trucks"],["towProfiles","tow_company_profiles"],["branches","organization_branches"]];
-   const pairs=await Promise.all(tables.map(async ([key,table])=>{
-    const r=await supabase.from(table).select("*").eq("organization_id",organization.id).order("created_at",{ascending:false});
-    if(r.error)throw r.error;return [key,r.data||[]];
-   }));
+   const fetchAll=async table=>{
+    const rows=[];let offset=0;const pageSize=1000;
+    while(true){
+     const {data:page,error:pageError}=await supabase.from(table).select("*").eq("organization_id",organization.id).order("created_at",{ascending:false}).range(offset,offset+pageSize-1);
+     if(pageError)throw pageError;
+     rows.push(...(page||[]));
+     if((page||[]).length<pageSize)return rows;
+     offset+=pageSize;
+    }
+   };
+   const pairs=await Promise.all(tables.map(async ([key,table])=>[key,await fetchAll(table)]));
    setData(Object.fromEntries(pairs));setError("");
   }catch(e){setError(e.message||"Could not load records.");}finally{setLoading(false);}
  },[]);
