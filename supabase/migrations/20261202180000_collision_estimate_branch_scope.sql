@@ -4,7 +4,7 @@ ALTER TABLE public.collision_estimates
   ADD COLUMN IF NOT EXISTS branch_id uuid;
 
 -- Enforce same-organization branch ownership at the database layer.
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -17,7 +17,7 @@ BEGIN
       REFERENCES public.organization_branches(id,organization_id)
       ON DELETE RESTRICT;
   END IF;
-END $;
+END $$;
 
 CREATE INDEX IF NOT EXISTS collision_estimates_org_branch_created_idx
   ON public.collision_estimates (organization_id, branch_id, created_at DESC);
