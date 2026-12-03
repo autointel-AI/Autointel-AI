@@ -25,6 +25,7 @@ create table if not exists public.service_appointments (
   created_by uuid not null default auth.uid() references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint service_appointments_id_org_unique unique (id, organization_id),
   constraint service_appointments_time_check check (ends_at > starts_at),
   constraint service_appointments_branch_fk foreign key (branch_id, organization_id)
     references public.organization_branches(id, organization_id) on delete restrict,
