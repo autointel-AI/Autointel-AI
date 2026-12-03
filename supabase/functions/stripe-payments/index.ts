@@ -84,7 +84,7 @@ Deno.serve(async request=>{
       if(link.status==="paid") return respond({received:true,already_processed:true});
       if(session.amount_total!==Math.round(Number(link.amount)*100)||session.currency!=="usd")
         return respond({error:"Paid amount does not match the invoice payment link."},409);
-      const {data:doc,error:docError}=await admin.from("ar_ap_documents").select("id,total_amount,document_status").eq("id",link.document_id).eq("organization_id",organizationId).maybeSingle();
+      const {data:doc,error:docError}=await admin.from("ar_ap_documents").select("id,total_amount,document_status,customer_id,document_number").eq("id",link.document_id).eq("organization_id",organizationId).maybeSingle();
       if(docError||!doc||doc.document_status!=="open") return respond({error:"Invoice is unavailable for payment posting."},409);
       const [{data:paymentRows,error:paymentError},{data:adjustmentRows,error:adjustmentError}]=await Promise.all([
         admin.from("ar_ap_payments").select("amount").eq("document_id",doc.id),
@@ -98,15 +98,47 @@ Deno.serve(async request=>{
       const reference="stripe:"+session.id;
       const {data:existing,error:existingError}=await admin.from("ar_ap_payments").select("id").eq("reference_number",reference).maybeSingle();
       if(existingError) return respond({error:"Could not check payment idempotency."},500);
-      if(!existing) {
-        const {error:insertError}=await admin.from("ar_ap_payments").insert({
+      let paymentId=existing?.id||null;
+      if(!paymentId) {
+        const {data:inserted,error:insertError}=await admin.from("ar_ap_payments").insert({
           organization_id:organizationId,document_id:doc.id,payment_date:new Date().toISOString().slice(0,10),
           amount:Number(session.amount_total)/100,payment_method:"card",reference_number:reference,
           notes:"Stripe Checkout payment "+session.id,created_by:link.created_by,
-        });
-        if(insertError) {
-          console.error("Payment ledger insert failed",insertError.message);
+        }).select("id").single();
+        if(insertError||!inserted) {
+          console.error("Payment ledger insert failed",insertError?.message);
           return respond({error:"Payment received by Stripe but ledger posting needs reconciliation."},500);
+        }
+        paymentId=inserted.id;
+      }
+      // Send a receipt only when the customer explicitly opted in to transactional billing email.
+      if(paymentId&&doc.customer_id) {
+        const {data:customer}=await admin.from("customers").select("display_name,email,email_notifications_enabled,status").eq("id",doc.customer_id).eq("organization_id",organizationId).maybeSingle();
+        if(customer?.status==="active"&&customer.email&&customer.email_notifications_enabled) {
+          const {data:delivery}=await admin.from("payment_receipt_deliveries").select("*").eq("payment_id",paymentId).eq("organization_id",organizationId).maybeSingle();
+          if(!delivery||delivery.status==="failed"||delivery.status==="queued") {
+            let deliveryId=delivery?.id;
+            if(!deliveryId) {
+              const {data:created}=await admin.from("payment_receipt_deliveries").insert({
+                organization_id:organizationId,payment_id:paymentId,customer_id:doc.customer_id,
+                recipient_email:customer.email,status:"queued",
+              }).select("id").single();
+              deliveryId=created?.id;
+            }
+            try {
+              const resendKey=Deno.env.get("RESEND_API_KEY");
+              if(!resendKey) throw new Error("RESEND_API_KEY is not configured.");
+              const from=Deno.env.get("RESEND_FROM_EMAIL")||"AutoIntel Receipts <receipts@autointel-ai.online>";
+              const html=`<div style="font-family:Arial,sans-serif;color:#222;max-width:620px;margin:auto"><h2 style="color:#9b771d">Payment receipt</h2><p>Hello ${String(customer.display_name||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))},</p><p>We received your payment of <strong>${(Number(session.amount_total)/100).toFixed(2)}</strong> for invoice <strong>${String(doc.document_number||doc.id.slice(0,8)).replace(/[&<>"']/g,"")}</strong>.</p><p>Payment reference: ${String(session.id).replace(/[&<>"']/g,"")}</p><p>Thank you for your business.</p><p style="color:#777;font-size:12px">This is a transactional payment receipt from AutoIntel.</p></div>`;
+              const emailResponse=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json"},body:JSON.stringify({from,to:[customer.email],subject:"Payment receipt · "+(doc.document_number||"AutoIntel invoice"),html}),signal:AbortSignal.timeout(20000)});
+              const emailData=await emailResponse.json().catch(()=>({}));
+              if(!emailResponse.ok) throw new Error(emailData?.message||"Receipt email delivery failed.");
+              if(deliveryId) await admin.from("payment_receipt_deliveries").update({status:"sent",provider_reference:emailData.id||null,sent_at:new Date().toISOString(),error_message:null}).eq("id",deliveryId);
+            } catch(receiptError) {
+              console.error("Receipt email delivery failed",receiptError instanceof Error?receiptError.message:"unknown");
+              if(deliveryId) await admin.from("payment_receipt_deliveries").update({status:"failed",error_message:String(receiptError instanceof Error?receiptError.message:"Email delivery failed").slice(0,500)}).eq("id",deliveryId);
+            }
+          }
         }
       }
       const {error:updateError}=await admin.from("ar_ap_payment_links").update({
