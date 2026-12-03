@@ -14,8 +14,8 @@ create table public.supplier_provider_requests (
 );
 create index supplier_provider_requests_org_idx on public.supplier_provider_requests(organization_id,created_at desc);
 alter table public.supplier_provider_requests enable row level security;
+revoke all on public.supplier_provider_requests from public,anon,authenticated;
 grant select,insert,update on public.supplier_provider_requests to authenticated;
-revoke delete on public.supplier_provider_requests from authenticated;
 create policy supplier_provider_requests_admin_select on public.supplier_provider_requests
  for select to authenticated using (exists(
   select 1 from public.organization_memberships m
