@@ -1,0 +1,73 @@
+# Staging schema recovery — verification record
+
+Date checked: 2026-12-02
+Repository branch: `feature/collections-hardening`
+Reference Supabase project: `iseyjqytytbsdzshsqpz` (read-only inspection only)
+Approved empty staging project: `nucesjqlrtejvotqyhch`
+
+## Safety boundary
+
+- The reference project was inspected read-only.
+- No production/reference migrations, SQL writes, Edge Function deployments, secrets, or settings were changed.
+- The staging project remains empty; no migrations or Edge Functions have been applied/deployed.
+- No customer, employee, payment, or other business records were copied.
+- Do not merge the development PR or deploy production as part of this recovery work.
+
+## Inventory findings
+
+- The reference project's `public` schema reports 61 tables.
+- All 61 listed public tables report row-level security enabled.
+- The schema inventory also includes 9 customer-portal views and 227 indexes.
+- The reference migration history contains 44 entries.
+- The development branch contains 78 SQL migration files.
+- 11 migration-history entries have no exact versioned SQL file in the development branch.
+- 45 development-branch migration files do not have an exact matching version in the reference project's migration history. This is migration-history drift and must be reconciled rather than assumed to mean the SQL is absent or applied.
+
+## Missing migration files from the development branch
+
+The following recorded migrations do not have matching files on `feature/collections-hardening`:
+
+| Version | Recorded name |
+|---|---|
+| 20261201122730 | create_autointel_multitenant_core |
+| 20261202042027 | add_foreign_key_indexes |
+| 20261202042054 | restrict_rls_auto_enable_function |
+| 20261202042248 | add_fleet_membership_role_and_vehicle_access |
+| 20261202042409 | create_fleet_rentals_and_maintenance |
+| 20261202062821 | add_towing_company_management |
+| 20261202065759 | add_stripe_billing_foundation |
+| 20261202065811 | tighten_billing_profile_and_payment_rls |
+| 20261202065858 | add_stripe_price_mapping_to_catalog |
+| 20261202074319 | guard_collections_server_managed_transitions |
+| 20261202074909 | apply_customer_estimate_approval |
+
+A GitHub commit-history lookup for the exact missing file paths returned no commits on the inspected development branch. The original SQL has not yet been recovered.
+
+## Recovery requirements
+
+Before writing a baseline migration, recover or independently reconstruct and review:
+
+1. Table definitions, column defaults, generated/identity behavior, and custom types.
+2. Primary, unique, foreign-key, check, and exclusion constraints.
+3. RLS enable/force state and every policy, including role and command scope.
+4. Index definitions, including partial and expression indexes.
+5. Functions and procedures, including arguments, return types, security-definer status, grants, and safe search paths.
+6. Triggers and trigger functions.
+7. Views and their security-invoker/definer behavior.
+8. Extensions, sequences, grants, and schema privileges.
+9. A migration-history reconciliation explaining the 45 branch-only versions and 11 missing history files.
+
+A current-schema snapshot alone is not automatically a safe substitute for the missing ordered migrations: later branch migrations may duplicate or alter objects. The baseline must be designed so the remaining migrations apply cleanly and predictably.
+
+## Next safe steps
+
+1. Continue read-only catalog extraction in manageable, verifiable sections.
+2. Recover original SQL from a schema-only backup/export if available; otherwise reconstruct only after all dependent objects and policies have been captured.
+3. Build the baseline and migration-history reconciliation on this development branch.
+4. Apply to the approved empty staging project only after static review.
+5. Apply the remaining migrations in order, deploy test-only Edge Functions, and run integration/security checks.
+6. Keep production untouched until a separate, explicit release approval.
+
+## Current status
+
+**Not ready to apply migrations.** This record documents the verified inventory and the unresolved migration-history gap; it is not a schema dump or a claim that the baseline has been reconstructed.
