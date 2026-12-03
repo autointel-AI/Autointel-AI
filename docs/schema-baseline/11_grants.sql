@@ -1,6 +1,23 @@
--- Production grants snapshot, generated read-only from catalog.
--- Apply only after confirming all target roles exist and ownership is appropriate.
--- Schema ACLs are documented below; they are not converted automatically into GRANT statements.
+-- Production grants restoration script generated from read-only catalogs.
+-- This first removes broad Supabase default grants on the current application objects,
+-- then reapplies the precise table, column, and routine grants recorded in production.
+-- Run only on the approved staging project after all objects exist.
+
+-- Clear Supabase default ACLs on existing app objects before restoring the exact reference grants.
+revoke all privileges on all tables in schema public from public, anon, authenticated, service_role;
+revoke all privileges on all functions in schema public from public, anon, authenticated, service_role;
+revoke all privileges on all functions in schema private from public, anon, authenticated, service_role;
+
+do $$
+declare r record;
+begin
+  for r in select table_schema,table_name,column_name
+    from information_schema.columns where table_schema='public'
+  loop
+    execute format('revoke all privileges (%I) on table %I.%I from public, anon, authenticated, service_role',
+      r.column_name,r.table_schema,r.table_name);
+  end loop;
+end $$;
 
 -- Table/view grants
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.activity_events to anon;
@@ -1280,7 +1297,3 @@ grant execute on function public.set_updated_at() to public;
 grant execute on function public.validate_ar_ap_document() to service_role;
 grant execute on function public.validate_financial_transaction_links() to authenticated;
 grant execute on function public.validate_financial_transaction_links() to service_role;
-
--- Schema ACL catalog values (review manually)
--- private: postgres=UC/postgres, authenticated=U/postgres
--- public: pg_database_owner=UC/pg_database_owner, =U/pg_database_owner, postgres=U/pg_database_owner, anon=U/pg_database_owner, authenticated=U/pg_database_owner, service_role=U/pg_database_owner
