@@ -94,7 +94,7 @@ export default function ExecutiveManager({supabase,org,user,role,data,onNavigate
  if(!allowed)return <div style={panel}><h2 style={{color:gold,marginTop:0}}>Executive Manager</h2><p style={{color:"#aaa"}}>This company-wide briefing is available to organization owners and administrators only.</p></div>;
  return <section style={{color:"#fff"}}>
   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-   <div><h1 style={{color:gold,margin:"0 0 5px"}}>AutoIntel AI Executive Manager</h1><p style={{color:"#aaa",margin:0}}>Owner command center · {new Date().toLocaleDateString()}</p></div>
+   <div><h1 style={{color:gold,margin:"0 0 5px"}}>AutoIntel AI Owner Command Center</h1><p style={{color:"#aaa",margin:0}}>Company-wide overview · {new Date().toLocaleDateString()}</p></div>
    <button style={btn} onClick={load} disabled={loading}>{loading?"Refreshing…":"Refresh briefing"}</button>
   </div>
   {error&&<p style={{color:"#ff9999"}}>{error}</p>}
