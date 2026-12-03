@@ -19,7 +19,7 @@ begin
   perform set_config('app.time_operation','manager_correction',true);
   perform set_config('app.time_correction_reason',btrim(p_reason),true);
   update public.employee_time_entries set clocked_in_at=p_clocked_in_at,clocked_out_at=p_clocked_out_at where id=p_time_entry_id;
-end; $function$
+end; $function$;
 
 
 -- public.employee_start_break(p_time_entry_id uuid, p_break_type text)
@@ -37,7 +37,7 @@ begin
   insert into public.employee_time_breaks(organization_id,time_entry_id,break_type)
     values(v_org,p_time_entry_id,p_break_type) returning id into v_break;
   return v_break;
-end; $function$
+end; $function$;
 
 
 -- public.generate_due_follow_up_task(p_schedule_id uuid)
@@ -97,7 +97,7 @@ begin
 
   return query select v_task_id, v_next_run_at;
 end;
-$function$
+$function$;
 
 
 -- public.guard_collections_client_transitions()
@@ -137,7 +137,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 
 
 -- public.guard_financial_transaction_update()
@@ -156,7 +156,7 @@ begin
   new.updated_at := now();
   return new;
 end;
-$function$
+$function$;
 
 
 -- public.post_ar_ap_payment_to_ledger()
@@ -194,7 +194,7 @@ begin
  );
  return new;
 end;
-$function$
+$function$;
 
 
 -- public.prevent_ar_ap_payment_mutation()
@@ -204,7 +204,7 @@ CREATE OR REPLACE FUNCTION public.prevent_ar_ap_payment_mutation()
  SET search_path TO 'pg_catalog', 'public'
 AS $function$
 begin raise exception 'Recorded payments are immutable; payment reversal and correction tools are not available yet'; end;
-$function$
+$function$;
 
 
 -- public.receive_purchase_order_line(p_purchase_order_line_id uuid, p_quantity_received numeric, p_notes text)
@@ -243,5 +243,5 @@ begin
     updated_at=now()
   where o.id=v_po and o.organization_id=v_org;
   return v_movement;
-end; $function$
+end; $function$;
 
