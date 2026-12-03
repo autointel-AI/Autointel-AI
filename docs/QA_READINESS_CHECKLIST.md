@@ -1,0 +1,41 @@
+# AutoIntel QA Readiness Checklist
+
+## Automated checks
+
+The repository uses Node's built-in test runner for lightweight smoke checks:
+- Vercel cron configuration format and route.
+- Cron endpoint secret guard before privileged database client creation.
+- AI assistant bearer authentication and organization membership checks.
+- Vehicle Lifecycle navigation registration.
+- Presence of the required collision, customer portal, payment, and supplier migrations.
+
+These are source-level smoke checks. They do not replace browser-based end-to-end testing, multi-tenant RLS tests, or a live payment test.
+
+## Current environment findings (read-only review)
+
+- The latest Vercel Preview could not be created during this QA pass because the Vercel deployment API returned `api-deployments-free-per-day` (over 100 deployments in the 24-hour period).
+- The most recent Vercel build failure before the cron fix was caused by the legacy `schedules` configuration and an unsupported experimental trigger declaration. The root configuration was changed to the standard `crons` array.
+- The Vercel project currently exposes only the public Supabase URL and publishable key in its environment-variable listing. The daily workflow requires server-only `CRON_SECRET`, `SUPABASE_URL` (or `VITE_SUPABASE_URL`), and `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`). The missing server-side values must be configured by the project owner before the cron can run.
+- Supabase project `Autointel AI` is healthy. Its migration history currently ends at `20261202164407`. The 12 later feature migrations from `20261202180000` through `20261202241000` are not applied.
+- Live schema inspection confirmed that the current database does not yet contain `customer_repair_updates`, `parts_supplier_quotes`, or `supplier_provider_requests`; collision-claim, supplement, branch, and final-invoice columns/RPC are also not present.
+- The deployed Supabase Edge Function list does not yet include `stripe-payments` or `customer-notifications`.
+- Supabase security advisors report leaked-password protection disabled and one RLS-enabled service-only table with no policies. Performance advisors report unindexed foreign keys and overlapping permissive policies; review before scaling.
+- Vercel's latest production deployment is from `feature/supabase-auth`, not the current development branch. It is older than the current feature work.
+- `autointel-ai.online` and `prestigeaf.com` are both attached to the same Vercel project. Confirm this is intentional before changing domain assignments.
+
+## Required release test plan
+
+1. Create a dedicated staging Supabase project or explicitly identify the intended development project.
+2. Reconcile migration history and apply the reviewed feature migrations to staging only.
+3. Deploy the required Edge Functions and configure staging-only secrets.
+4. Create a Vercel Preview for the exact reviewed commit once the deployment quota resets.
+5. Test login, password recovery, invitations, role permissions, branch isolation, and cross-organization isolation.
+6. Test vehicle creation, VIN decoding, vehicle lifecycle links, inspections/photos, repair orders, estimates, collision claims, supplements, and invoice conversion.
+7. Test parts receiving, stock movement, quote capture, supplier comparison, and manager PO approval.
+8. Test rental/tow workflows, customer portal access, email consent, reminders, Stripe Connect test payments, webhook idempotency, and receipts.
+9. Test AI context grounding, role-specific data access, usage limits, and approval boundaries.
+10. Run security and performance checks, then require owner approval before production release.
+
+## Production safety
+
+No production migrations, Edge Function deployments, secret changes, domain changes, PR merge, or production deployment were performed during this QA pass.
