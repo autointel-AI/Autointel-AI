@@ -9,7 +9,7 @@ Approved empty staging project: `nucesjqlrtejvotqyhch`
 
 - The reference project was inspected read-only.
 - No production/reference migrations, SQL writes, Edge Function deployments, secrets, or settings were changed.
-- The staging project remains empty; no migrations or Edge Functions have been applied/deployed.
+- The staging project is a schema-and-feature test environment. Its baseline, feature migrations, hardening migrations, and four Edge Functions have been applied/deployed; business tables remain empty and no production data was copied.
 - No customer, employee, payment, or other business records were copied.
 - Do not merge the development PR or deploy production as part of this recovery work.
 
@@ -90,4 +90,4 @@ The 12 pending feature migrations were then applied to staging. Additional harde
 
 Production was used read-only and remains untouched. The development PR remains unmerged. No Vercel deployment, production migration, or live Edge Function deployment has occurred.
 
-Four Edge Functions are deployed to staging: `autointel-ai-assistant` (JWT verification on), `parts-inventory` (JWT verification on), `customer-notifications` (self-validates user tokens and automation secret), and `stripe-payments` (self-validates user tokens and Stripe webhook signatures). No third-party AI, Resend, or Stripe credentials were added; real provider calls remain untested. Next: run application-level integration tests against staging, verify authentication/RLS with real test accounts, and resolve remaining legacy migration-history drift. Production release still requires separate explicit approval.
+Four Edge Functions are deployed to staging: `autointel-ai-assistant` (JWT verification on), `parts-inventory` (JWT verification on), `customer-notifications` (self-validates user tokens and automation secret), and `stripe-payments` (self-validates user tokens and Stripe webhook signatures). No third-party AI, Resend, or Stripe credentials were added; real provider calls remain untested. At the latest check, staging has zero Auth users. The authenticated security test matrix is documented in `docs/STAGING_AUTHENTICATED_SECURITY_TEST_PLAN.md`; identity-dependent tests remain blocked until test users are created through Supabase Auth and linked to synthetic organizations/branches. Next: run application-level integration tests against staging, verify authentication/RLS with real test accounts, and resolve remaining legacy migration-history drift. Production release still requires separate explicit approval.
