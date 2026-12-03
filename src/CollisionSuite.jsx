@@ -164,10 +164,10 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     const selectedParts=(poTarget.line_items||[]).filter(x=>x.operation==="part"&&x.inventory_item_id);
     if (!selectedParts.length) { setError("This estimate has no parts linked to branch inventory."); return; }
     const branchId=poTarget.branch_id||null;
+    if(selectedParts.some(line=>!partsInventory.some(p=>p.id===line.inventory_item_id))) { setError("A linked inventory item is no longer available. Refresh the parts list and reopen this estimate."); return; }
+    if(selectedParts.some(line=>(partsInventory.find(p=>p.id===line.inventory_item_id)?.branch_id||null)!==branchId)) { setError("Each linked part must belong to the same branch as the estimate."); return; }
     const poLines=selectedParts.map(line=>{
       const item=partsInventory.find(p=>p.id===line.inventory_item_id);
-      if(!item) throw new Error("A linked inventory item is no longer available.");
-      if((item.branch_id||null)!==branchId) throw new Error("Each linked part must belong to the same branch as the estimate.");
       return {inventory_item_id:item.id,description:line.description||item.description,quantity:Number(line.quantity||0),unit_cost:Number(item.unit_cost||0)};
     });
     if(poLines.some(line=>!Number.isFinite(line.quantity)||line.quantity<=0)) { setError("Every linked part needs a quantity greater than zero."); return; }
