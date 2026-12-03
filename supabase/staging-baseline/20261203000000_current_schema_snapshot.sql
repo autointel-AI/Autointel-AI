@@ -1,14 +1,9 @@
 -- AutoIntel AI staging-only current-schema baseline candidate.
 -- GENERATED FROM READ-ONLY PRODUCTION CATALOG METADATA.
--- Contains no business/customer records.
--- DO NOT apply to production.
--- This snapshot is designed for the approved empty staging project only.
--- Existing legacy migrations are not replayed as part of this baseline.
--- Review this file and migration-history reconciliation before use.
---
--- Order: schema -> tables -> foreign keys -> indexes -> functions -> views
--- -> triggers -> RLS -> policies -> object grants.
-
+-- Contains no business/customer records. DO NOT apply to production.
+-- Intended only for the approved empty staging project.
+-- Existing legacy migrations are not replayed as part of this snapshot.
+-- Review docs/schema-baseline/MIGRATION_RECONCILIATION.md before future use.
 create schema if not exists private authorization postgres;
 grant usage on schema private to authenticated;
 
@@ -2040,7 +2035,7 @@ begin
   if not found then raise exception 'Linked estimate could not be approved'; end if;
  end if;
  return new;
-end; $function$
+end; $function$;
 
 
 -- private.audit_employee_time_change()
@@ -2086,7 +2081,7 @@ begin
     return new;
   end if;
   return coalesce(new,old);
-end; $function$
+end; $function$;
 
 
 -- private.enforce_employee_time_changes()
@@ -2120,7 +2115,7 @@ begin
     end if;
   end if;
   return new;
-end; $function$
+end; $function$;
 
 
 -- private.enforce_parts_inventory_on_hand_change()
@@ -2135,7 +2130,7 @@ begin
     raise exception 'Stock quantities must be changed through the audited inventory movement workflow';
   end if;
   return new;
-end; $function$
+end; $function$;
 
 
 -- private.fill_parts_inventory_movement_cost()
@@ -2152,7 +2147,7 @@ begin
       where i.id=new.inventory_item_id and i.organization_id=new.organization_id;
   end if;
   return new;
-end; $function$
+end; $function$;
 
 
 -- private.guard_customer_portal_action_insert()
@@ -2166,7 +2161,7 @@ begin
   raise exception 'Customer portal requests must be submitted for business review';
  end if;
  return new;
-end; $function$
+end; $function$;
 
 
 -- private.guard_vehicle_inspection_update()
@@ -2184,7 +2179,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 
 
 -- private.has_org_module_access(p_organization_id uuid, p_product_codes text[])
@@ -2219,7 +2214,7 @@ begin
       and (os.ends_at is null or os.ends_at>now())
   );
 end;
-$function$
+$function$;
 
 
 
@@ -2233,7 +2228,7 @@ CREATE OR REPLACE FUNCTION private.is_org_admin(p_organization_id uuid)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role in ('owner','admin')); $function$
+AS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role in ('owner','admin')); $function$;
 
 
 -- private.is_org_creator_for_membership(p_organization_id uuid)
@@ -2248,7 +2243,7 @@ AS $function$
     where o.id = p_organization_id
       and o.created_by = (select auth.uid())
   );
-$function$
+$function$;
 
 
 -- private.is_org_owner(p_organization_id uuid)
@@ -2257,7 +2252,7 @@ CREATE OR REPLACE FUNCTION private.is_org_owner(p_organization_id uuid)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role='owner'); $function$
+AS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role='owner'); $function$;
 
 
 -- private.is_platform_admin()
@@ -2266,7 +2261,7 @@ CREATE OR REPLACE FUNCTION private.is_platform_admin()
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$ select exists(select 1 from public.platform_admins p where p.user_id=(select auth.uid())); $function$
+AS $function$ select exists(select 1 from public.platform_admins p where p.user_id=(select auth.uid())); $function$;
 
 
 -- private.record_activity_event()
@@ -2332,7 +2327,7 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 
 -- private.sync_vehicle_appraisal_lifecycle_event()
@@ -2350,7 +2345,7 @@ begin
  on conflict do nothing;
  return new;
 end;
-$function$
+$function$;
 
 
 -- private.sync_vehicle_deal_record_lifecycle_event()
@@ -2387,7 +2382,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 
 
 -- private.sync_vehicle_estimate_lifecycle_event()
@@ -2435,7 +2430,7 @@ begin
  on conflict do nothing;
  return new;
 end;
-$function$
+$function$;
 
 
 
@@ -2466,7 +2461,7 @@ begin
  on conflict do nothing;
  return new;
 end;
-$function$
+$function$;
 
 
 -- private.sync_vehicle_inspection_lifecycle_event()
@@ -2491,7 +2486,7 @@ begin
  on conflict do nothing;
  return new;
 end;
-$function$
+$function$;
 
 
 -- private.sync_vehicle_lifecycle_event()
@@ -2603,7 +2598,7 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 
 -- public.apply_po_receipt_to_inventory()
@@ -2624,7 +2619,7 @@ begin
     values(new.organization_id,new.inventory_item_id,new.id,'purchase_receipt',delta,new.unit_cost,coalesce(v_notes,'Received against purchase order'),auth.uid());
   end if;
   return new;
-end; $function$
+end; $function$;
 
 
 -- public.create_parts_purchase_order(p_organization_id uuid, p_po_number text, p_vendor_name text, p_expected_date date, p_branch_id uuid, p_tax_amount numeric, p_notes text, p_lines jsonb)
@@ -2665,7 +2660,7 @@ begin
       (v_line->>'quantity')::numeric,(v_line->>'unit_cost')::numeric,v_user);
   end loop;
   return v_po;
-end; $function$
+end; $function$;
 
 
 -- public.employee_clock_in(p_organization_id uuid, p_branch_id uuid, p_department text)
@@ -2697,7 +2692,7 @@ begin
   values(p_organization_id,v_user,p_branch_id,nullif(btrim(p_department),''))
   returning id into v_id;
   return v_id;
-end; $function$
+end; $function$;
 
 
 -- public.employee_clock_out(p_time_entry_id uuid)
@@ -2715,7 +2710,7 @@ begin
   update public.employee_time_breaks set ended_at=clock_timestamp()
     where time_entry_id=p_time_entry_id and ended_at is null;
   update public.employee_time_entries set clocked_out_at=clock_timestamp() where id=p_time_entry_id;
-end; $function$
+end; $function$;
 
 
 -- public.employee_end_break(p_time_entry_id uuid)
@@ -2732,7 +2727,7 @@ begin
   update public.employee_time_breaks set ended_at=clock_timestamp()
     where time_entry_id=p_time_entry_id and ended_at is null returning id into v_break;
   if v_break is null then raise exception 'No active break found'; end if;
-end; $function$
+end; $function$;
 
 
 
@@ -2758,7 +2753,7 @@ begin
   perform set_config('app.time_operation','manager_correction',true);
   perform set_config('app.time_correction_reason',btrim(p_reason),true);
   update public.employee_time_entries set clocked_in_at=p_clocked_in_at,clocked_out_at=p_clocked_out_at where id=p_time_entry_id;
-end; $function$
+end; $function$;
 
 
 -- public.employee_start_break(p_time_entry_id uuid, p_break_type text)
@@ -2776,7 +2771,7 @@ begin
   insert into public.employee_time_breaks(organization_id,time_entry_id,break_type)
     values(v_org,p_time_entry_id,p_break_type) returning id into v_break;
   return v_break;
-end; $function$
+end; $function$;
 
 
 -- public.generate_due_follow_up_task(p_schedule_id uuid)
@@ -2836,7 +2831,7 @@ begin
 
   return query select v_task_id, v_next_run_at;
 end;
-$function$
+$function$;
 
 
 -- public.guard_collections_client_transitions()
@@ -2876,7 +2871,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 
 
 -- public.guard_financial_transaction_update()
@@ -2895,7 +2890,7 @@ begin
   new.updated_at := now();
   return new;
 end;
-$function$
+$function$;
 
 
 -- public.post_ar_ap_payment_to_ledger()
@@ -2933,7 +2928,7 @@ begin
  );
  return new;
 end;
-$function$
+$function$;
 
 
 -- public.prevent_ar_ap_payment_mutation()
@@ -2943,7 +2938,7 @@ CREATE OR REPLACE FUNCTION public.prevent_ar_ap_payment_mutation()
  SET search_path TO 'pg_catalog', 'public'
 AS $function$
 begin raise exception 'Recorded payments are immutable; payment reversal and correction tools are not available yet'; end;
-$function$
+$function$;
 
 
 -- public.receive_purchase_order_line(p_purchase_order_line_id uuid, p_quantity_received numeric, p_notes text)
@@ -2982,7 +2977,7 @@ begin
     updated_at=now()
   where o.id=v_po and o.organization_id=v_org;
   return v_movement;
-end; $function$
+end; $function$;
 
 
 
@@ -3122,7 +3117,7 @@ begin
     'purchase_order_status', case when v_all_received then 'received' else 'partially_received' end
   );
 end;
-$function$
+$function$;
 
 
 -- public.record_parts_inventory_movement(p_inventory_item_id uuid, p_quantity_delta numeric, p_movement_type text, p_unit_cost numeric, p_notes text)
@@ -3157,7 +3152,7 @@ begin
   values(v_org,p_inventory_item_id,p_movement_type,p_quantity_delta,case when v_admin then p_unit_cost else 0 end,nullif(btrim(p_notes),''),v_user)
   returning id into v_id;
   return v_id;
-end; $function$
+end; $function$;
 
 
 -- public.rls_auto_enable()
@@ -3191,7 +3186,7 @@ BEGIN
      END IF;
   END LOOP;
 END;
-$function$
+$function$;
 
 
 -- public.run_autointel_daily_workflows()
@@ -3309,7 +3304,7 @@ begin
     'ran_at',v_now
   );
 end;
-$function$
+$function$;
 
 
 -- public.set_updated_at()
@@ -3322,7 +3317,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$function$
+$function$;
 
 
 -- public.validate_ar_ap_document()
@@ -3347,7 +3342,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 
 
 -- public.validate_financial_transaction_links()
@@ -3371,7 +3366,7 @@ begin
   ) then raise exception 'Linked tow job must belong to the same organization'; end if;
   return new;
 end;
-$function$
+$function$;
 
 
 
