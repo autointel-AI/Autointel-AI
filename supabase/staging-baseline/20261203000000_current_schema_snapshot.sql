@@ -3,7 +3,7 @@
 -- Contains no business/customer records. DO NOT apply to production.
 -- Intended only for the approved empty staging project.
 -- Order: schema -> tables -> indexes (including alternate unique keys) -> foreign keys
--- -> functions -> views -> triggers -> RLS -> policies -> grants.
+-- -> functions -> views (all reloptions) -> triggers -> RLS -> policies -> exact grants.
 create schema if not exists private authorization postgres;
 grant usage on schema private to authenticated;
 
@@ -3374,9 +3374,9 @@ $function$;
 
 
 -- ===== SOURCE: docs/schema-baseline/04_views.sql =====
--- READ-ONLY schema snapshot. Preserves security_invoker=true where set.
+-- READ-ONLY schema snapshot. Preserves all view reloptions (including security_barrier and security_invoker).
 
-create or replace view public.customer_portal_estimates with (security_invoker=true) as  SELECT e.id,
+create or replace view public.customer_portal_estimates with (security_barrier=true, security_invoker=true) as  SELECT e.id,
     e.organization_id,
     e.customer_id,
     e.estimate_number,
@@ -3393,7 +3393,7 @@ create or replace view public.customer_portal_estimates with (security_invoker=t
      JOIN customer_portal_access a ON a.organization_id = e.organization_id AND a.customer_id = e.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;;
 
-create or replace view public.customer_portal_invoices with (security_invoker=true) as  SELECT d.id,
+create or replace view public.customer_portal_invoices with (security_barrier=true, security_invoker=true) as  SELECT d.id,
     d.organization_id,
     d.customer_id,
     d.document_number,
@@ -3409,7 +3409,7 @@ create or replace view public.customer_portal_invoices with (security_invoker=tr
      JOIN customer_portal_access a ON a.organization_id = d.organization_id AND a.customer_id = d.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active AND d.direction = 'receivable'::text;;
 
-create or replace view public.customer_portal_payment_links with (security_invoker=true) as  SELECT l.id,
+create or replace view public.customer_portal_payment_links with (security_barrier=true, security_invoker=true) as  SELECT l.id,
     l.organization_id,
     l.document_id,
     l.checkout_url,
@@ -3422,7 +3422,7 @@ create or replace view public.customer_portal_payment_links with (security_invok
      JOIN customer_portal_access a ON a.organization_id = d.organization_id AND a.customer_id = d.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active AND d.direction = 'receivable'::text AND l.status = 'active'::text;;
 
-create or replace view public.customer_portal_payments with (security_invoker=true) as  SELECT p.id,
+create or replace view public.customer_portal_payments with (security_barrier=true, security_invoker=true) as  SELECT p.id,
     p.organization_id,
     p.document_id,
     p.payment_date,
@@ -3434,7 +3434,7 @@ create or replace view public.customer_portal_payments with (security_invoker=tr
      JOIN customer_portal_access a ON a.organization_id = d.organization_id AND a.customer_id = d.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active AND d.direction = 'receivable'::text;;
 
-create or replace view public.customer_portal_profile with (security_invoker=true) as  SELECT c.id AS customer_id,
+create or replace view public.customer_portal_profile with (security_barrier=true, security_invoker=true) as  SELECT c.id AS customer_id,
     c.organization_id,
     c.display_name,
     c.email,
@@ -3443,7 +3443,7 @@ create or replace view public.customer_portal_profile with (security_invoker=tru
      JOIN customer_portal_access a ON a.organization_id = c.organization_id AND a.customer_id = c.id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;;
 
-create or replace view public.customer_portal_rentals with (security_invoker=true) as  SELECT r.id,
+create or replace view public.customer_portal_rentals with (security_barrier=true, security_invoker=true) as  SELECT r.id,
     r.organization_id,
     r.customer_id,
     r.status,
@@ -3458,7 +3458,7 @@ create or replace view public.customer_portal_rentals with (security_invoker=tru
      JOIN customer_portal_access a ON a.organization_id = r.organization_id AND a.customer_id = r.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;;
 
-create or replace view public.customer_portal_repairs with (security_invoker=true) as  SELECT r.id,
+create or replace view public.customer_portal_repairs with (security_barrier=true, security_invoker=true) as  SELECT r.id,
     r.organization_id,
     r.customer_id,
     r.repair_order_number,
@@ -3470,7 +3470,7 @@ create or replace view public.customer_portal_repairs with (security_invoker=tru
      JOIN customer_portal_access a ON a.organization_id = r.organization_id AND a.customer_id = r.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;;
 
-create or replace view public.customer_portal_requests with (security_invoker=true) as  SELECT r.id,
+create or replace view public.customer_portal_requests with (security_barrier=true, security_invoker=true) as  SELECT r.id,
     r.organization_id,
     r.customer_id,
     r.estimate_id,
@@ -3485,7 +3485,7 @@ create or replace view public.customer_portal_requests with (security_invoker=tr
      JOIN customer_portal_access a ON a.organization_id = r.organization_id AND a.customer_id = r.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;;
 
-create or replace view public.customer_portal_vehicles with (security_invoker=true) as  SELECT v.id,
+create or replace view public.customer_portal_vehicles with (security_barrier=true, security_invoker=true) as  SELECT v.id,
     v.organization_id,
     v.customer_id,
     v.year,
@@ -4652,9 +4652,26 @@ create policy vehicles_portal_self_select on public.vehicles as permissive for s
 
 
 -- ===== SOURCE: docs/schema-baseline/11_grants.sql =====
--- Production grants snapshot, generated read-only from catalog.
--- Apply only after confirming all target roles exist and ownership is appropriate.
--- Schema ACLs are documented below; they are not converted automatically into GRANT statements.
+-- Production grants restoration script generated from read-only catalogs.
+-- This first removes broad Supabase default grants on the current application objects,
+-- then reapplies the precise table, column, and routine grants recorded in production.
+-- Run only on the approved staging project after all objects exist.
+
+-- Clear Supabase default ACLs on existing app objects before restoring the exact reference grants.
+revoke all privileges on all tables in schema public from public, anon, authenticated, service_role;
+revoke all privileges on all functions in schema public from public, anon, authenticated, service_role;
+revoke all privileges on all functions in schema private from public, anon, authenticated, service_role;
+
+do $$
+declare r record;
+begin
+  for r in select table_schema,table_name,column_name
+    from information_schema.columns where table_schema='public'
+  loop
+    execute format('revoke all privileges (%I) on table %I.%I from public, anon, authenticated, service_role',
+      r.column_name,r.table_schema,r.table_name);
+  end loop;
+end $$;
 
 -- Table/view grants
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.activity_events to anon;
@@ -5934,8 +5951,4 @@ grant execute on function public.set_updated_at() to public;
 grant execute on function public.validate_ar_ap_document() to service_role;
 grant execute on function public.validate_financial_transaction_links() to authenticated;
 grant execute on function public.validate_financial_transaction_links() to service_role;
-
--- Schema ACL catalog values (review manually)
--- private: postgres=UC/postgres, authenticated=U/postgres
--- public: pg_database_owner=UC/pg_database_owner, =U/pg_database_owner, postgres=U/pg_database_owner, anon=U/pg_database_owner, authenticated=U/pg_database_owner, service_role=U/pg_database_owner
 
