@@ -15,18 +15,27 @@ export default function ProfitLeakCenter({supabase,org,role,onNavigate}){
   if(!org?.id||!allowed){setLoading(false);return;}
   setLoading(true);setError("");
   try{
+   const fetchAll=async makeQuery=>{
+    const rows=[];let offset=0;const pageSize=1000;
+    while(true){
+     const {data,error}=await makeQuery().range(offset,offset+pageSize-1);
+     if(error)throw error;
+     rows.push(...(data||[]));
+     if((data||[]).length<pageSize)return rows;
+     offset+=pageSize;
+    }
+   };
    const results=await Promise.all([
-    supabase.from("ar_ap_documents").select("id,direction,document_number,party_name,due_date,total_amount,document_status,created_at,branch_id,reference_number").eq("organization_id",org.id).eq("document_status","open").limit(3000),
-    supabase.from("ar_ap_payments").select("document_id,amount").eq("organization_id",org.id).limit(5000),
-    supabase.from("ar_ap_adjustments").select("document_id,payment_id,adjustment_type,amount,status").eq("organization_id",org.id).eq("status","applied").limit(3000),
-    supabase.from("repair_orders").select("id,branch_id,repair_order_number,customer_name,status,opened_at,updated_at").eq("organization_id",org.id).in("status",activeRepairStatus).limit(3000),
-    supabase.from("repair_estimates").select("id,repair_order_id,estimate_number,grand_total,status,created_at,updated_at").eq("organization_id",org.id).eq("status","draft").limit(3000),
-    supabase.from("rental_contracts").select("id,branch_id,customer_name,due_at,returned_at,daily_rate,status,vehicle_id").eq("organization_id",org.id).in("status",activeRentalStatus).limit(3000),
-    supabase.from("vehicles").select("id,branch_id,year,make,model,stock_number,status,created_at").eq("organization_id",org.id).in("status",["in_stock","available","inventory"]).limit(3000),
-    supabase.from("parts_inventory").select("id,branch_id,sku,part_number,description,on_hand,reorder_point,unit_cost,is_active").eq("organization_id",org.id).eq("is_active",true).limit(5000),
-    supabase.from("parts_supplier_quotes").select("inventory_item_id,branch_id,vendor_name,unit_price,expires_at,quoted_at").eq("organization_id",org.id).limit(5000)
+    fetchAll(()=>supabase.from("ar_ap_documents").select("id,direction,document_number,party_name,due_date,total_amount,document_status,created_at,branch_id,reference_number").eq("organization_id",org.id).eq("document_status","open").order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("ar_ap_payments").select("id,document_id,amount").eq("organization_id",org.id).order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("ar_ap_adjustments").select("id,document_id,payment_id,adjustment_type,amount,status").eq("organization_id",org.id).eq("status","applied").order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("repair_orders").select("id,branch_id,repair_order_number,customer_name,status,opened_at,updated_at").eq("organization_id",org.id).in("status",activeRepairStatus).order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("repair_estimates").select("id,repair_order_id,estimate_number,grand_total,status,created_at,updated_at").eq("organization_id",org.id).eq("status","draft").order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("rental_contracts").select("id,branch_id,customer_name,due_at,returned_at,daily_rate,status,vehicle_id").eq("organization_id",org.id).in("status",activeRentalStatus).order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("vehicles").select("id,branch_id,year,make,model,stock_number,status,created_at").eq("organization_id",org.id).in("status",["in_stock","available","inventory"]).order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("parts_inventory").select("id,branch_id,sku,part_number,description,on_hand,reorder_point,unit_cost,is_active").eq("organization_id",org.id).eq("is_active",true).order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("parts_supplier_quotes").select("id,inventory_item_id,branch_id,vendor_name,unit_price,expires_at,quoted_at").eq("organization_id",org.id).order("id",{ascending:true}))
    ]);
-   for(const r of results)if(r.error)throw r.error;
    const keys=["documents","payments","adjustments","repairs","estimates","rentals","vehicles","parts","quotes"];
    setRaw(Object.fromEntries(keys.map((k,i)=>[k,results[i].data||[]])));
    setLoadedAt(new Date().toISOString());
