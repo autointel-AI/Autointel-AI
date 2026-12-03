@@ -150,7 +150,7 @@ test("service scheduling is branch-scoped, conflict-aware, and connected to the 
   const branchGuard = await read("../supabase/migrations/20261203072000_service_appointment_branch_link_guard.sql");
   const indexes = await read("../supabase/migrations/20261203073000_service_appointment_fk_indexes.sql");
   assert.match(app, /\["service_schedule","Service Scheduling"\]/);
-  assert.match(app, /import ServiceSchedulingCenter from "\.\/ServiceSchedulingCenter"/);
+  assert.match(app, /const ServiceSchedulingCenter = lazy\(\(\) => import\("\.\/ServiceSchedulingCenter"\)\)/);
   assert.match(app, /<ServiceSchedulingCenter\s+supabase=\{supabase\}/);
   assert.match(app, /service_schedule:\["service_management","mechanical_suite"\]/);
   assert.match(component, /from\("service_appointments"\)/);
