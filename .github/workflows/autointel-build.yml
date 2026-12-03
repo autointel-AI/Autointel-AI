@@ -6,6 +6,7 @@ on:
       - feature/collections-hardening
   pull_request:
     branches:
+      - main
       - feature/collections-hardening
 
 permissions:
