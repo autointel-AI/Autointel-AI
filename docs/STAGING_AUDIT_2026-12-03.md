@@ -73,3 +73,14 @@ Create synthetic identities through Supabase Auth, not direct inserts into `auth
 - The connected Supabase toolset currently exposes database/schema and project operations but no Auth Admin user-provisioning action. Do not insert rows directly into `auth.users`, and do not invoke the invitation function with real email addresses just to manufacture fixtures. Authenticated tests remain BLOCKED until synthetic staging identities can be created through the supported Supabase Auth signup/Admin flow.
 - Vercel preview remains blocked by the previously observed deployment-rate limit. Do not retry before the limit window resets; production remains untouched.
 - No merge, production migration, production Edge Function deployment, or production release has occurred.
+
+
+## Follow-up verification — CI run #257
+
+- The audit documentation commit `d38246914d294eb2161f095f35f5b6ad728a3a2a` completed GitHub Actions run **#257** successfully.
+- All workflow steps passed: production bundle build, application smoke tests, Vercel API TypeScript validation, and type checks for parts inventory, Stripe payments, customer notifications, and organization employees Edge Functions.
+- Staging project status is `ACTIVE_HEALTHY` on PostgreSQL 17.12.
+- A fresh read-only fixture inventory again returned 0 Auth users, 0 organizations, 0 memberships, 0 branches, and 0 service appointments. Authenticated runtime tests therefore remain blocked.
+- Staging advisor checks completed for security, performance, and health. No security or health warning findings were returned at the warning threshold. The performance linter still reports 23 multiple-permissive-policy warnings; inspect each policy combination in context rather than consolidating mechanically. The existing INFO-only server-side `billing_webhook_events` note remains as documented above.
+- The connected Supabase MCP actions still expose no Auth Admin user-provisioning method. Do not create Auth users by direct SQL. A supported Auth signup/Admin path is still required before identity-based RLS and Edge Function tests can run.
+- PR #2 remains open and draft. No merge, production migration, production deployment, or production release was performed.
