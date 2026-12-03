@@ -1,0 +1,350 @@
+# Production object grants inventory
+
+Read-only grants inventory captured 2026-12-02. This is documentation, not a grant script; roles and Supabase defaults must be checked in the staging project before replay.
+
+## Table and view grants
+
+- `anon` on `public.activity_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.activity_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.activity_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.activity_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.ai_action_approvals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ai_action_approvals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.ai_action_approvals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ai_action_approvals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.ai_agent_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ai_agent_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.ai_agent_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ai_agent_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.ai_conversations`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ai_conversations`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.ai_conversations`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ai_conversations`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.ai_messages`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ai_messages`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.ai_messages`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ai_messages`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.ai_usage_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ai_usage_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.ai_usage_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ai_usage_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.ar_ap_adjustments`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ar_ap_adjustments`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.ar_ap_adjustments`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ar_ap_adjustments`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ar_ap_documents`: INSERT, SELECT, UPDATE
+- `postgres` on `public.ar_ap_documents`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ar_ap_documents`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.ar_ap_payment_links`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ar_ap_payment_links`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.ar_ap_payment_links`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ar_ap_payment_links`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ar_ap_payments`: INSERT, SELECT
+- `postgres` on `public.ar_ap_payments`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ar_ap_payments`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.ar_ap_recurring_bills`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ar_ap_recurring_bills`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.ar_ap_recurring_bills`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ar_ap_recurring_bills`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.ar_ap_reminder_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ar_ap_reminder_events`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.ar_ap_reminder_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ar_ap_reminder_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.ar_ap_vendor_approvals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.ar_ap_vendor_approvals`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.ar_ap_vendor_approvals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.ar_ap_vendor_approvals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.billing_customer_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.billing_customer_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.billing_customer_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.billing_customer_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.billing_payment_records`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.billing_payment_records`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.billing_payment_records`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.billing_payment_records`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.billing_webhook_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.billing_webhook_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.billing_webhook_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.billing_webhook_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.business_tasks`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.business_tasks`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.business_tasks`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.business_tasks`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.collision_estimates`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.collision_estimates`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.collision_estimates`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.collision_estimates`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_access`: INSERT, SELECT, UPDATE
+- `postgres` on `public.customer_portal_access`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_access`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_actions`: INSERT, SELECT, UPDATE
+- `postgres` on `public.customer_portal_actions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_actions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_estimates`: SELECT
+- `postgres` on `public.customer_portal_estimates`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_estimates`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_invoices`: SELECT
+- `postgres` on `public.customer_portal_invoices`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_invoices`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_payment_links`: SELECT
+- `postgres` on `public.customer_portal_payment_links`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_payment_links`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_payments`: SELECT
+- `postgres` on `public.customer_portal_payments`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_payments`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_profile`: SELECT
+- `postgres` on `public.customer_portal_profile`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_profile`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_rentals`: SELECT
+- `postgres` on `public.customer_portal_rentals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_rentals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_repairs`: SELECT
+- `postgres` on `public.customer_portal_repairs`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_repairs`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_requests`: SELECT
+- `postgres` on `public.customer_portal_requests`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_requests`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customer_portal_vehicles`: SELECT
+- `postgres` on `public.customer_portal_vehicles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customer_portal_vehicles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.customers`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.customers`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.customers`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.customers`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.employee_time_breaks`: REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `authenticated` on `public.employee_time_breaks`: REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `postgres` on `public.employee_time_breaks`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.employee_time_breaks`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.employee_time_entries`: REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `authenticated` on `public.employee_time_entries`: REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `postgres` on `public.employee_time_entries`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.employee_time_entries`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.employee_time_entry_audit`: REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `authenticated` on `public.employee_time_entry_audit`: REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `postgres` on `public.employee_time_entry_audit`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.employee_time_entry_audit`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.financial_transactions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.financial_transactions`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.financial_transactions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.financial_transactions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.follow_up_schedules`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.follow_up_schedules`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.follow_up_schedules`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.follow_up_schedules`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.network_provider_profiles`: SELECT
+- `postgres` on `public.network_provider_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.network_provider_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.organization_branch_memberships`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.organization_branch_memberships`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.organization_branch_memberships`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.organization_branch_memberships`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.organization_branches`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.organization_branches`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.organization_branches`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.organization_branches`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.organization_employee_invites`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.organization_employee_invites`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.organization_employee_invites`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.organization_memberships`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.organization_memberships`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.organization_memberships`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.organization_memberships`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.organization_plan_subscriptions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.organization_plan_subscriptions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.organization_plan_subscriptions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.organization_subscription_requests`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.organization_subscription_requests`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.organization_subscription_requests`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.organization_subscriptions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.organization_subscriptions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.organization_subscriptions`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.organizations`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.organizations`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.organizations`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.organizations`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.parts_inventory`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.parts_inventory`: INSERT, REFERENCES, TRIGGER, TRUNCATE
+- `postgres` on `public.parts_inventory`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.parts_inventory`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.parts_inventory_movements`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.parts_inventory_movements`: INSERT, REFERENCES, TRIGGER, TRUNCATE
+- `postgres` on `public.parts_inventory_movements`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.parts_inventory_movements`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.platform_admins`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.platform_admins`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.platform_admins`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.platform_admins`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.purchase_order_lines`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.purchase_order_lines`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.purchase_order_lines`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.purchase_order_lines`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.purchase_orders`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.purchase_orders`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.purchase_orders`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.purchase_orders`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.rental_contracts`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.rental_contracts`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.rental_contracts`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.rental_contracts`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.repair_estimates`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.repair_estimates`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.repair_estimates`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.repair_estimates`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.repair_orders`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.repair_orders`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.repair_orders`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.repair_orders`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.subscription_catalog`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.subscription_catalog`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.subscription_catalog`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.subscription_plans`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.subscription_plans`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.subscription_plans`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.tow_company_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.tow_company_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.tow_company_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.tow_company_profiles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.tow_drivers`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.tow_drivers`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.tow_drivers`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.tow_drivers`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.tow_jobs`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.tow_jobs`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.tow_jobs`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.tow_jobs`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.tow_trucks`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.tow_trucks`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.tow_trucks`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.tow_trucks`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.user_notifications`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.user_notifications`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.user_notifications`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.user_notifications`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.vehicle_appraisals`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `authenticated` on `public.vehicle_appraisals`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `postgres` on `public.vehicle_appraisals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicle_appraisals`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.vehicle_deal_records`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `authenticated` on `public.vehicle_deal_records`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `postgres` on `public.vehicle_deal_records`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicle_deal_records`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.vehicle_inspection_photos`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `authenticated` on `public.vehicle_inspection_photos`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `postgres` on `public.vehicle_inspection_photos`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicle_inspection_photos`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.vehicle_inspections`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.vehicle_inspections`: INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `postgres` on `public.vehicle_inspections`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicle_inspections`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.vehicle_lifecycle_events`: DELETE, INSERT, SELECT
+- `postgres` on `public.vehicle_lifecycle_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicle_lifecycle_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.vehicle_maintenance`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.vehicle_maintenance`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.vehicle_maintenance`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicle_maintenance`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.vehicle_ownership_events`: DELETE, INSERT, SELECT
+- `postgres` on `public.vehicle_ownership_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicle_ownership_events`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.vehicle_recall_records`: DELETE, INSERT, SELECT
+- `postgres` on `public.vehicle_recall_records`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicle_recall_records`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.vehicle_reports`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.vehicle_reports`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE
+- `postgres` on `public.vehicle_reports`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicle_reports`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.vehicle_service_reminders`: DELETE, INSERT, SELECT
+- `postgres` on `public.vehicle_service_reminders`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicle_service_reminders`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `anon` on `public.vehicles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `authenticated` on `public.vehicles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+- `postgres` on `public.vehicles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE (grant option)
+- `service_role` on `public.vehicles`: DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+
+## Routine grants
+
+- `postgres`: `private.apply_customer_estimate_approval` — EXECUTE (grant option)
+- `postgres`: `private.audit_employee_time_change` — EXECUTE (grant option)
+- `postgres`: `private.enforce_employee_time_changes` — EXECUTE (grant option)
+- `postgres`: `private.enforce_parts_inventory_on_hand_change` — EXECUTE (grant option)
+- `postgres`: `private.fill_parts_inventory_movement_cost` — EXECUTE (grant option)
+- `postgres`: `private.guard_customer_portal_action_insert` — EXECUTE (grant option)
+- `postgres`: `private.guard_vehicle_inspection_update` — EXECUTE (grant option)
+- `authenticated`: `private.has_org_module_access` — EXECUTE
+- `postgres`: `private.has_org_module_access` — EXECUTE (grant option)
+- `authenticated`: `private.is_org_admin` — EXECUTE
+- `postgres`: `private.is_org_admin` — EXECUTE (grant option)
+- `authenticated`: `private.is_org_creator_for_membership` — EXECUTE
+- `postgres`: `private.is_org_creator_for_membership` — EXECUTE (grant option)
+- `authenticated`: `private.is_org_owner` — EXECUTE
+- `postgres`: `private.is_org_owner` — EXECUTE (grant option)
+- `authenticated`: `private.is_platform_admin` — EXECUTE
+- `postgres`: `private.is_platform_admin` — EXECUTE (grant option)
+- `PUBLIC`: `private.record_activity_event` — EXECUTE
+- `postgres`: `private.record_activity_event` — EXECUTE (grant option)
+- `postgres`: `private.sync_vehicle_appraisal_lifecycle_event` — EXECUTE (grant option)
+- `postgres`: `private.sync_vehicle_deal_record_lifecycle_event` — EXECUTE (grant option)
+- `postgres`: `private.sync_vehicle_estimate_lifecycle_event` — EXECUTE (grant option)
+- `postgres`: `private.sync_vehicle_financial_transaction_lifecycle_event` — EXECUTE (grant option)
+- `postgres`: `private.sync_vehicle_inspection_lifecycle_event` — EXECUTE (grant option)
+- `postgres`: `private.sync_vehicle_lifecycle_event` — EXECUTE (grant option)
+- `PUBLIC`: `public.apply_po_receipt_to_inventory` — EXECUTE
+- `anon`: `public.apply_po_receipt_to_inventory` — EXECUTE
+- `authenticated`: `public.apply_po_receipt_to_inventory` — EXECUTE
+- `postgres`: `public.apply_po_receipt_to_inventory` — EXECUTE (grant option)
+- `service_role`: `public.apply_po_receipt_to_inventory` — EXECUTE
+- `authenticated`: `public.create_parts_purchase_order` — EXECUTE
+- `postgres`: `public.create_parts_purchase_order` — EXECUTE (grant option)
+- `service_role`: `public.create_parts_purchase_order` — EXECUTE
+- `authenticated`: `public.employee_clock_in` — EXECUTE
+- `postgres`: `public.employee_clock_in` — EXECUTE (grant option)
+- `service_role`: `public.employee_clock_in` — EXECUTE
+- `authenticated`: `public.employee_clock_out` — EXECUTE
+- `postgres`: `public.employee_clock_out` — EXECUTE (grant option)
+- `service_role`: `public.employee_clock_out` — EXECUTE
+- `authenticated`: `public.employee_end_break` — EXECUTE
+- `postgres`: `public.employee_end_break` — EXECUTE (grant option)
+- `service_role`: `public.employee_end_break` — EXECUTE
+- `authenticated`: `public.employee_manager_correct_time` — EXECUTE
+- `postgres`: `public.employee_manager_correct_time` — EXECUTE (grant option)
+- `service_role`: `public.employee_manager_correct_time` — EXECUTE
+- `authenticated`: `public.employee_start_break` — EXECUTE
+- `postgres`: `public.employee_start_break` — EXECUTE (grant option)
+- `service_role`: `public.employee_start_break` — EXECUTE
+- `authenticated`: `public.generate_due_follow_up_task` — EXECUTE
+- `postgres`: `public.generate_due_follow_up_task` — EXECUTE (grant option)
+- `service_role`: `public.generate_due_follow_up_task` — EXECUTE
+- `PUBLIC`: `public.guard_collections_client_transitions` — EXECUTE
+- `anon`: `public.guard_collections_client_transitions` — EXECUTE
+- `authenticated`: `public.guard_collections_client_transitions` — EXECUTE
+- `postgres`: `public.guard_collections_client_transitions` — EXECUTE (grant option)
+- `service_role`: `public.guard_collections_client_transitions` — EXECUTE
+- `authenticated`: `public.guard_financial_transaction_update` — EXECUTE
+- `postgres`: `public.guard_financial_transaction_update` — EXECUTE (grant option)
+- `service_role`: `public.guard_financial_transaction_update` — EXECUTE
+- `postgres`: `public.post_ar_ap_payment_to_ledger` — EXECUTE (grant option)
+- `service_role`: `public.post_ar_ap_payment_to_ledger` — EXECUTE
+- `postgres`: `public.prevent_ar_ap_payment_mutation` — EXECUTE (grant option)
+- `service_role`: `public.prevent_ar_ap_payment_mutation` — EXECUTE
+- `authenticated`: `public.receive_purchase_order_line` — EXECUTE
+- `postgres`: `public.receive_purchase_order_line` — EXECUTE (grant option)
+- `service_role`: `public.receive_purchase_order_line` — EXECUTE
+- `authenticated`: `public.receive_purchase_order_stock` — EXECUTE
+- `postgres`: `public.receive_purchase_order_stock` — EXECUTE (grant option)
+- `service_role`: `public.receive_purchase_order_stock` — EXECUTE
+- `authenticated`: `public.record_parts_inventory_movement` — EXECUTE
+- `postgres`: `public.record_parts_inventory_movement` — EXECUTE (grant option)
+- `service_role`: `public.record_parts_inventory_movement` — EXECUTE
+- `postgres`: `public.rls_auto_enable` — EXECUTE (grant option)
+- `postgres`: `public.run_autointel_daily_workflows` — EXECUTE (grant option)
+- `service_role`: `public.run_autointel_daily_workflows` — EXECUTE
+- `PUBLIC`: `public.set_updated_at` — EXECUTE
+- `anon`: `public.set_updated_at` — EXECUTE
+- `authenticated`: `public.set_updated_at` — EXECUTE
+- `postgres`: `public.set_updated_at` — EXECUTE (grant option)
+- `service_role`: `public.set_updated_at` — EXECUTE
+- `postgres`: `public.validate_ar_ap_document` — EXECUTE (grant option)
+- `service_role`: `public.validate_ar_ap_document` — EXECUTE
+- `authenticated`: `public.validate_financial_transaction_links` — EXECUTE
+- `postgres`: `public.validate_financial_transaction_links` — EXECUTE (grant option)
+- `service_role`: `public.validate_financial_transaction_links` — EXECUTE
