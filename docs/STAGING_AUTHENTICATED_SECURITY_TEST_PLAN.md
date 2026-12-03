@@ -53,9 +53,9 @@ Current membership role constraint allows only `owner`, `admin`, `dealer`, `body
 1. Owner can perform owner-only membership and branch administration.
 2. Admin can manage permitted team roles but cannot promote another member to owner.
 3. Non-admin employee cannot view the full organization team or change team roles.\n4. The schema currently has no first-class `manager` role. `staff` + `management` department is only a temporary organizational label; it does **not** grant team time-record visibility or correction rights. Current time-record SELECT policies and the audited correction RPC are owner/admin only. Treat manager-scoped HR access as a separate security design task and do not widen it until branch-scoped RLS and runtime tests are ready.
-4. Technician can perform only the operational actions granted by the relevant table policies.
-5. Technician cannot create supplier quotes or supplier-provider requests where owner/admin is required.
-6. Verify delete permissions independently; do not infer them from update permissions.
+5. Technician can perform only the operational actions granted by the relevant table policies.
+6. Technician cannot create supplier quotes or supplier-provider requests where owner/admin is required.
+7. Verify delete permissions independently; do not infer them from update permissions.
 
 ### Branch isolation
 1. North employee can access North branch records within allowed department scope.
