@@ -1,5 +1,7 @@
 -- Supplier quote capture and comparison for AutoIntel Parts & Purchasing.
 -- Manual quote records only; no live supplier feed is implied by this schema.
+create unique index if not exists organization_branches_id_org_uidx
+  on public.organization_branches(id,organization_id);
 create table public.parts_supplier_quotes (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete restrict,
