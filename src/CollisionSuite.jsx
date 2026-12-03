@@ -5,7 +5,7 @@ const panel = { background:"#151515", border:"1px solid #57451d", borderRadius:1
 const input = { width:"100%", padding:11, background:"#090909", border:"1px solid #65501f", borderRadius:8, color:"#fff", boxSizing:"border-box" };
 const button = { background:"linear-gradient(135deg,#f0d477,#b58b24)", color:"#111", border:0, borderRadius:8, padding:"11px 15px", fontWeight:800, cursor:"pointer" };
 const label = { display:"grid", gap:6, color:gold, fontSize:12 };
-const blankLine = () => ({ id: crypto.randomUUID(), operation:"body", description:"", quantity:1, rate:75 });
+const blankLine = () => ({ id: crypto.randomUUID(), operation:"body", description:"", quantity:1, rate:75, inventory_item_id:"", part_number:"" });
 
 
 function TotalLossWorksheet({ record, onSave }) {
@@ -44,6 +44,13 @@ function TotalLossWorksheet({ record, onSave }) {
 export default function CollisionSuite({ supabase, org, user, vehicles=[], branches=[] }) {
   const [records,setRecords] = useState([]);
   const [customers,setCustomers] = useState([]);
+  const [partsInventory,setPartsInventory] = useState([]);
+  const [partsInventoryError,setPartsInventoryError] = useState("");
+  const [poTarget,setPoTarget] = useState(null);
+  const [poVendor,setPoVendor] = useState("");
+  const [poNumber,setPoNumber] = useState("");
+  const [poExpectedDate,setPoExpectedDate] = useState("");
+  const [poBusy,setPoBusy] = useState(false);
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
@@ -63,14 +70,17 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
   const load = async () => {
     if (!org?.id) return;
     setLoading(true);
-    const [estimateResult,customerResult] = await Promise.all([
+    const [estimateResult,customerResult,partsResult] = await Promise.all([
       supabase.from("collision_estimates").select("*").eq("organization_id",org.id).order("created_at",{ascending:false}),
-      supabase.from("customers").select("id,display_name,email,phone").eq("organization_id",org.id).order("display_name",{ascending:true})
+      supabase.from("customers").select("id,display_name,email,phone").eq("organization_id",org.id).order("display_name",{ascending:true}),
+      supabase.from("parts_inventory").select("id,sku,part_number,description,category,on_hand,unit_cost,branch_id,is_active").eq("organization_id",org.id).eq("is_active",true).order("description")
     ]);
     if (estimateResult.error) setError(estimateResult.error.message);
     else setRecords(estimateResult.data || []);
     if (customerResult.error) setError(customerResult.error.message);
     else setCustomers(customerResult.data || []);
+    if (partsResult.error) { setPartsInventory([]); setPartsInventoryError("Branch inventory could not be loaded for this account. Ask an owner or admin to check parts permissions."); }
+    else { setPartsInventory(partsResult.data || []); setPartsInventoryError(""); }
     setLoading(false);
   };
   useEffect(()=>{ load(); },[org?.id]);
@@ -128,7 +138,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
         labor_total:Number(totals.labor.toFixed(2)), parts_total:Number(totals.parts.toFixed(2)),
         materials_total:Number(totals.materials.toFixed(2)), other_charges:Number(totals.other.toFixed(2)),
         tax_total:Number(totals.tax.toFixed(2)), grand_total:Number(totals.grand.toFixed(2)),
-        line_items:lines.filter(x=>x.description.trim()).map(x=>({...x,quantity:Number(x.quantity||0),rate:Number(x.rate||0),amount:Number(lineTotal(x).toFixed(2))})),
+        line_items:lines.filter(x=>x.description.trim()).map(x=>({...x,quantity:Number(x.quantity||0),rate:Number(x.rate||0),amount:Number(lineTotal(x).toFixed(2)),inventory_item_id:x.operation==="part"?(x.inventory_item_id||null):null,part_number:x.operation==="part"?(x.part_number||null):null,inventory_branch_id:x.operation==="part"?(partsInventory.find(p=>p.id===x.inventory_item_id)?.branch_id||null):null,fitment_check:x.operation==="part"?"not_verified":null})),
         notes:form.notes||null, status:"draft"
       };
       const {error:writeError} = await supabase.from("collision_estimates").insert(payload);
@@ -148,6 +158,32 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     if(updateError){setError(updateError.message);return;}
     setRecords(rows=>rows.map(row=>row.id===id?{...row,...changes}:row));
     setNotice("Claim workflow updated.");
+  };
+  const createPartsPurchaseOrder = async () => {
+    if (!poTarget || !poVendor.trim() || !poNumber.trim()) return;
+    const selectedParts=(poTarget.line_items||[]).filter(x=>x.operation==="part"&&x.inventory_item_id);
+    if (!selectedParts.length) { setError("This estimate has no parts linked to branch inventory."); return; }
+    const branchId=poTarget.branch_id||null;
+    const poLines=selectedParts.map(line=>{
+      const item=partsInventory.find(p=>p.id===line.inventory_item_id);
+      if(!item) throw new Error("A linked inventory item is no longer available.");
+      if((item.branch_id||null)!==branchId) throw new Error("Each linked part must belong to the same branch as the estimate.");
+      return {inventory_item_id:item.id,description:line.description||item.description,quantity:Number(line.quantity||0),unit_cost:Number(item.unit_cost||0)};
+    });
+    if(poLines.some(line=>!Number.isFinite(line.quantity)||line.quantity<=0)) { setError("Every linked part needs a quantity greater than zero."); return; }
+    setPoBusy(true);setError("");setNotice("");
+    try {
+      const {data,error:poError}=await supabase.rpc("create_parts_purchase_order",{
+        p_organization_id:org.id,p_po_number:poNumber.trim(),p_vendor_name:poVendor.trim(),
+        p_expected_date:poExpectedDate||null,p_branch_id:branchId,p_tax_amount:0,
+        p_notes:"Prepared from collision estimate "+(poTarget.estimate_number||poTarget.id.slice(0,8))+". Verify supplier quote and fitment before ordering.",
+        p_lines:poLines
+      });
+      if(poError) throw poError;
+      setNotice("Draft purchase order "+String(data||"").slice(0,8)+" created from estimate parts. It has not been approved or ordered.");
+      setPoTarget(null);setPoVendor("");setPoNumber("");setPoExpectedDate("");
+    } catch(e) { setError(e.message||"Could not prepare the parts purchase order."); }
+    finally { setPoBusy(false); }
   };
   const createFinalInvoice = async record => {
     setSaving(true); setError(""); setNotice("");
@@ -210,10 +246,13 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
         <p style={{color:"#999",fontSize:11}}>Internal tracking only. This does not submit the supplement to an insurer or verify an insurer decision.</p>
       </div>}
       <h3 style={{color:gold}}>Repair operations and parts</h3>
+      <p style={{color:"#aaa",fontSize:11,marginTop:-5}}>Link part lines to this estimate branch inventory to check on-hand quantity and carry the part into a draft purchase order. Inventory linkage is not OEM fitment verification.</p>
+      {partsInventoryError&&<p style={{color:"#ffbf80",fontSize:11}}>{partsInventoryError}</p>}
       <div style={{display:"grid",gap:9}}>
         {lines.map((line,i)=><div key={line.id} style={{display:"grid",gridTemplateColumns:"minmax(120px,1fr) minmax(150px,2fr) 85px 100px 110px auto",gap:8,alignItems:"end",padding:10,border:"1px solid #403316",borderRadius:8}}>
           <label style={label}>Type<select style={input} value={line.operation} onChange={e=>updateLine(line.id,"operation",e.target.value)}>{[["body","Body labor"],["paint","Paint labor"],["mechanical","Mechanical labor"],["part","Part"],["sublet","Sublet"]].map(([v,t])=><option value={v} key={v}>{t}</option>)}</select></label>
           <label style={label}>Description<input style={input} value={line.description} onChange={e=>updateLine(line.id,"description",e.target.value)} placeholder="Operation or part description"/></label>
+          {line.operation==="part"&&<label style={label}>Link branch inventory<select style={input} value={line.inventory_item_id||""} onChange={e=>{const item=partsInventory.find(p=>p.id===e.target.value);updateLine(line.id,"inventory_item_id",e.target.value);updateLine(line.id,"part_number",item?.part_number||"");if(item)updateLine(line.id,"description",item.description);}}><option value="">Manual / not linked</option>{partsInventory.filter(p=>(p.branch_id||"")===(form.branch_id||"")).map(p=><option key={p.id} value={p.id}>{p.sku} · {p.part_number||"No part #"} · {p.description} · On hand: {Number(p.on_hand)}</option>)}</select>{line.inventory_item_id&&(()=>{const item=partsInventory.find(p=>p.id===line.inventory_item_id);return item?<span style={{color:Number(item.on_hand)>=Number(line.quantity||0)?"#9ed6a5":"#ffbf80",fontSize:10}}>Branch stock: {Number(item.on_hand)} · Last recorded unit cost: {money(item.unit_cost)} · {Number(item.on_hand)>=Number(line.quantity||0)?"Quantity currently available":"Shortage: prepare a purchase order"} </span>:null;})()}</label>}
           <label style={label}>Hours / Qty<input style={input} type="number" min="0" step="0.1" value={line.quantity} onChange={e=>updateLine(line.id,"quantity",e.target.value)}/></label>
           <label style={label}>Rate / Price<input style={input} type="number" min="0" step="0.01" value={line.rate} onChange={e=>updateLine(line.id,"rate",e.target.value)}/></label>
           <label style={label}>Line total<input style={input} readOnly value={money(lineTotal(line))}/></label>
@@ -235,13 +274,14 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
       </div>
       <label style={label}>Estimator notes / damage observations<textarea style={{...input,minHeight:90}} value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}/></label>
       <button type="submit" disabled={saving} style={{...button,marginTop:16}}>{saving?"Saving…":"Save collision estimate"}</button>
-      <p style={{color:"#999",fontSize:11}}>Preliminary software calculations only. Verify labor operations, parts pricing, tax rules, OEM procedures and insurer requirements before submitting an estimate. Link a customer record to enable final billing.</p>
+      <p style={{color:"#999",fontSize:11}}>Preliminary software calculations only. Verify labor operations, parts pricing, tax rules, OEM procedures and insurer requirements before submitting an estimate. Link a customer record to enable final billing. Inventory stock is branch-scoped; a selected inventory item does not establish vehicle fitment.</p>
     </form>}
     <div style={panel}>
       <h3 style={{color:gold,marginTop:0}}>Collision estimate history</h3>
       {loading?<p style={{color:"#aaa"}}>Loading estimates…</p>:visibleRecords.length===0?<p style={{color:"#aaa"}}>No collision estimates in this branch filter. Create your first estimate above.</p>:
-      <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:1250}}><thead><tr>{["Estimate","Customer / Claim","Billing customer","Vehicle","Branch","Claim stage","Authorization","Supplement review","Approved amount","Estimate status","Final invoice","Created"].map(x=><th key={x} style={{textAlign:"left",color:gold,padding:10,borderBottom:"1px solid #57451d"}}>{x}</th>)}</tr></thead><tbody>{visibleRecords.map(x=><tr key={x.id}>{[x.estimate_number||x.id.slice(0,8),[x.customer_name,x.claim_number].filter(Boolean).join(" / "),<select style={{...input,minWidth:180}} value={x.customer_id||""} disabled={!!x.final_invoice_id} onChange={e=>{const c=customers.find(v=>v.id===e.target.value);updateClaim(x.id,{customer_id:e.target.value||null,customer_name:c?.display_name||x.customer_name,customer_phone:c?.phone||x.customer_phone});}}><option value="">Link billing customer…</option>{customers.map(c=><option key={c.id} value={c.id}>{c.display_name}</option>)}</select>,[x.vehicle_year,x.vehicle_make,x.vehicle_model].filter(Boolean).join(" ")||x.vin||"—",branches.find(b=>b.id===x.branch_id)?.name||"Workspace-wide",<select style={{...input,minWidth:150}} value={x.claim_status||"intake"} onChange={e=>updateClaim(x.id,{claim_status:e.target.value})}>{[["intake","Intake"],["inspection","Inspection"],["estimate_in_progress","Estimate in progress"],["submitted","Submitted"],["supplement_requested","Supplement requested"],["approved","Approved"],["repair_authorized","Repair authorized"],["in_repair","In repair"],["quality_check","Quality check"],["ready_for_delivery","Ready for delivery"],["closed","Closed"],["denied","Denied"],["total_loss","Total loss"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>,<select style={{...input,minWidth:130}} value={x.authorization_status||"pending"} onChange={e=>updateClaim(x.id,{authorization_status:e.target.value})}>{[["pending","Pending"],["requested","Requested"],["authorized","Authorized"],["declined","Declined"],["not_required","Not required"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>,x.estimate_type==="supplement"?<select style={{...input,minWidth:145}} value={x.supplement_status||"draft"} onChange={e=>updateClaim(x.id,{supplement_status:e.target.value})}><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="under_review">Under review</option><option value="needs_information">More info requested</option><option value="partially_approved">Partially approved</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>:"—",x.insurer_approved_amount==null?"—":money(x.insurer_approved_amount),x.status,x.final_invoice_id?<span style={{color:"#b8e5bd"}}>Invoiced · {x.final_invoice_id.slice(0,8)}</span>:x.estimate_type==="initial"?<button type="button" style={{...button,padding:"8px 10px"}} disabled={saving||!x.customer_id||!["authorized","not_required"].includes(x.authorization_status)||!["approved","repair_authorized","in_repair","quality_check","ready_for_delivery","closed"].includes(x.claim_status)} onClick={()=>createFinalInvoice(x)}>Create final invoice</button>:"Billed with original estimate",new Date(x.created_at).toLocaleDateString()].map((v,i)=><td key={i} style={{padding:10,borderBottom:"1px solid #302715",color:"#ddd"}}>{v}</td>)}</tr>)}</tbody></table></div>}
+      <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:1250}}><thead><tr>{["Estimate","Customer / Claim","Billing customer","Vehicle","Branch","Claim stage","Authorization","Supplement review","Approved amount","Estimate status","Final invoice","Parts PO","Created"].map(x=><th key={x} style={{textAlign:"left",color:gold,padding:10,borderBottom:"1px solid #57451d"}}>{x}</th>)}</tr></thead><tbody>{visibleRecords.map(x=><tr key={x.id}>{[x.estimate_number||x.id.slice(0,8),[x.customer_name,x.claim_number].filter(Boolean).join(" / "),<select style={{...input,minWidth:180}} value={x.customer_id||""} disabled={!!x.final_invoice_id} onChange={e=>{const c=customers.find(v=>v.id===e.target.value);updateClaim(x.id,{customer_id:e.target.value||null,customer_name:c?.display_name||x.customer_name,customer_phone:c?.phone||x.customer_phone});}}><option value="">Link billing customer…</option>{customers.map(c=><option key={c.id} value={c.id}>{c.display_name}</option>)}</select>,[x.vehicle_year,x.vehicle_make,x.vehicle_model].filter(Boolean).join(" ")||x.vin||"—",branches.find(b=>b.id===x.branch_id)?.name||"Workspace-wide",<select style={{...input,minWidth:150}} value={x.claim_status||"intake"} onChange={e=>updateClaim(x.id,{claim_status:e.target.value})}>{[["intake","Intake"],["inspection","Inspection"],["estimate_in_progress","Estimate in progress"],["submitted","Submitted"],["supplement_requested","Supplement requested"],["approved","Approved"],["repair_authorized","Repair authorized"],["in_repair","In repair"],["quality_check","Quality check"],["ready_for_delivery","Ready for delivery"],["closed","Closed"],["denied","Denied"],["total_loss","Total loss"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>,<select style={{...input,minWidth:130}} value={x.authorization_status||"pending"} onChange={e=>updateClaim(x.id,{authorization_status:e.target.value})}>{[["pending","Pending"],["requested","Requested"],["authorized","Authorized"],["declined","Declined"],["not_required","Not required"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>,x.estimate_type==="supplement"?<select style={{...input,minWidth:145}} value={x.supplement_status||"draft"} onChange={e=>updateClaim(x.id,{supplement_status:e.target.value})}><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="under_review">Under review</option><option value="needs_information">More info requested</option><option value="partially_approved">Partially approved</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>:"—",x.insurer_approved_amount==null?"—":money(x.insurer_approved_amount),x.status,x.final_invoice_id?<span style={{color:"#b8e5bd"}}>Invoiced · {x.final_invoice_id.slice(0,8)}</span>:x.estimate_type==="initial"?<button type="button" style={{...button,padding:"8px 10px"}} disabled={saving||!x.customer_id||!["authorized","not_required"].includes(x.authorization_status)||!["approved","repair_authorized","in_repair","quality_check","ready_for_delivery","closed"].includes(x.claim_status)} onClick={()=>createFinalInvoice(x)}>Create final invoice</button>:"Billed with original estimate",(x.line_items||[]).some(line=>line.operation==="part"&&line.inventory_item_id)?<button type="button" style={{...button,padding:"8px 10px",background:"#282318",color:gold,border:"1px solid #65501f"}} onClick={()=>{setPoTarget(x);setPoVendor("");setPoNumber("AUTO-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+x.id.slice(0,6).toUpperCase());setPoExpectedDate("");}}>Prepare draft PO</button>:"—",new Date(x.created_at).toLocaleDateString()].map((v,i)=><td key={i} style={{padding:10,borderBottom:"1px solid #302715",color:"#ddd"}}>{v}</td>)}</tr>)}</tbody></table></div>}
     </div>
+    {poTarget&&<div style={panel}><div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center"}}><h3 style={{color:gold,margin:0}}>Prepare parts purchase order</h3><button type="button" style={{...button,background:"#282318",color:gold}} onClick={()=>setPoTarget(null)}>Close</button></div><p style={{color:"#aaa",fontSize:12}}>Estimate {poTarget.estimate_number||poTarget.id.slice(0,8)} · {[(poTarget.vehicle_year||""),poTarget.vehicle_make,poTarget.vehicle_model].filter(Boolean).join(" ")||poTarget.vin||"Vehicle not specified"}. Only inventory-linked part lines are included.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10}}><label style={label}>PO number<input style={input} value={poNumber} onChange={e=>setPoNumber(e.target.value)} required/></label><label style={label}>Supplier / vendor<input style={input} value={poVendor} onChange={e=>setPoVendor(e.target.value)} placeholder="Enter selected supplier" required/></label><label style={label}>Expected delivery date<input style={input} type="date" value={poExpectedDate} onChange={e=>setPoExpectedDate(e.target.value)}/></label></div><div style={{marginTop:10,overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr>{["Part","Qty","Last recorded unit cost","Estimated line cost"].map(t=><th key={t} style={{textAlign:"left",color:gold,padding:7,borderBottom:"1px solid #57451d"}}>{t}</th>)}</tr></thead><tbody>{(poTarget.line_items||[]).filter(line=>line.operation==="part"&&line.inventory_item_id).map((line,i)=>{const item=partsInventory.find(p=>p.id===line.inventory_item_id);return <tr key={line.id||i}><td style={{padding:7}}>{line.description} · {line.part_number||item?.part_number||"No part number"}</td><td style={{padding:7}}>{Number(line.quantity||0)}</td><td style={{padding:7}}>{money(item?.unit_cost||0)}</td><td style={{padding:7}}>{money(Number(line.quantity||0)*Number(item?.unit_cost||0))}</td></tr>;})}</tbody></table></div><p style={{color:"#d8bd70",fontSize:11}}>Vendor entry is manual and costs use the last recorded inventory unit cost. Live supplier quotes and automatic fitment confirmation are not connected yet. This action creates a draft only; an authorized manager must review and approve it before ordering.</p><button type="button" style={button} disabled={poBusy||!poVendor.trim()||!poNumber.trim()} onClick={createPartsPurchaseOrder}>{poBusy?"Preparing…":"Create draft purchase order"}</button></div>}
     {visibleRecords.filter(x=>x.claim_status==="total_loss").map(x=><TotalLossWorksheet key={x.id} record={x} onSave={async(id,changes)=>{const {error:updateError}=await supabase.from("collision_estimates").update(changes).eq("id",id).eq("organization_id",org.id);if(updateError)throw updateError;setRecords(rows=>rows.map(row=>row.id===id?{...row,...changes}:row));}}/>)}
   </section>;
 }
