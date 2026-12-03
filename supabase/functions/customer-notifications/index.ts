@@ -1,0 +1,99 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+
+const allowedOrigins=new Set(["https://autointel-ai.online","https://www.autointel-ai.online"]);
+const cors=(origin:string|null)=>({
+  "Access-Control-Allow-Origin":origin&&allowedOrigins.has(origin)?origin:"https://autointel-ai.online",
+  "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods":"POST, OPTIONS",
+  "Vary":"Origin","Content-Type":"application/json",
+});
+const reply=(body:unknown,status=200,origin:string|null=null)=>new Response(JSON.stringify(body),{status,headers:cors(origin)});
+const uuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
+const money=(v:unknown)=>Number(v||0).toLocaleString("en-US",{style:"currency",currency:"USD"});
+const sendEmail=async(to:string,subject:string,html:string)=>{
+  const key=Deno.env.get("RESEND_API_KEY");
+  if(!key) throw new Error("RESEND_API_KEY is not configured.");
+  const from=Deno.env.get("RESEND_FROM_EMAIL")||"AutoIntel Billing <billing@autointel-ai.online>";
+  const res=await fetch("https://api.resend.com/emails",{
+    method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
+    body:JSON.stringify({from,to:[to],subject,html}),
+    signal:AbortSignal.timeout(20000),
+  });
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data?.message||"Email provider rejected the message.");
+  return data;
+};
+const getBalance=async(admin:any,doc:any)=>{
+  const [{data:p,error:pe},{data:a,error:ae}]=await Promise.all([
+    admin.from("ar_ap_payments").select("amount").eq("document_id",doc.id),
+    admin.from("ar_ap_adjustments").select("amount,adjustment_type").eq("document_id",doc.id).eq("status","applied"),
+  ]);
+  if(pe||ae) throw new Error("Could not calculate invoice balance.");
+  const paid=(p||[]).reduce((s:any,x:any)=>s+Number(x.amount),0);
+  const adj=(a||[]).reduce((s:any,x:any)=>s+(x.adjustment_type==="credit_note"?-Number(x.amount):Number(x.amount)),0);
+  return Math.max(0,Number(doc.total_amount)-paid+adj);
+};
+
+Deno.serve(async request=>{
+  const origin=request.headers.get("origin");
+  if(request.method==="OPTIONS") return new Response("ok",{headers:cors(origin)});
+  if(request.method!=="POST") return reply({error:"Method not allowed"},405,origin);
+  try {
+    if(origin&&!allowedOrigins.has(origin)) return reply({error:"Origin not allowed"},403,origin);
+    const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if(!url||!service) return reply({error:"Notification service configuration is incomplete."},503,origin);
+    const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+    const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
+    if(!token) return reply({error:"Authentication required."},401,origin);
+    const {data:auth,error:authError}=await admin.auth.getUser(token);
+    if(authError||!auth?.user) return reply({error:"Invalid or expired session."},401,origin);
+    const user=auth.user,body=await request.json().catch(()=>({}));
+    const orgId=String(body.organization_id||""),action=String(body.action||"");
+    if(!uuid(orgId)) return reply({error:"A valid organization is required."},400,origin);
+    const {data:member,error:memberError}=await admin.from("organization_memberships").select("role").eq("organization_id",orgId).eq("user_id",user.id).maybeSingle();
+    if(memberError) throw memberError;
+    if(!member||!["owner","admin"].includes(member.role)) return reply({error:"Workspace owner or admin access required."},403,origin);
+
+    if(action==="set_email_consent") {
+      const customerId=String(body.customer_id||"");
+      if(!uuid(customerId)||typeof body.enabled!=="boolean") return reply({error:"Choose a customer and consent setting."},400,origin);
+      const source=String(body.source||"");
+      const {error}=await admin.rpc("record_customer_email_consent",{
+        p_organization_id:orgId,p_customer_id:customerId,p_enabled:body.enabled,
+        p_source:source,p_notes:String(body.notes||""),
+      });
+      if(error) throw error;
+      return reply({saved:true,enabled:body.enabled});
+    }
+
+    if(action==="send_reminder") {
+      const reminderId=String(body.reminder_id||"");
+      if(!uuid(reminderId)) return reply({error:"A valid reminder is required."},400,origin);
+      const {data:rem,error:remError}=await admin.from("ar_ap_reminder_events").select("*").eq("id",reminderId).eq("organization_id",orgId).maybeSingle();
+      if(remError||!rem) return reply({error:"Reminder not found."},404,origin);
+      if(rem.status!=="queued"||rem.channel!=="email") return reply({error:"Only queued email reminders can be sent."},409,origin);
+      const {data:doc,error:docError}=await admin.from("ar_ap_documents").select("id,customer_id,party_name,document_number,total_amount,due_date,organization_id").eq("id",rem.document_id).eq("organization_id",orgId).maybeSingle();
+      if(docError||!doc||!doc.customer_id) return reply({error:"Invoice must be linked to a customer profile."},409,origin);
+      const {data:customer,error:customerError}=await admin.from("customers").select("display_name,email,email_notifications_enabled,status").eq("id",doc.customer_id).eq("organization_id",orgId).maybeSingle();
+      if(customerError||!customer||customer.status!=="active"||!customer.email||!customer.email_notifications_enabled) return reply({error:"Customer has not opted in to billing emails or has no valid email address."},409,origin);
+      const balance=await getBalance(admin,doc);
+      if(balance<=0) return reply({error:"This invoice has no remaining balance."},409,origin);
+      const base=(Deno.env.get("APP_BASE_URL")||"https://autointel-ai.online").replace(/\/+$/,"");
+      const html=`<div style="font-family:Arial,sans-serif;color:#222;max-width:620px;margin:auto"><h2 style="color:#9b771d">Payment reminder</h2><p>Hello ${esc(customer.display_name)},</p><p>This is a friendly reminder that invoice <strong>${esc(doc.document_number||doc.id.slice(0,8))}</strong> has an outstanding balance of <strong>${money(balance)}</strong>.</p><p>Due date: ${esc(doc.due_date||"Please contact us")}</p><p>Please use the secure payment link previously provided, or contact the business if you have questions.</p><p><a href="${base}/customer-portal" style="display:inline-block;background:#d4af37;color:#111;padding:12px 18px;text-decoration:none;border-radius:6px">Open AutoIntel Customer Portal</a></p><p style="color:#777;font-size:12px">You are receiving this transactional billing email because you or your business authorized email billing notifications. Contact the business to change this preference.</p></div>`;
+      try {
+        const sent=await sendEmail(customer.email,"Payment reminder · "+(doc.document_number||"AutoIntel invoice"),html);
+        const {error:updateError}=await admin.from("ar_ap_reminder_events").update({status:"sent",recipient:customer.email,provider_reference:sent.id||null,sent_at:new Date().toISOString(),error_message:null}).eq("id",reminderId).eq("organization_id",orgId).eq("status","queued");
+        if(updateError) throw updateError;
+        return reply({sent:true,provider_reference:sent.id||null});
+      } catch(e) {
+        await admin.from("ar_ap_reminder_events").update({status:"failed",recipient:customer.email,error_message:String(e instanceof Error?e.message:"Email delivery failed").slice(0,500)}).eq("id",reminderId).eq("organization_id",orgId).eq("status","queued");
+        throw e;
+      }
+    }
+    return reply({error:"Unsupported notification action."},400,origin);
+  } catch(error) {
+    console.error("Customer notification request failed",error instanceof Error?error.message:"unknown error");
+    return reply({error:error instanceof Error?error.message:"Notification could not be completed."},500,origin);
+  }
+});
