@@ -213,6 +213,8 @@ test("Owner Command Center paginates organization-scoped metrics instead of sile
   const app = await read("../src/App.jsx");
   const component = await read("../src/ExecutiveManager.jsx");
   assert.match(app, /\["executive","Owner Command Center"\]/);
+  assert.match(app, /const fetchAll=async table/);
+  assert.match(app, /\.range\(offset,offset\+pageSize-1\)/);
   assert.match(component, /AutoIntel AI Owner Command Center/);
   assert.match(component, /const fetchAll=async makeQuery/);
   assert.match(component, /\.range\(offset,offset\+pageSize-1\)/);
