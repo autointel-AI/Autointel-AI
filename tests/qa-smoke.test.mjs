@@ -81,3 +81,17 @@ test("customer notification and Stripe Edge Functions enforce their own authenti
   assert.match(payments, /auth\.getUser\(token\)/);
   assert.match(payments, /organization_memberships/);
 });
+
+
+test("signup and workspace setup support the platform's distinct automotive business types", async () => {
+  const auth = await read("../src/AuthGate.jsx");
+  const app = await read("../src/App.jsx");
+  const migration = await read("../supabase/migrations/20261203050000_expand_organization_business_types.sql");
+  for (const type of ["dealer", "body_shop", "mechanic_shop", "rental_company", "fleet", "towing_company"]) {
+    assert.match(auth, new RegExp('value: "' + type + '"'));
+    assert.match(app, new RegExp('value="' + type + '"'));
+    assert.match(migration, new RegExp("'" + type + "'"));
+  }
+  assert.match(app, /requested_account_type/);
+  assert.match(app, /supportedTypes\.includes\(requestedType\)/);
+});
