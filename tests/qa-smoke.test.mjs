@@ -58,7 +58,7 @@ test("database migrations required by the expanded workflows are present in sour
     "../supabase/migrations/20261203073000_service_appointment_fk_indexes.sql",
     "../supabase/migrations/20261203080000_inspection_repair_order_branch_scope.sql",
     "../supabase/migrations/20261203081000_inherit_inspection_vehicle_branch_scope.sql",
-    "../supabase/migrations/20261203090000_fix_legacy_inspection_update_branch_scope.sql",
+    "../supabase/migrations/20261203052910_fix_legacy_inspection_update_branch_scope.sql",
   ];
   for (const path of required) {
     const content = await read(path);
@@ -235,7 +235,7 @@ test("Owner Command Center paginates organization-scoped metrics instead of sile
 });
 
 test("legacy inspection updates enforce the vehicle's inherited branch on both old and new rows", async () => {
-  const migration = await read("../supabase/migrations/20261203090000_fix_legacy_inspection_update_branch_scope.sql");
+  const migration = await read("../supabase/migrations/20261203052910_fix_legacy_inspection_update_branch_scope.sql");
   assert.match(migration, /Vehicle inspection branch scope update/);
   assert.match(migration, /AS RESTRICTIVE FOR UPDATE/i);
   assert.match(migration, /USING\s*\([\s\S]*?coalesce\([\s\S]*?branch_id[\s\S]*?vehicles[\s\S]*?\) is null/i);
