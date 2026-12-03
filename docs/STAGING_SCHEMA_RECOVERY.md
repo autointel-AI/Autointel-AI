@@ -102,3 +102,14 @@ Four Edge Functions are deployed to staging: `autointel-ai-assistant` (JWT verif
 - Latest performance advisor: 114 legacy unindexed-FK findings and 23 multiple-permissive-policy warnings remain. These are not automatically rewritten: each requires policy semantics/index coverage review before changing it. Unused-index findings are not actionable while staging has no representative workload.
 - Authenticated test gate remains blocked: staging has 0 Auth users, 0 organizations, 0 memberships, 0 branches, and 0 branch memberships. Do not claim RLS isolation or role-based runtime tests have passed until actual authenticated tests run.
 - PR #2 remains open and draft. No production migrations, secrets, Edge Function updates, or deployments were made.
+## Branch-manager capability verification — 2026-12-03
+
+- Added and applied staging migrations `20261203060000_branch_manager_scoped_time_access.sql` and `20261203061000_branch_manager_rpc_security_boundary.sql`.
+- `organization_branch_memberships.is_branch_manager` is an explicit branch-level capability. Existing owner/admin-only RLS on branch assignments remains the only way to grant or revoke it.
+- Designated branch managers can read time entries, breaks, and audit history for their assigned branch. Employees retain access to their own time records. Workspace-wide entries and other branches are not granted to branch managers.
+- Branch managers can correct another employee's entry only within their assigned branch. They cannot correct their own entry or a branchless entry. Corrections require a reason and write to the existing audit table.
+- The PostgREST-facing correction RPC is now SECURITY INVOKER; the guarded SECURITY DEFINER implementation is in the non-exposed `private` schema. This removed the authenticated SECURITY DEFINER advisor warning.
+- Latest staging schema migration inventory: 22 entries. Staging still has zero Auth users, organizations, memberships, branches, or branch assignments, so branch-manager runtime isolation is **not yet authenticated-tested**.
+- Security advisor: only the existing INFO for server-only `billing_webhook_events`; health advisor: no findings.
+- GitHub Actions run #202 passed for commit `62e87f70f868579fc9b048c5c6b35f47a8832f73`, including production bundle, smoke tests, Vercel API TypeScript validation, and all three Edge Function typechecks.
+- PR #2 remains open/draft. No production schema, Edge Functions, secrets, or deployments were changed.
