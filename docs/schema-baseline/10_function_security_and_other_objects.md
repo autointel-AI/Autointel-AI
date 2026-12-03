@@ -1,0 +1,122 @@
+# Function ownership and database object inventory
+
+Read-only catalog metadata captured 2026-12-02. No business data.
+
+## Function security and ownership
+
+- `private.apply_customer_estimate_approval()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private`
+- `private.audit_employee_time_change()`: owner `postgres`; SECURITY DEFINER = true; settings: `search_path=public, private, pg_temp`
+- `private.enforce_employee_time_changes()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private, pg_temp`
+- `private.enforce_parts_inventory_on_hand_change()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private, pg_temp`
+- `private.fill_parts_inventory_movement_cost()`: owner `postgres`; SECURITY DEFINER = true; settings: `search_path=public, private, pg_temp`
+- `private.guard_customer_portal_action_insert()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private`
+- `private.guard_vehicle_inspection_update()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=""`
+- `private.has_org_module_access(p_organization_id uuid, p_product_codes text[])`: owner `postgres`; SECURITY DEFINER = true; settings: `search_path=""`
+- `private.is_org_admin(p_organization_id uuid)`: owner `postgres`; SECURITY DEFINER = true; settings: `search_path=""`
+- `private.is_org_creator_for_membership(p_organization_id uuid)`: owner `postgres`; SECURITY DEFINER = true; settings: `search_path=""`
+- `private.is_org_owner(p_organization_id uuid)`: owner `postgres`; SECURITY DEFINER = true; settings: `search_path=""`
+- `private.is_platform_admin()`: owner `postgres`; SECURITY DEFINER = true; settings: `search_path=""`
+- `private.record_activity_event()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=""`
+- `private.sync_vehicle_appraisal_lifecycle_event()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=""`
+- `private.sync_vehicle_deal_record_lifecycle_event()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=""`
+- `private.sync_vehicle_estimate_lifecycle_event()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=""`
+- `private.sync_vehicle_financial_transaction_lifecycle_event()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=""`
+- `private.sync_vehicle_inspection_lifecycle_event()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=""`
+- `private.sync_vehicle_lifecycle_event()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=""`
+- `public.apply_po_receipt_to_inventory()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public`
+- `public.create_parts_purchase_order(p_organization_id uuid, p_po_number text, p_vendor_name text, p_expected_date date, p_branch_id uuid, p_tax_amount numeric, p_notes text, p_lines jsonb)`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private, pg_temp`
+- `public.employee_clock_in(p_organization_id uuid, p_branch_id uuid, p_department text)`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private, pg_temp`
+- `public.employee_clock_out(p_time_entry_id uuid)`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private, pg_temp`
+- `public.employee_end_break(p_time_entry_id uuid)`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private, pg_temp`
+- `public.employee_manager_correct_time(p_time_entry_id uuid, p_clocked_in_at timestamp with time zone, p_clocked_out_at timestamp with time zone, p_reason text)`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private, pg_temp`
+- `public.employee_start_break(p_time_entry_id uuid, p_break_type text)`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private, pg_temp`
+- `public.generate_due_follow_up_task(p_schedule_id uuid)`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, pg_temp`
+- `public.guard_collections_client_transitions()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public`
+- `public.guard_financial_transaction_update()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=pg_catalog, public`
+- `public.post_ar_ap_payment_to_ledger()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=pg_catalog, public`
+- `public.prevent_ar_ap_payment_mutation()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=pg_catalog, public`
+- `public.receive_purchase_order_line(p_purchase_order_line_id uuid, p_quantity_received numeric, p_notes text)`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private, pg_temp`
+- `public.receive_purchase_order_stock(p_line_id uuid, p_quantity numeric)`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, pg_temp`
+- `public.record_parts_inventory_movement(p_inventory_item_id uuid, p_quantity_delta numeric, p_movement_type text, p_unit_cost numeric, p_notes text)`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=public, private, pg_temp`
+- `public.rls_auto_enable()`: owner `postgres`; SECURITY DEFINER = true; settings: `search_path=pg_catalog`
+- `public.run_autointel_daily_workflows()`: owner `postgres`; SECURITY DEFINER = true; settings: `search_path=public, pg_temp`
+- `public.set_updated_at()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=""`
+- `public.validate_ar_ap_document()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=pg_catalog, public`
+- `public.validate_financial_transaction_links()`: owner `postgres`; SECURITY DEFINER = false; settings: `search_path=pg_catalog, public`
+
+## Additional relation kinds
+
+- None found.
+
+## User-defined types
+
+- `undefined.activity_events` (c)
+- `undefined.ai_action_approvals` (c)
+- `undefined.ai_agent_profiles` (c)
+- `undefined.ai_conversations` (c)
+- `undefined.ai_messages` (c)
+- `undefined.ai_usage_events` (c)
+- `undefined.ar_ap_adjustments` (c)
+- `undefined.ar_ap_documents` (c)
+- `undefined.ar_ap_payment_links` (c)
+- `undefined.ar_ap_payments` (c)
+- `undefined.ar_ap_recurring_bills` (c)
+- `undefined.ar_ap_reminder_events` (c)
+- `undefined.ar_ap_vendor_approvals` (c)
+- `undefined.billing_customer_profiles` (c)
+- `undefined.billing_payment_records` (c)
+- `undefined.billing_webhook_events` (c)
+- `undefined.business_tasks` (c)
+- `undefined.collision_estimates` (c)
+- `undefined.customer_portal_access` (c)
+- `undefined.customer_portal_actions` (c)
+- `undefined.customer_portal_estimates` (c)
+- `undefined.customer_portal_invoices` (c)
+- `undefined.customer_portal_payment_links` (c)
+- `undefined.customer_portal_payments` (c)
+- `undefined.customer_portal_profile` (c)
+- `undefined.customer_portal_rentals` (c)
+- `undefined.customer_portal_repairs` (c)
+- `undefined.customer_portal_requests` (c)
+- `undefined.customer_portal_vehicles` (c)
+- `undefined.customers` (c)
+- `undefined.employee_time_breaks` (c)
+- `undefined.employee_time_entries` (c)
+- `undefined.employee_time_entry_audit` (c)
+- `undefined.financial_transactions` (c)
+- `undefined.follow_up_schedules` (c)
+- `undefined.network_provider_profiles` (c)
+- `undefined.organization_branch_memberships` (c)
+- `undefined.organization_branches` (c)
+- `undefined.organization_employee_invites` (c)
+- `undefined.organization_memberships` (c)
+- `undefined.organization_plan_subscriptions` (c)
+- `undefined.organization_subscription_requests` (c)
+- `undefined.organization_subscriptions` (c)
+- `undefined.organizations` (c)
+- `undefined.parts_inventory` (c)
+- `undefined.parts_inventory_movements` (c)
+- `undefined.platform_admins` (c)
+- `undefined.purchase_order_lines` (c)
+- `undefined.purchase_orders` (c)
+- `undefined.rental_contracts` (c)
+- `undefined.repair_estimates` (c)
+- `undefined.repair_orders` (c)
+- `undefined.subscription_catalog` (c)
+- `undefined.subscription_plans` (c)
+- `undefined.tow_company_profiles` (c)
+- `undefined.tow_drivers` (c)
+- `undefined.tow_jobs` (c)
+- `undefined.tow_trucks` (c)
+- `undefined.user_notifications` (c)
+- `undefined.vehicle_appraisals` (c)
+- `undefined.vehicle_deal_records` (c)
+- `undefined.vehicle_inspection_photos` (c)
+- `undefined.vehicle_inspections` (c)
+- `undefined.vehicle_lifecycle_events` (c)
+- `undefined.vehicle_maintenance` (c)
+- `undefined.vehicle_ownership_events` (c)
+- `undefined.vehicle_recall_records` (c)
+- `undefined.vehicle_reports` (c)
+- `undefined.vehicle_service_reminders` (c)
+- `undefined.vehicles` (c)
