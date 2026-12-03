@@ -59,6 +59,7 @@ test("database migrations required by the expanded workflows are present in sour
     "../supabase/migrations/20261203080000_inspection_repair_order_branch_scope.sql",
     "../supabase/migrations/20261203081000_inherit_inspection_vehicle_branch_scope.sql",
     "../supabase/migrations/20261203052910_fix_legacy_inspection_update_branch_scope.sql",
+    "../supabase/migrations/20261203052949_allow_customer_portal_rental_contract_read.sql",
   ];
   for (const path of required) {
     const content = await read(path);
@@ -241,4 +242,14 @@ test("legacy inspection updates enforce the vehicle's inherited branch on both o
   assert.match(migration, /USING\s*\([\s\S]*?coalesce\([\s\S]*?branch_id[\s\S]*?vehicles[\s\S]*?\) is null/i);
   assert.match(migration, /WITH CHECK\s*\([\s\S]*?coalesce\([\s\S]*?branch_id[\s\S]*?vehicles[\s\S]*?\) is null/i);
   assert.match(migration, /bm\.branch_id = coalesce\(/);
+});
+
+test("customer portal can read only its own branch-assigned rental contracts", async () => {
+  const migration = await read("../supabase/migrations/20261203052949_allow_customer_portal_rental_contract_read.sql");
+  assert.match(migration, /Rental department scope select/);
+  assert.match(migration, /AS RESTRICTIVE FOR SELECT/i);
+  assert.match(migration, /customer_portal_access/);
+  assert.match(migration, /a\.customer_id = rental_contracts\.customer_id/);
+  assert.match(migration, /a\.user_id = \(select auth\.uid\(\)\)/);
+  assert.match(migration, /a\.is_active/);
 });
