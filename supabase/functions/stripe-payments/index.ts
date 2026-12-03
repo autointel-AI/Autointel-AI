@@ -127,7 +127,7 @@ Deno.serve(async request=>{
     const {data:membership,error:membershipError}=await admin.from("organization_memberships").select("role").eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
     if(membershipError) throw membershipError;
     if(!membership||!["owner","admin"].includes(membership.role)) return respond({error:"Workspace owner or admin access required."},403);
-    const appBase=(Deno.env.get("APP_BASE_URL")||"https://autointel-ai.online").replace(/\\/$/,"");
+    const appBase=(Deno.env.get("APP_BASE_URL")||"https://autointel-ai.online").replace(/\/+$/, "");
 
     if(action==="connect") {
       let {data:account,error:accountError}=await admin.from("payment_provider_accounts").select("*").eq("organization_id",organizationId).maybeSingle();
