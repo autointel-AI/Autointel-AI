@@ -60,41 +60,34 @@ Before writing a baseline migration, recover or independently reconstruct and re
 
 A current-schema snapshot alone is not automatically a safe substitute for the missing ordered migrations: later branch migrations may duplicate or alter objects. The baseline must be designed so the remaining migrations apply cleanly and predictably.
 
-## Next safe steps
+## Completed recovery and staging validation
 
-1. Continue read-only catalog extraction in manageable, verifiable sections.
-2. Recover original SQL from a schema-only backup/export if available; otherwise reconstruct only after all dependent objects and policies have been captured.
-3. Build the baseline and migration-history reconciliation on this development branch.
-4. Apply to the approved empty staging project only after static review.
-5. Apply the remaining migrations in order, deploy test-only Edge Functions, and run integration/security checks.
-6. Keep production untouched until a separate, explicit release approval.
+A schema-only baseline candidate is committed at:
+`supabase/staging-baseline/20261203000000_current_schema_snapshot.sql`.
 
-## Current status
+The approved staging project now has the production baseline plus the 12 pending feature migrations from the development branch, followed by three staging hardening migrations. Staging inventory:
+- 67 public tables, all 67 with RLS enabled.
+- 240 RLS policies.
+- 42 functions and 44 triggers.
+- 264 indexes and 522 constraints.
+- 0 nonempty application tables; no customer/business records were copied.
+- 0 SECURITY DEFINER functions missing an explicit search_path.
+- 19 staging migration records; no Edge Functions deployed yet.
 
-**Not ready to apply migrations.** This record documents the verified inventory and the unresolved migration-history gap; it is not a schema dump or a claim that the baseline has been reconstructed.
+The 61-table production baseline was compared against staging. Table names/columns, constraints, indexes, policies, functions, triggers, view definitions/options, RLS settings, and table/column/routine grants match after normalizing view-option ordering. The baseline migration required three corrections during staging validation: function statement terminators, index-before-FK dependency ordering, and preservation of both security_barrier and security_invoker view options. These were corrected before final verification.
 
+The 12 pending feature migrations were then applied to staging. Additional hardening added same-organization composite foreign keys for collision branch assignment and repair progress updates, collision branch-level RLS, least-privilege grants for new tables, 17 foreign-key indexes, and a consolidated customer repair-update read policy.
 
-## Additional schema-only extraction completed
+## Staging advisor findings
 
-A read-only schema snapshot is now committed under `docs/schema-baseline/`:
+- Security: one INFO finding for `billing_webhook_events`, which intentionally has RLS enabled with no client policies because it is server-only.
+- Performance: 114 unindexed foreign keys remain, all from the older baseline; the new feature tables have no remaining unindexed-FK findings.
+- Performance: 23 multiple-permissive-policy warnings remain in older existing tables; the new customer repair-update overlap was consolidated.
+- The unused-index advisor reports indexes unused because staging contains no workload/data yet. Do not delete indexes based on this empty-stage result.
+- Health advisor: no findings.
 
-- 61 public table definitions (columns, defaults, nullability, and non-FK constraints), split across four SQL files.
-- 198 foreign-key definitions.
-- 129 non-constraint-backed indexes.
-- 9 view definitions, with `security_invoker=true` preserved where present.
-- 43 user-defined trigger definitions.
-- RLS enablement for all 61 tables and all 223 public policies.
-- All 39 public/private function definitions, with function ownership/security metadata.
-- Table/view, column-level, and function grant restoration statements plus an ACL inventory.
-- Environment inventory: `pgcrypto`, `uuid-ossp`, `supabase_vault`, `pg_stat_statements`, and `plpgsql` are installed in the reference project. The new staging project already has the Supabase-managed schemas and required standard roles; `private` is not yet present and must be created by the baseline.
+## Safety boundary and next steps
 
-The staging project was rechecked and remains empty: 0 public tables, 0 migration records, 0 Edge Functions. The staging project has the required standard roles and installed extensions.
+Production was used read-only and remains untouched. The development PR remains unmerged. No Vercel deployment, production migration, or live Edge Function deployment has occurred.
 
-## Build verification
-
-GitHub Actions build verification passed for the schema inventory/documentation commits:
-- [Latest successful run](https://github.com/autointel-AI/Autointel-AI/actions/runs/47029920942)
-
-## Still deliberately not done
-
-No baseline migration has been applied. The snapshot is schema-only and contains no customer/business data. The next step is to assemble a dependency-ordered baseline candidate, verify its grants and function/view dependencies, and then test it only on the approved empty staging project. The development PR remains unmerged and production remains untouched.
+Next: run application-level integration tests against staging, verify authentication/RLS with real test accounts, inspect/deploy only test-safe Edge Functions, and resolve the remaining legacy migration-history drift. Production release still requires separate explicit approval.
