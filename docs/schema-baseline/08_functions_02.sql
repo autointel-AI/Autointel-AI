@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION private.is_org_admin(p_organization_id uuid)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role in ('owner','admin')); $function$
+AS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role in ('owner','admin')); $function$;
 
 
 -- private.is_org_creator_for_membership(p_organization_id uuid)
@@ -22,7 +22,7 @@ AS $function$
     where o.id = p_organization_id
       and o.created_by = (select auth.uid())
   );
-$function$
+$function$;
 
 
 -- private.is_org_owner(p_organization_id uuid)
@@ -31,7 +31,7 @@ CREATE OR REPLACE FUNCTION private.is_org_owner(p_organization_id uuid)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role='owner'); $function$
+AS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role='owner'); $function$;
 
 
 -- private.is_platform_admin()
@@ -40,7 +40,7 @@ CREATE OR REPLACE FUNCTION private.is_platform_admin()
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$ select exists(select 1 from public.platform_admins p where p.user_id=(select auth.uid())); $function$
+AS $function$ select exists(select 1 from public.platform_admins p where p.user_id=(select auth.uid())); $function$;
 
 
 -- private.record_activity_event()
@@ -106,7 +106,7 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 
 -- private.sync_vehicle_appraisal_lifecycle_event()
@@ -124,7 +124,7 @@ begin
  on conflict do nothing;
  return new;
 end;
-$function$
+$function$;
 
 
 -- private.sync_vehicle_deal_record_lifecycle_event()
@@ -161,7 +161,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 
 
 -- private.sync_vehicle_estimate_lifecycle_event()
@@ -209,5 +209,5 @@ begin
  on conflict do nothing;
  return new;
 end;
-$function$
+$function$;
 
