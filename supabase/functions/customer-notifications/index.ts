@@ -44,12 +44,70 @@ Deno.serve(async request=>{
     const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if(!url||!service) return reply({error:"Notification service configuration is incomplete."},503,origin);
     const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+    const body=await request.json().catch(()=>({}));
+    const action=String(body.action||"");
+    const automationSecret=Deno.env.get("AUTOMATION_SECRET")||"";
+    const suppliedSecret=request.headers.get("x-automation-secret")||"";
+    const isAutomation=!!automationSecret&&suppliedSecret.length===automationSecret.length&&
+      [...suppliedSecret].reduce((diff,ch,i)=>diff|(ch.charCodeAt(i)^automationSecret.charCodeAt(i)),0)===0;
+    if(isAutomation&&action==="process_due_reminders") {
+      const today=new Date().toISOString().slice(0,10);
+      const cutoff=new Date(Date.now()-7*86400000).toISOString();
+      const {data:invoices,error:invoiceError}=await admin.from("ar_ap_documents")
+        .select("id,organization_id,customer_id,party_name,document_number,total_amount,due_date,direction,document_status")
+        .eq("direction","receivable").eq("document_status","open").not("customer_id","is",null).lte("due_date",today).limit(1000);
+      if(invoiceError) throw invoiceError;
+      let queued=0,sent=0,skipped=0,failed=0;
+      for(const doc of invoices||[]) {
+        try {
+          const {data:customer,error:customerError}=await admin.from("customers")
+            .select("display_name,email,email_notifications_enabled,status")
+            .eq("id",doc.customer_id).eq("organization_id",doc.organization_id).maybeSingle();
+          if(customerError) throw customerError;
+          if(!customer||customer.status!=="active"||!customer.email||!customer.email_notifications_enabled){skipped++;continue;}
+          const balance=await getBalance(admin,doc);
+          if(balance<=0){skipped++;continue;}
+          const lateDays=Math.floor((new Date(today+"T00:00:00").getTime()-new Date(doc.due_date+"T00:00:00").getTime())/86400000);
+          const stage=lateDays===0?"due_today":lateDays<=30?"1_30_days":lateDays<=60?"31_60_days":lateDays<=90?"61_90_days":"90_plus";
+          const {data:recent,error:recentError}=await admin.from("ar_ap_reminder_events").select("id,status")
+            .eq("organization_id",doc.organization_id).eq("document_id",doc.id).eq("channel","email").eq("reminder_stage",stage)
+            .gte("created_at",cutoff).in("status",["queued","sent"]).limit(1);
+          if(recentError) throw recentError;
+          if(recent?.length){skipped++;continue;}
+          const {data:owner,error:ownerError}=await admin.from("organization_memberships").select("user_id")
+            .eq("organization_id",doc.organization_id).in("role",["owner","admin"]).limit(1).maybeSingle();
+          if(ownerError||!owner?.user_id){skipped++;continue;}
+          const {data:reminder,error:insertError}=await admin.from("ar_ap_reminder_events").insert({
+            organization_id:doc.organization_id,document_id:doc.id,channel:"email",reminder_stage:stage,
+            scheduled_for:new Date().toISOString(),status:"queued",recipient:customer.email,
+            message_preview:"Automated overdue invoice reminder",created_by:owner.user_id,
+          }).select("id").single();
+          if(insertError||!reminder) throw insertError||new Error("Reminder could not be queued.");
+          queued++;
+          const base=(Deno.env.get("APP_BASE_URL")||"https://autointel-ai.online").replace(/\/+$/,"");
+          const html=\`<div style="font-family:Arial,sans-serif;color:#222;max-width:620px;margin:auto"><h2 style="color:#9b771d">Payment reminder</h2><p>Hello \${esc(customer.display_name)},</p><p>Invoice <strong>\${esc(doc.document_number||doc.id.slice(0,8))}</strong> has an outstanding balance of <strong>\${money(balance)}</strong>.</p><p>Due date: \${esc(doc.due_date)}</p><p>Please use your secure payment link or contact the business if you have questions.</p><p><a href="\${base}/customer-portal" style="display:inline-block;background:#d4af37;color:#111;padding:12px 18px;text-decoration:none;border-radius:6px">Open AutoIntel Customer Portal</a></p><p style="color:#777;font-size:12px">Transactional billing email sent because you or your business authorized email billing notifications. Contact the business to change this preference.</p></div>\`;
+          try {
+            const result=await sendEmail(customer.email,"Payment reminder · "+(doc.document_number||"AutoIntel invoice"),html);
+            const {error:updateError}=await admin.from("ar_ap_reminder_events").update({status:"sent",provider_reference:result.id||null,sent_at:new Date().toISOString()}).eq("id",reminder.id);
+            if(updateError) throw updateError;
+            sent++;
+          } catch(sendError) {
+            await admin.from("ar_ap_reminder_events").update({status:"failed",error_message:String(sendError instanceof Error?sendError.message:"Email failed").slice(0,500)}).eq("id",reminder.id);
+            failed++;
+          }
+        } catch(itemError) {
+          failed++;
+          console.error("Automated reminder failed",doc.id,itemError instanceof Error?itemError.message:"unknown");
+        }
+      }
+      return reply({processed:(invoices||[]).length,queued,sent,skipped,failed});
+    }
     const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
     if(!token) return reply({error:"Authentication required."},401,origin);
     const {data:auth,error:authError}=await admin.auth.getUser(token);
     if(authError||!auth?.user) return reply({error:"Invalid or expired session."},401,origin);
-    const user=auth.user,body=await request.json().catch(()=>({}));
-    const orgId=String(body.organization_id||""),action=String(body.action||"");
+    const user=auth.user;
+    const orgId=String(body.organization_id||"");
     if(!uuid(orgId)) return reply({error:"A valid organization is required."},400,origin);
     const {data:member,error:memberError}=await admin.from("organization_memberships").select("role").eq("organization_id",orgId).eq("user_id",user.id).maybeSingle();
     if(memberError) throw memberError;
