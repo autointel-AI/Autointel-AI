@@ -17,11 +17,12 @@ Approved empty staging project: `nucesjqlrtejvotqyhch`
 
 - The reference project's `public` schema reports 61 tables.
 - All 61 listed public tables report row-level security enabled.
-- The schema inventory also includes 9 customer-portal views and 227 indexes.
+- The schema inventory includes 223 public RLS policies, 481 table constraints, 39 public/private functions, 61 trigger-event rows, 9 customer-portal views, and 227 indexes.
+- No public-schema enum types were reported by the catalog query.
 - The reference migration history contains 44 entries.
 - The development branch contains 78 SQL migration files.
 - 11 migration-history entries have no exact versioned SQL file in the development branch.
-- 45 development-branch migration files do not have an exact matching version in the reference project's migration history. This is migration-history drift and must be reconciled rather than assumed to mean the SQL is absent or applied.
+- 45 development-branch migration files do not have an exact matching version in the reference project's migration history. Two of those are renamed/re-versioned equivalents of recorded migration names (the collections transition guard and customer estimate approval). The remaining branch-only files include branch/time-clock/parts work and later collision/payment/supplier features. This is migration-history drift and must be reconciled rather than assumed to mean the SQL is absent or applied.
 
 ## Missing migration files from the development branch
 
