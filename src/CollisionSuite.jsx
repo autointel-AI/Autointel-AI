@@ -7,15 +7,16 @@ const button = { background:"linear-gradient(135deg,#f0d477,#b58b24)", color:"#1
 const label = { display:"grid", gap:6, color:gold, fontSize:12 };
 const blankLine = () => ({ id: crypto.randomUUID(), operation:"body", description:"", quantity:1, rate:75 });
 
-export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
+export default function CollisionSuite({ supabase, org, user, vehicles=[], branches=[] }) {
   const [records,setRecords] = useState([]);
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
   const [showForm,setShowForm] = useState(false);
+  const [branchFilter,setBranchFilter] = useState("all");
   const [form,setForm] = useState({
-    estimate_number:"", estimate_type:"initial", parent_estimate_id:"", customer_name:"",
+    estimate_number:"", estimate_type:"initial", parent_estimate_id:"", branch_id:"", customer_name:"",
     customer_phone:"", insurer_name:"", claim_number:"", vehicle_id:"", vin:"",
     vehicle_year:"", vehicle_make:"", vehicle_model:"", vehicle_trim:"", mileage:"",
     body_labor_rate:75, paint_labor_rate:75, mechanical_labor_rate:95,
@@ -57,7 +58,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
     setSaving(true); setError(""); setNotice("");
     try {
       const payload = {
-        organization_id:org.id, created_by:user.id, vehicle_id:form.vehicle_id||null,
+        organization_id:org.id, created_by:user.id, branch_id:form.branch_id||null, vehicle_id:form.vehicle_id||null,
         parent_estimate_id:form.estimate_type==="supplement"?(form.parent_estimate_id||null):null,
         estimate_number:form.estimate_number||null, estimate_type:form.estimate_type,
         version_number:form.estimate_type==="supplement" ? (records.find(x=>x.id===form.parent_estimate_id)?.version_number||1)+1 : 1,
@@ -84,6 +85,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
     finally { setSaving(false); }
   };
 
+  const visibleRecords = records.filter(x=>branchFilter==="all" ? true : branchFilter==="" ? !x.branch_id : x.branch_id===branchFilter);
   const money = n => "$"+Number(n||0).toFixed(2);
   const field = (title,name,type="text") => <label style={label} key={name}>{title}<input style={input} type={type} value={form[name]} onChange={e=>setForm(f=>({...f,[name]:e.target.value}))}/></label>;
 
@@ -91,18 +93,19 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
     <h1 style={{fontSize:28,color:gold,margin:"0 0 6px"}}>AutoIntel AI Collision Suite</h1>
     <p style={{color:"#aaa",marginTop:0}}>Collision estimating, insurance claims, supplements and repair documentation.</p>
     <div style={{display:"flex",gap:12,flexWrap:"wrap",margin:"18px 0"}}>
-      {[[ "Estimates",records.length ],["Drafts",records.filter(x=>x.status==="draft").length],["Submitted",records.filter(x=>x.status==="submitted").length],["Total estimated",money(records.reduce((s,x)=>s+Number(x.grand_total||0),0))]].map(([k,v])=><div key={k} style={{...panel,flex:"1 1 145px",margin:0}}><div style={{color:"#aaa",fontSize:12}}>{k}</div><strong style={{display:"block",fontSize:25,color:gold,marginTop:8}}>{v}</strong></div>)}
+      {[[ "Estimates",visibleRecords.length ],["Drafts",visibleRecords.filter(x=>x.status==="draft").length],["Submitted",visibleRecords.filter(x=>x.status==="submitted").length],["Total estimated",money(visibleRecords.reduce((s,x)=>s+Number(x.grand_total||0),0))]].map(([k,v])=><div key={k} style={{...panel,flex:"1 1 145px",margin:0}}><div style={{color:"#aaa",fontSize:12}}>{k}</div><strong style={{display:"block",fontSize:25,color:gold,marginTop:8}}>{v}</strong></div>)}
     </div>
     <div style={{...panel,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
       <button style={button} onClick={()=>{setError("");setNotice("");setForm(f=>({...f,estimate_type:"initial",parent_estimate_id:""}));setShowForm(true);}}>+ New collision estimate</button>
       <button style={{...button,background:"#282318",color:gold,border:"1px solid #65501f"}} onClick={()=>{setForm(f=>({...f,estimate_type:"supplement"}));setShowForm(true);}}>+ Create supplement</button>
-      <span style={{color:"#aaa",fontSize:12}}>Estimates are private to this company's workspace.</span>
+      <label style={{...label,minWidth:210}}>Branch report filter<select style={input} value={branchFilter} onChange={e=>setBranchFilter(e.target.value)}><option value="all">All branches</option><option value="">Workspace-wide / unassigned</option>{branches.filter(b=>b.is_active).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
     </div>
     {error&&<p style={{color:"#ff8888"}}>{error}</p>}{notice&&<p style={{color:"#b8e5bd"}}>{notice}</p>}
     {showForm&&<form onSubmit={save} style={panel}>
       <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center"}}><h2 style={{color:gold,marginTop:0}}>{form.estimate_type==="supplement"?"New supplement":"New collision estimate"}</h2><button type="button" style={{...button,background:"#282318",color:gold}} onClick={()=>setShowForm(false)}>Close</button></div>
       <h3 style={{color:gold}}>Customer, claim and vehicle</h3>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(185px,1fr))",gap:12}}>
+        <label style={label}>Branch<select style={input} value={form.branch_id} onChange={e=>setForm(f=>({...f,branch_id:e.target.value}))}><option value="">Workspace-wide / unassigned</option>{branches.filter(b=>b.is_active).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
         {field("Estimate number","estimate_number")}
         {field("Customer name *","customer_name")}
         {field("Customer phone","customer_phone","tel")}
@@ -111,7 +114,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
         <label style={label}>Link inventory vehicle<select style={input} value={form.vehicle_id} onChange={e=>chooseVehicle(e.target.value)}><option value="">Enter vehicle details manually</option>{vehicles.map(v=><option key={v.id} value={v.id}>{[v.year,v.make,v.model].filter(Boolean).join(" ")} · {v.vin}</option>)}</select></label>
         {field("VIN","vin")}{field("Year","vehicle_year","number")}{field("Make","vehicle_make")}{field("Model","vehicle_model")}{field("Trim","vehicle_trim")}{field("Mileage","mileage","number")}
       </div>
-      {form.estimate_type==="supplement"&&<label style={{...label,marginTop:14}}>Original estimate<select style={input} required value={form.parent_estimate_id} onChange={e=>setForm(f=>({...f,parent_estimate_id:e.target.value}))}><option value="">Choose original estimate</option>{records.filter(x=>x.estimate_type==="initial").map(x=><option key={x.id} value={x.id}>{x.estimate_number||x.id.slice(0,8)} · {x.customer_name} · {x.vin||"No VIN"}</option>)}</select></label>}
+      {form.estimate_type==="supplement"&&<label style={{...label,marginTop:14}}>Original estimate<select style={input} required value={form.parent_estimate_id} onChange={e=>setForm(f=>({...f,parent_estimate_id:e.target.value}))}><option value="">Choose original estimate</option>{visibleRecords.filter(x=>x.estimate_type==="initial").map(x=><option key={x.id} value={x.id}>{x.estimate_number||x.id.slice(0,8)} · {x.customer_name} · {x.vin||"No VIN"}</option>)}</select></label>}
       <h3 style={{color:gold}}>Repair operations and parts</h3>
       <div style={{display:"grid",gap:9}}>
         {lines.map((line,i)=><div key={line.id} style={{display:"grid",gridTemplateColumns:"minmax(120px,1fr) minmax(150px,2fr) 85px 100px 110px auto",gap:8,alignItems:"end",padding:10,border:"1px solid #403316",borderRadius:8}}>
@@ -142,8 +145,8 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
     </form>}
     <div style={panel}>
       <h3 style={{color:gold,marginTop:0}}>Collision estimate history</h3>
-      {loading?<p style={{color:"#aaa"}}>Loading estimates…</p>:records.length===0?<p style={{color:"#aaa"}}>No collision estimates yet. Create your first estimate above.</p>:
-      <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:780}}><thead><tr>{["Estimate","Customer / Claim","Vehicle","Type","Total","Status","Created"].map(x=><th key={x} style={{textAlign:"left",color:gold,padding:10,borderBottom:"1px solid #57451d"}}>{x}</th>)}</tr></thead><tbody>{records.map(x=><tr key={x.id}>{[x.estimate_number||x.id.slice(0,8),[x.customer_name,x.claim_number].filter(Boolean).join(" / "),[x.vehicle_year,x.vehicle_make,x.vehicle_model].filter(Boolean).join(" ")||x.vin||"—",x.estimate_type==="supplement"?"Supplement":"Initial",money(x.grand_total),x.status,new Date(x.created_at).toLocaleDateString()].map((v,i)=><td key={i} style={{padding:10,borderBottom:"1px solid #302715",color:"#ddd"}}>{v}</td>)}</tr>)}</tbody></table></div>}
+      {loading?<p style={{color:"#aaa"}}>Loading estimates…</p>:visibleRecords.length===0?<p style={{color:"#aaa"}}>No collision estimates in this branch filter. Create your first estimate above.</p>:
+      <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:900}}><thead><tr>{["Estimate","Customer / Claim","Vehicle","Branch","Type","Total","Status","Created"].map(x=><th key={x} style={{textAlign:"left",color:gold,padding:10,borderBottom:"1px solid #57451d"}}>{x}</th>)}</tr></thead><tbody>{visibleRecords.map(x=><tr key={x.id}>{[x.estimate_number||x.id.slice(0,8),[x.customer_name,x.claim_number].filter(Boolean).join(" / "),[x.vehicle_year,x.vehicle_make,x.vehicle_model].filter(Boolean).join(" ")||x.vin||"—",branches.find(b=>b.id===x.branch_id)?.name||"Workspace-wide",x.estimate_type==="supplement"?"Supplement":"Initial",money(x.grand_total),x.status,new Date(x.created_at).toLocaleDateString()].map((v,i)=><td key={i} style={{padding:10,borderBottom:"1px solid #302715",color:"#ddd"}}>{v}</td>)}</tr>)}</tbody></table></div>}
     </div>
   </section>;
 }
