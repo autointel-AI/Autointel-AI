@@ -30,7 +30,7 @@ Create test identities through the staging Auth signup/admin flow, then link the
 |---|---|---|---|
 | Dealer owner | Dealer A | owner | all branches |
 | Dealer admin | Dealer A | admin | Branch North |
-| Branch manager | Dealer A | manager (or actual supported role) | Branch North |
+| Branch manager | Dealer A | staff (temporary proxy only) | Branch North, management |
 | Technician | Dealer A | technician | Branch North, service |
 | Other-branch employee | Dealer A | technician | Branch South, service |
 | Body-shop owner | Body Shop B | owner | all branches |
@@ -38,7 +38,7 @@ Create test identities through the staging Auth signup/admin flow, then link the
 | Customer B | Dealer A | customer portal | customer B only |
 | Outsider | no membership | authenticated | none |
 
-Use only role values supported by the current schema. If a requested role is not a supported enum/check value, record that as a product/schema gap instead of forcing it.
+Current membership role constraint allows only `owner`, `admin`, `dealer`, `body_shop`, `fleet`, `technician`, `staff`, `dispatcher`, and `driver`. There is no `manager` or `customer` membership role. Customer portal identities are represented through `customer_portal_access`, not organization membership. Use `staff` plus the `management` branch department as a temporary manager proxy, and record the missing first-class manager role as a product/schema gap. Never force an unsupported role value.
 
 ## Test cases
 
@@ -52,7 +52,7 @@ Use only role values supported by the current schema. If a requested role is not
 ### Employee and role permissions
 1. Owner can perform owner-only membership and branch administration.
 2. Admin can manage permitted team roles but cannot promote another member to owner.
-3. Non-admin employee cannot view the full organization team or change team roles.
+3. Non-admin employee cannot view the full organization team or change team roles.\n4. The schema currently has no first-class `manager` role; verify whether `staff` + `management` department is sufficient for intended manager workflows, and track any missing capability.
 4. Technician can perform only the operational actions granted by the relevant table policies.
 5. Technician cannot create supplier quotes or supplier-provider requests where owner/admin is required.
 6. Verify delete permissions independently; do not infer them from update permissions.
