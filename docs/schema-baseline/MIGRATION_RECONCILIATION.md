@@ -9,11 +9,11 @@ The approved staging project `nucesjqlrtejvotqyhch` now contains the schema-only
 - 240 policies, 42 functions, 44 triggers, 264 indexes, 522 constraints.
 - 0 application rows; no customer/business records were copied.
 - 0 SECURITY DEFINER functions without explicit search_path.
-- 19 staging migration records; no Edge Functions deployed.
+- 19 staging migration records; four Edge Functions deployed and ACTIVE.
 
 The 61-table baseline matches the reference project for table/column definitions, constraints, indexes, policies, functions, triggers, view definitions/options, RLS state, and table/column/routine grants. Three extraction/apply defects were caught and corrected during staging tests (function semicolons, unique-index ordering before foreign keys, and security-barrier view options).
 
-The 12 later feature migrations were applied and validated on staging. New hardening includes composite same-organization foreign keys, collision-estimate branch RLS, least-privilege table grants, 17 new-FK indexes, and consolidation of the customer repair-update SELECT policy.
+The 12 later feature migrations were applied and validated on staging. New hardening includes composite same-organization foreign keys, collision-estimate branch RLS, least-privilege table grants, 17 new-FK indexes, and consolidation of the customer repair-update SELECT policy. Four Edge Functions are deployed to staging: AI assistant and parts inventory with gateway JWT verification; customer notifications and Stripe payments with their own token/automation-secret or webhook-signature validation. No third-party provider credentials were added, so live AI/email/payment calls remain untested.
 
 ## History counts
 
