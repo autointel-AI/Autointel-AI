@@ -93,8 +93,8 @@ export default async function handler(req:any,res:any){
     }
     if(["dealer_management","service_management","collision_suite","rental_fleet","tow_center"].some(m=>allowed.includes(m)))jobs.push(load("customers","customers",["display_name","customer_type","city","state","status","created_at"]));
     if(allowed.includes("service_management")||allowed.includes("mechanical_suite")){
-      jobs.push(load("repair_orders","repair_orders",["id","vehicle_id","vehicle_vin","repair_order_number","customer_name","complaint","diagnosis","status","opened_at","completed_at","branch_id","created_at"]));
-      jobs.push(load("service_estimates","repair_estimates",["id","vehicle_id","repair_order_id","customer_id","estimate_number","line_items","labor_total","parts_total","materials_total","tax_total","grand_total","status","branch_id","created_at"]));
+      jobs.push(load("repair_orders","repair_orders",["id","vehicle_id","repair_order_number","customer_name","complaint","diagnosis","status","opened_at","completed_at","branch_id","created_at"]));
+      jobs.push(load("service_estimates","repair_estimates",["id","vehicle_id","repair_order_id","customer_id","estimate_number","line_items","labor_total","parts_total","materials_total","tax_total","grand_total","status","created_at"]));
     }
     if(allowed.includes("collision_suite"))jobs.push(load("collision_estimates","collision_estimates",["id","vehicle_id","vin","estimate_number","estimate_type","customer_name","insurer_name","vehicle_year","vehicle_make","vehicle_model","vehicle_trim","mileage","claim_status","authorization_status","line_items","labor_total","parts_total","materials_total","other_charges","tax_total","grand_total","status","branch_id","created_at"]));
     if(allowed.includes("rental_fleet")||allowed.includes("loaner_management"))jobs.push(load("rentals","rental_contracts",["customer_name","start_at","due_at","daily_rate","total_amount","status","branch_id","created_at"],"due_at",true));
