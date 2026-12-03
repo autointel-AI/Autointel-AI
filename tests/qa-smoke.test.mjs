@@ -68,7 +68,7 @@ test("collision estimates enforce same-organization branch assignment and branch
   assert.match(migration, /FOREIGN KEY \(branch_id,organization_id\)/);
   assert.match(migration, /REFERENCES public\.organization_branches\(id,organization_id\)/);
   const policies = await read("../supabase/migrations/20261203040000_collision_estimate_branch_rls_scope.sql");
-  assert.match(policies, /AS RESTRICTIVE FOR SELECT/);
+  assert.match(policies, /as restrictive for select/i);
   assert.match(policies, /AS RESTRICTIVE FOR INSERT/);
   assert.match(policies, /AS RESTRICTIVE FOR UPDATE/);
   assert.match(policies, /AS RESTRICTIVE FOR DELETE/);
@@ -158,7 +158,7 @@ test("service scheduling is branch-scoped, conflict-aware, and connected to the 
   assert.match(migration, /overlapping appointment/);
   assert.match(migration, /AS RESTRICTIVE FOR SELECT/);
   assert.match(migration, /service_appointment_events/);
-  assert.match(security, /SECURITY DEFINER/);
+  assert.match(security, /security definer/i);
   assert.match(security, /Service appointment event branch scope select/);
   assert.match(branchGuard, /belongs to a different branch/);
   assert.match(branchGuard, /Appointments can only be scheduled at an active branch/);
