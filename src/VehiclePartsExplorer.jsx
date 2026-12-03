@@ -1,0 +1,47 @@
+import React,{useMemo,useState} from "react";
+const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:15,marginBottom:14};
+const groups=[
+ {id:"front",label:"Front end",keywords:["bumper","grille","headlight","hood","fender","radiator support","front"]},
+ {id:"engine",label:"Engine",keywords:["engine","motor","intake","turbo","spark plug","belt","alternator","oil filter"]},
+ {id:"cooling",label:"Cooling",keywords:["radiator","coolant","water pump","thermostat","fan","condenser","hose"]},
+ {id:"brakes",label:"Brakes",keywords:["brake","rotor","caliper","pad","abs"]},
+ {id:"suspension",label:"Suspension & steering",keywords:["strut","shock","control arm","ball joint","tie rod","rack","suspension","steering"]},
+ {id:"wheels",label:"Wheels & tires",keywords:["wheel","tire","rim","hub","bearing","lug"]},
+ {id:"body",label:"Body & doors",keywords:["door","mirror","window","glass","quarter panel","rocker","fender","body"]},
+ {id:"electrical",label:"Electrical & lighting",keywords:["battery","alternator","starter","headlight","tail light","sensor","module","wire","lamp"]},
+ {id:"interior",label:"Interior",keywords:["seat","dashboard","airbag","console","carpet","trim","switch","interior"]},
+ {id:"rear",label:"Rear end",keywords:["trunk","tailgate","liftgate","tail light","rear bumper","hatch","rear"]},
+ {id:"drivetrain",label:"Drivetrain",keywords:["transmission","axle","cv joint","differential","driveshaft","transfer case"]},
+ {id:"exhaust",label:"Exhaust",keywords:["exhaust","muffler","catalytic","pipe","oxygen sensor"]}
+];
+export default function VehiclePartsExplorer({items=[]}){
+ const [selected,setSelected]=useState("front"),[search,setSearch]=useState("");
+ const group=groups.find(x=>x.id===selected)||groups[0];
+ const matches=useMemo(()=>items.filter(item=>{const text=[item.description,item.category,item.part_number,item.sku].filter(Boolean).join(" ").toLowerCase();const groupMatch=group.keywords.some(k=>text.includes(k));return groupMatch&&(!search||text.includes(search.toLowerCase()));}),[items,group,search]);
+ const hot=(id,x,y)=> <g key={id} role="button" tabIndex="0" aria-label={groups.find(g=>g.id===id)?.label} onClick={()=>setSelected(id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(id);}}} style={{cursor:"pointer"}}><circle cx={x} cy={y} r="17" fill={selected===id?"#d4af37":"#171717"} stroke={selected===id?"#fff":"#d4af37"} strokeWidth="2"/><circle cx={x} cy={y} r="5" fill={selected===id?"#111":"#d4af37"}/></g>;
+ return <section style={{...panel,marginTop:14}}>
+  <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",alignItems:"center"}}><div><h2 style={{color:gold,margin:"0 0 5px"}}>Interactive vehicle parts diagram</h2><p style={{color:"#aaa",fontSize:12,margin:0}}>Choose a vehicle area to explore related inventory categories.</p></div><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Filter matching stock…" style={{background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff",padding:10,minWidth:190}}/></div>
+  <div style={{display:"grid",gridTemplateColumns:"minmax(0,1.25fr) minmax(220px,.75fr)",gap:14,marginTop:12}}>
+   <div style={{background:"radial-gradient(ellipse at center,#252525,#090909)",border:"1px solid #3d321a",borderRadius:10,padding:8,alignSelf:"start"}}>
+    <svg viewBox="0 0 760 330" role="img" aria-label="Illustrated side view of a car with selectable parts zones" style={{width:"100%",height:"auto",display:"block"}}>
+     <defs><linearGradient id="bodyPaint" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#777"/><stop offset=".45" stopColor="#252525"/><stop offset="1" stopColor="#080808"/></linearGradient></defs>
+     <path d="M85 211 L112 170 Q128 150 183 142 L252 129 L312 77 Q335 59 379 58 L503 62 Q536 65 563 99 L613 151 L667 166 Q691 175 699 199 L704 225 L675 241 L99 241 L66 230 Z" fill="url(#bodyPaint)" stroke="#d4af37" strokeWidth="3"/>
+     <path d="M267 126 L324 82 Q340 72 378 72 L423 72 L423 130 Z M437 72 L500 75 Q525 78 545 108 L561 130 L437 130 Z" fill="#101a22" stroke="#777" strokeWidth="2"/>
+     <path d="M427 135 L427 224 M568 137 L589 222 M284 139 L269 222" stroke="#8b8b8b" strokeWidth="3"/>
+     <path d="M100 185 L154 174 L174 197 L166 224 L85 224 Z M620 174 L673 187 L687 222 L619 222 Z" fill="#171717" stroke="#888" strokeWidth="2"/>
+     <path d="M181 241 A49 49 0 0 1 279 241 M538 241 A49 49 0 0 1 636 241" fill="#090909" stroke="#888" strokeWidth="4"/>
+     <circle cx="230" cy="241" r="31" fill="#080808" stroke="#aaa" strokeWidth="5"/><circle cx="230" cy="241" r="13" fill="#777" stroke="#d4af37" strokeWidth="3"/>
+     <circle cx="587" cy="241" r="31" fill="#080808" stroke="#aaa" strokeWidth="5"/><circle cx="587" cy="241" r="13" fill="#777" stroke="#d4af37" strokeWidth="3"/>
+     <path d="M91 226 L667 226" stroke="#d4af37" strokeWidth="2" opacity=".6"/>
+     <text x="380" y="294" fill="#aaa" fontSize="15" textAnchor="middle">Select a highlighted point or a parts group</text>
+     {hot("front",112,180)}{hot("engine",345,105)}{hot("cooling",160,190)}{hot("electrical",220,147)}{hot("body",470,164)}{hot("interior",390,112)}{hot("suspension",300,225)}{hot("wheels",230,241)}{hot("drivetrain",485,225)}{hot("exhaust",510,206)}{hot("rear",672,190)}{hot("brakes",587,241)}
+    </svg>
+   </div>
+   <div><div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>{groups.map(g=><button key={g.id} onClick={()=>setSelected(g.id)} style={{padding:"9px 8px",borderRadius:8,border:selected===g.id?"1px solid #f0d477":"1px solid #40351f",background:selected===g.id?"#3a2d0e":"#101010",color:selected===g.id?"#f0d477":"#ddd",fontSize:12,textAlign:"left",cursor:"pointer"}}>{g.label}</button>)}</div></div>
+  </div>
+  <div style={{borderTop:"1px solid #40351f",paddingTop:12,marginTop:12}}><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center"}}><strong style={{color:gold}}>{group.label}</strong><span style={{color:"#aaa",fontSize:12}}>{matches.length} matching inventory item(s)</span></div>
+   {matches.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:8,marginTop:10}}>{matches.slice(0,12).map(item=><div key={item.id} style={{background:"#0d0d0d",border:"1px solid #39301c",borderRadius:8,padding:10}}><strong>{item.description}</strong><div style={{color:"#aaa",fontSize:12,marginTop:4}}>{item.part_number||item.sku||"No part number"}</div><div style={{color:"#d4af37",fontSize:12,marginTop:4}}>On hand: {Number(item.on_hand||0)} · {item.location||"No location"}</div></div>)}</div>:<p style={{color:"#aaa",fontSize:13,marginBottom:0}}>No matching parts are currently listed in your inventory. You can add parts in the inventory section.</p>}
+  </div>
+  <p style={{color:"#888",fontSize:11,marginBottom:0}}>This is a visual category navigator, not an OEM exploded-parts diagram or a fitment confirmation. Exact year/make/model/VIN fitment, OEM illustrations and superseded part numbers require a licensed catalog data source.</p>
+ </section>;
+}
