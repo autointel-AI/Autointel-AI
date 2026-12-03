@@ -26,8 +26,8 @@ CREATE INDEX IF NOT EXISTS customer_repair_updates_order_idx
   ON public.customer_repair_updates(organization_id,repair_order_id,created_at DESC);
 
 ALTER TABLE public.customer_repair_updates ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.customer_repair_updates FROM PUBLIC, anon, authenticated;
 GRANT SELECT,INSERT ON public.customer_repair_updates TO authenticated;
-REVOKE UPDATE,DELETE ON public.customer_repair_updates FROM authenticated;
 
 CREATE POLICY customer_repair_updates_staff_select
 ON public.customer_repair_updates FOR SELECT TO authenticated
