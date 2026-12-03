@@ -154,7 +154,7 @@ test("service scheduling is branch-scoped, conflict-aware, and connected to the 
   assert.match(component, /from\("service_appointments"\)/);
   assert.match(component, /from\("organization_branch_memberships"\)/);
   assert.match(component, /Technician and bay conflicts are enforced in the database/);
-  assert.match(migration, /FOREIGN KEY \(branch_id, organization_id\)/);
+  assert.match(migration, /FOREIGN KEY \(branch_id, organization_id\)/i);
   assert.match(migration, /assigned_technician_id\)/);
   assert.match(migration, /pg_advisory_xact_lock/);
   assert.match(migration, /overlapping appointment/);
