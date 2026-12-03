@@ -132,3 +132,9 @@ Read-only inspection of the staging `rental_contracts` policies found that custo
 ## Migration history alignment
 
 The two staging-only policy migrations are recorded in Supabase staging as versions `20261203052910` and `20261203052949`; the repository migration filenames were aligned to those exact versions so CLI migration history remains consistent.
+
+
+## CI follow-up for lazy loading and regression tests
+
+- CI run #263 (commit `689a02e5`) built the application successfully and confirmed the main JavaScript chunk fell from about 794 kB to about 328 kB minified; feature modules now emit separate chunks. The smoke-test stage failed because one source-level test still expected a static `ProfitLeakCenter` import after that component was converted to lazy loading.
+- Updated that remaining assertion in commit `b053458e`. The next workflow run was queued at the time of this audit update; final CI status is pending. The later customer-portal rental regression test and final migration filename alignment are included in the current branch head and need to be included in a passing run.
