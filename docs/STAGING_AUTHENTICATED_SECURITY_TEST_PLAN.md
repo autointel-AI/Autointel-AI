@@ -38,7 +38,7 @@ Create test identities through the staging Auth signup/admin flow, then link the
 | Customer B | Dealer A | customer portal | customer B only |
 | Outsider | no membership | authenticated | none |
 
-Current membership role constraint allows only `owner`, `admin`, `dealer`, `body_shop`, `fleet`, `technician`, `staff`, `dispatcher`, and `driver`. There is no `manager` or `customer` membership role. Customer portal identities are represented through `customer_portal_access`, not organization membership. Use `staff` plus the `management` branch department as a temporary manager proxy, and record the missing first-class manager role as a product/schema gap. Never force an unsupported role value.
+Current membership role constraint allows only `owner`, `admin`, `dealer`, `body_shop`, `fleet`, `technician`, `staff`, `dispatcher`, and `driver`. There is no `manager` or `customer` membership role. Customer portal identities are represented through `customer_portal_access`, not organization membership. Do not add a broad `manager` organization role. Branch manager is an explicit, owner/admin-assigned capability on `organization_branch_memberships.is_branch_manager`, scoped to one branch. It does not grant organization-wide membership, financial, invitation, or branch-assignment administration.
 
 ## Test cases
 
@@ -52,7 +52,7 @@ Current membership role constraint allows only `owner`, `admin`, `dealer`, `body
 ### Employee and role permissions
 1. Owner can perform owner-only membership and branch administration.
 2. Admin can manage permitted team roles but cannot promote another member to owner.
-3. Non-admin employee cannot view the full organization team or change team roles.\n4. The schema currently has no first-class `manager` role. `staff` + `management` department is only a temporary organizational label; it does **not** grant team time-record visibility or correction rights. Current time-record SELECT policies and the audited correction RPC are owner/admin only. Treat manager-scoped HR access as a separate security design task and do not widen it until branch-scoped RLS and runtime tests are ready.
+3. Non-admin employee cannot view the full organization team or change team roles.\n4. A designated branch manager can read employee time entries, breaks, and audit history for their assigned branch only.\n5. A branch manager cannot read other branches or workspace-wide time entries belonging to other employees.\n6. A branch manager cannot correct their own time record, cannot correct a branchless entry, and cannot correct another branch's record.\n7. A branch manager correction must include a reason and create an audit row.\n8. A branch manager cannot grant branch access, invite users, change organization roles, or access owner/admin-only supplier and finance operations.
 5. Technician can perform only the operational actions granted by the relevant table policies.
 6. Technician cannot create supplier quotes or supplier-provider requests where owner/admin is required.
 7. Verify delete permissions independently; do not infer them from update permissions.
