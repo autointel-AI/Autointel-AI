@@ -133,7 +133,7 @@ begin
     'purchase_order_status', case when v_all_received then 'received' else 'partially_received' end
   );
 end;
-$function$
+$function$;
 
 
 -- public.record_parts_inventory_movement(p_inventory_item_id uuid, p_quantity_delta numeric, p_movement_type text, p_unit_cost numeric, p_notes text)
@@ -168,7 +168,7 @@ begin
   values(v_org,p_inventory_item_id,p_movement_type,p_quantity_delta,case when v_admin then p_unit_cost else 0 end,nullif(btrim(p_notes),''),v_user)
   returning id into v_id;
   return v_id;
-end; $function$
+end; $function$;
 
 
 -- public.rls_auto_enable()
@@ -202,7 +202,7 @@ BEGIN
      END IF;
   END LOOP;
 END;
-$function$
+$function$;
 
 
 -- public.run_autointel_daily_workflows()
@@ -320,7 +320,7 @@ begin
     'ran_at',v_now
   );
 end;
-$function$
+$function$;
 
 
 -- public.set_updated_at()
@@ -333,7 +333,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$function$
+$function$;
 
 
 -- public.validate_ar_ap_document()
@@ -358,7 +358,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 
 
 -- public.validate_financial_transaction_links()
@@ -382,5 +382,5 @@ begin
   ) then raise exception 'Linked tow job must belong to the same organization'; end if;
   return new;
 end;
-$function$
+$function$;
 
