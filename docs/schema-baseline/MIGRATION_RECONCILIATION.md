@@ -4,12 +4,16 @@ Checked 2026-12-02. This is a schema-history comparison, not an instruction to r
 
 ## Current staging state
 
-The approved staging project `nucesjqlrtejvotqyhch` was rechecked:
-- Public tables: 0
-- Migration history entries: 0
-- Edge Functions: 0
+The approved staging project `nucesjqlrtejvotqyhch` now contains the schema-only production baseline and 12 pending feature migrations, plus three staging hardening migrations:
+- 67 public tables, all 67 with RLS enabled.
+- 240 policies, 42 functions, 44 triggers, 264 indexes, 522 constraints.
+- 0 application rows; no customer/business records were copied.
+- 0 SECURITY DEFINER functions without explicit search_path.
+- 19 staging migration records; no Edge Functions deployed.
 
-No staging writes or deployments have been made.
+The 61-table baseline matches the reference project for table/column definitions, constraints, indexes, policies, functions, triggers, view definitions/options, RLS state, and table/column/routine grants. Three extraction/apply defects were caught and corrected during staging tests (function semicolons, unique-index ordering before foreign keys, and security-barrier view options).
+
+The 12 later feature migrations were applied and validated on staging. New hardening includes composite same-organization foreign keys, collision-estimate branch RLS, least-privilege table grants, 17 new-FK indexes, and consolidation of the customer repair-update SELECT policy.
 
 ## History counts
 
@@ -85,4 +89,4 @@ The snapshot is substantially more complete, but is **not yet a verified executa
 - Compare generated baseline objects against the live schema after apply.
 - Decide how to handle the 31 branch-only early migrations and 2 renamed migrations so the same DDL is not replayed twice.
 
-**No baseline has been applied.** Production remains read-only; staging remains empty.
+**Baseline applied to staging only.** Production remains read-only and untouched.
