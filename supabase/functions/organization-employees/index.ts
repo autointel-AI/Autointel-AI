@@ -123,7 +123,14 @@ Deno.serve(async (req: Request) => {
           }).select("id").single();
       if (createError || !invite) return json({ error: "Could not create the employee invitation." }, 500);
 
-      const appOrigin = Deno.env.get("APP_ORIGIN") || req.headers.get("origin") || "";
+      const requestedOrigin = Deno.env.get("APP_ORIGIN") || req.headers.get("origin") || "";
+      let appOrigin = "";
+      try {
+        const parsedOrigin = new URL(requestedOrigin);
+        const host = parsedOrigin.hostname.toLowerCase();
+        const trustedHost = host === "autointel-ai.online" || host === "www.autointel-ai.online" || host.endsWith(".vercel.app");
+        if (parsedOrigin.protocol === "https:" && trustedHost) appOrigin = parsedOrigin.origin;
+      } catch { /* reject malformed redirect origins */ }
       if (!appOrigin) {
         await admin.from("organization_employee_invites").update({ status: "revoked" }).eq("id", invite.id);
         return json({ error: "The employee invitation redirect URL is not configured for this environment." }, 503);
