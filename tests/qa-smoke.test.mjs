@@ -186,3 +186,20 @@ test("digital inspections link to repair orders and enforce branch-scoped photo 
   assert.match(migration, /on storage\.objects as restrictive for select/i);
   assert.match(migration, /grant update \(branch_id, repair_order_id\)/i);
 });
+
+
+test("Profit Leak Detector uses organization-scoped, read-only, explainable findings", async () => {
+  const app = await read("../src/App.jsx");
+  const component = await read("../src/ProfitLeakCenter.jsx");
+  assert.match(app, /import ProfitLeakCenter from "\.\/ProfitLeakCenter"/);
+  assert.match(app, /\["profit_leaks","Profit Leak Detector"\]/);
+  assert.match(app, /<ProfitLeakCenter\s+supabase=\{supabase\}/);
+  assert.match(component, /\["owner","admin"\]\.includes\(role\)/);
+  assert.match(component, /eq\("organization_id",org\.id\)/);
+  assert.match(component, /payment_reversal/);
+  assert.match(component, /credit_note/);
+  assert.match(component, /overdue customer balances/);
+  assert.match(component, /estimated time extension value/);
+  assert.match(component, /not guaranteed savings/);
+  assert.doesNotMatch(component, /\.insert\(|\.update\(|\.delete\(|functions\.invoke/);
+});
