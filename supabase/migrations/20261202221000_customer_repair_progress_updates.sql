@@ -14,7 +14,10 @@ CREATE TABLE IF NOT EXISTS public.customer_repair_updates (
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT customer_repair_updates_customer_org_fk
     FOREIGN KEY (customer_id,organization_id)
-    REFERENCES public.customers(id,organization_id) ON DELETE RESTRICT
+    REFERENCES public.customers(id,organization_id) ON DELETE RESTRICT,
+  CONSTRAINT customer_repair_updates_order_org_fk
+    FOREIGN KEY (repair_order_id,organization_id)
+    REFERENCES public.repair_orders(id,organization_id) ON DELETE RESTRICT
 );
 
 CREATE INDEX IF NOT EXISTS customer_repair_updates_customer_idx
