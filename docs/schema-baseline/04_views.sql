@@ -1,6 +1,6 @@
--- READ-ONLY schema snapshot. Preserves security_invoker=true where set.
+-- READ-ONLY schema snapshot. Preserves all view reloptions (including security_barrier and security_invoker).
 
-create or replace view public.customer_portal_estimates with (security_invoker=true) as  SELECT e.id,
+create or replace view public.customer_portal_estimates with (security_barrier=true, security_invoker=true) as  SELECT e.id,
     e.organization_id,
     e.customer_id,
     e.estimate_number,
@@ -17,7 +17,7 @@ create or replace view public.customer_portal_estimates with (security_invoker=t
      JOIN customer_portal_access a ON a.organization_id = e.organization_id AND a.customer_id = e.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;;
 
-create or replace view public.customer_portal_invoices with (security_invoker=true) as  SELECT d.id,
+create or replace view public.customer_portal_invoices with (security_barrier=true, security_invoker=true) as  SELECT d.id,
     d.organization_id,
     d.customer_id,
     d.document_number,
@@ -33,7 +33,7 @@ create or replace view public.customer_portal_invoices with (security_invoker=tr
      JOIN customer_portal_access a ON a.organization_id = d.organization_id AND a.customer_id = d.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active AND d.direction = 'receivable'::text;;
 
-create or replace view public.customer_portal_payment_links with (security_invoker=true) as  SELECT l.id,
+create or replace view public.customer_portal_payment_links with (security_barrier=true, security_invoker=true) as  SELECT l.id,
     l.organization_id,
     l.document_id,
     l.checkout_url,
@@ -46,7 +46,7 @@ create or replace view public.customer_portal_payment_links with (security_invok
      JOIN customer_portal_access a ON a.organization_id = d.organization_id AND a.customer_id = d.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active AND d.direction = 'receivable'::text AND l.status = 'active'::text;;
 
-create or replace view public.customer_portal_payments with (security_invoker=true) as  SELECT p.id,
+create or replace view public.customer_portal_payments with (security_barrier=true, security_invoker=true) as  SELECT p.id,
     p.organization_id,
     p.document_id,
     p.payment_date,
@@ -58,7 +58,7 @@ create or replace view public.customer_portal_payments with (security_invoker=tr
      JOIN customer_portal_access a ON a.organization_id = d.organization_id AND a.customer_id = d.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active AND d.direction = 'receivable'::text;;
 
-create or replace view public.customer_portal_profile with (security_invoker=true) as  SELECT c.id AS customer_id,
+create or replace view public.customer_portal_profile with (security_barrier=true, security_invoker=true) as  SELECT c.id AS customer_id,
     c.organization_id,
     c.display_name,
     c.email,
@@ -67,7 +67,7 @@ create or replace view public.customer_portal_profile with (security_invoker=tru
      JOIN customer_portal_access a ON a.organization_id = c.organization_id AND a.customer_id = c.id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;;
 
-create or replace view public.customer_portal_rentals with (security_invoker=true) as  SELECT r.id,
+create or replace view public.customer_portal_rentals with (security_barrier=true, security_invoker=true) as  SELECT r.id,
     r.organization_id,
     r.customer_id,
     r.status,
@@ -82,7 +82,7 @@ create or replace view public.customer_portal_rentals with (security_invoker=tru
      JOIN customer_portal_access a ON a.organization_id = r.organization_id AND a.customer_id = r.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;;
 
-create or replace view public.customer_portal_repairs with (security_invoker=true) as  SELECT r.id,
+create or replace view public.customer_portal_repairs with (security_barrier=true, security_invoker=true) as  SELECT r.id,
     r.organization_id,
     r.customer_id,
     r.repair_order_number,
@@ -94,7 +94,7 @@ create or replace view public.customer_portal_repairs with (security_invoker=tru
      JOIN customer_portal_access a ON a.organization_id = r.organization_id AND a.customer_id = r.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;;
 
-create or replace view public.customer_portal_requests with (security_invoker=true) as  SELECT r.id,
+create or replace view public.customer_portal_requests with (security_barrier=true, security_invoker=true) as  SELECT r.id,
     r.organization_id,
     r.customer_id,
     r.estimate_id,
@@ -109,7 +109,7 @@ create or replace view public.customer_portal_requests with (security_invoker=tr
      JOIN customer_portal_access a ON a.organization_id = r.organization_id AND a.customer_id = r.customer_id
   WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;;
 
-create or replace view public.customer_portal_vehicles with (security_invoker=true) as  SELECT v.id,
+create or replace view public.customer_portal_vehicles with (security_barrier=true, security_invoker=true) as  SELECT v.id,
     v.organization_id,
     v.customer_id,
     v.year,
