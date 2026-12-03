@@ -222,6 +222,11 @@ test("Owner Command Center paginates organization-scoped metrics instead of sile
   assert.match(component, /financial_transactions/);
   assert.match(component, /ar_ap_documents/);
   assert.match(component, /ar_ap_payments/);
+  assert.match(component, /ar_ap_adjustments/);
+  assert.match(component, /payment_reversal/);
+  assert.match(component, /credit_note/);
+  assert.match(component, /reversals\.get\(d\.id\)/);
+  assert.match(component, /credits\.get\(d\.id\)/);
   assert.match(component, /parts_inventory/);
   assert.match(component, /\.limit\(30\)/, "recent activity remains intentionally limited to the latest 30 events");
 });
