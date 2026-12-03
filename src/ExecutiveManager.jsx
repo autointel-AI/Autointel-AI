@@ -13,17 +13,27 @@ export default function ExecutiveManager({supabase,org,user,role,data,onNavigate
   if(!org?.id||!allowed)return;
   setLoading(true);setError("");
   try{
+   const fetchAll=async makeQuery=>{
+    const rows=[];let offset=0;const pageSize=1000;
+    while(true){
+     const {data:page,error:pageError}=await makeQuery().range(offset,offset+pageSize-1);
+     if(pageError)throw pageError;
+     rows.push(...(page||[]));
+     if((page||[]).length<pageSize)return rows;
+     offset+=pageSize;
+    }
+   };
    const now=new Date(),monthStart=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),"01"].join("-"),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
-   const [t,a,f,d,p,partsResult]=await Promise.all([
-    supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,created_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(100),
-    supabase.from("activity_events").select("id,event_type,source_module,summary,created_at,actor_user_id").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(30),
-    supabase.from("financial_transactions").select("direction,amount,transaction_date").eq("organization_id",org.id).eq("status","posted").gte("transaction_date",monthStart).lte("transaction_date",today).limit(2000),
-    supabase.from("ar_ap_documents").select("id,direction,total_amount,due_date,document_status").eq("organization_id",org.id).eq("document_status","open").limit(1500),
-    supabase.from("ar_ap_payments").select("document_id,amount").eq("organization_id",org.id).limit(2000),
-    supabase.from("parts_inventory").select("id,sku,part_number,description,on_hand,reorder_point,is_active").eq("organization_id",org.id).eq("is_active",true).limit(2000)
+   const [taskRows,activityResult,financialRows,documentRows,paymentRows,partRows]=await Promise.all([
+    fetchAll(()=>supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,created_at").eq("organization_id",org.id).order("created_at",{ascending:false}).order("id",{ascending:true})),
+    supabase.from("activity_events").select("id,event_type,source_module,summary,created_at,actor_user_id").eq("organization_id",org.id).order("created_at",{ascending:false}).order("id",{ascending:true}).limit(30),
+    fetchAll(()=>supabase.from("financial_transactions").select("id,direction,amount,transaction_date").eq("organization_id",org.id).eq("status","posted").gte("transaction_date",monthStart).lte("transaction_date",today).order("transaction_date",{ascending:false}).order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("ar_ap_documents").select("id,direction,total_amount,due_date,document_status").eq("organization_id",org.id).eq("document_status","open").order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("ar_ap_payments").select("id,document_id,amount").eq("organization_id",org.id).order("id",{ascending:true})),
+    fetchAll(()=>supabase.from("parts_inventory").select("id,sku,part_number,description,on_hand,reorder_point,is_active").eq("organization_id",org.id).eq("is_active",true).order("id",{ascending:true}))
    ]);
-   if(t.error)throw t.error;if(a.error)throw a.error;if(f.error)throw f.error;if(d.error)throw d.error;if(p.error)throw p.error;if(partsResult.error)throw partsResult.error;
-   setTasks(t.data||[]);setActivity(a.data||[]);setFinancialRows(f.data||[]);setArDocuments(d.data||[]);setArPayments(p.data||[]);setParts(partsResult.data||[]);
+   if(activityResult.error)throw activityResult.error;
+   setTasks(taskRows);setActivity(activityResult.data||[]);setFinancialRows(financialRows);setArDocuments(documentRows);setArPayments(paymentRows);setParts(partRows);
   }catch(e){setError(e.message||"Could not load the executive briefing.");}
   finally{setLoading(false);}
  },[supabase,org?.id,allowed]);
