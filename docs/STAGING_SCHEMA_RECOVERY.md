@@ -72,7 +72,7 @@ The approved staging project now has the production baseline plus the 12 pending
 - 264 indexes and 522 constraints.
 - 0 nonempty application tables; no customer/business records were copied.
 - 0 SECURITY DEFINER functions missing an explicit search_path.
-- 19 staging migration records; no Edge Functions deployed yet.
+- 19 staging migration records; four Edge Functions deployed and ACTIVE.
 
 The 61-table production baseline was compared against staging. Table names/columns, constraints, indexes, policies, functions, triggers, view definitions/options, RLS settings, and table/column/routine grants match after normalizing view-option ordering. The baseline migration required three corrections during staging validation: function statement terminators, index-before-FK dependency ordering, and preservation of both security_barrier and security_invoker view options. These were corrected before final verification.
 
@@ -90,4 +90,4 @@ The 12 pending feature migrations were then applied to staging. Additional harde
 
 Production was used read-only and remains untouched. The development PR remains unmerged. No Vercel deployment, production migration, or live Edge Function deployment has occurred.
 
-Next: run application-level integration tests against staging, verify authentication/RLS with real test accounts, inspect/deploy only test-safe Edge Functions, and resolve the remaining legacy migration-history drift. Production release still requires separate explicit approval.
+Four Edge Functions are deployed to staging: `autointel-ai-assistant` (JWT verification on), `parts-inventory` (JWT verification on), `customer-notifications` (self-validates user tokens and automation secret), and `stripe-payments` (self-validates user tokens and Stripe webhook signatures). No third-party AI, Resend, or Stripe credentials were added; real provider calls remain untested. Next: run application-level integration tests against staging, verify authentication/RLS with real test accounts, and resolve remaining legacy migration-history drift. Production release still requires separate explicit approval.
