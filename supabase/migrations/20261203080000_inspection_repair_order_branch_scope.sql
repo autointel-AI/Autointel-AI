@@ -23,6 +23,11 @@ create index if not exists vehicle_inspection_photos_inspection_fk_idx
   on public.vehicle_inspection_photos(inspection_id, organization_id, vehicle_id);
 create index if not exists vehicle_inspection_photos_created_by_fk_idx
   on public.vehicle_inspection_photos(created_by);
+create index if not exists vehicle_inspections_created_by_fk_idx
+  on public.vehicle_inspections(created_by);
+create index if not exists vehicle_inspections_completed_by_fk_idx
+  on public.vehicle_inspections(completed_by)
+  where completed_by is not null;
 
 create or replace function private.guard_vehicle_inspection_links()
 returns trigger
