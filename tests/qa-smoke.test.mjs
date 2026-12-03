@@ -253,3 +253,14 @@ test("customer portal can read only its own branch-assigned rental contracts", a
   assert.match(migration, /a\.user_id = \(select auth\.uid\(\)\)/);
   assert.match(migration, /a\.is_active/);
 });
+
+
+test("daily workflow RPC validates the JWT service-role claim without deprecated auth.role()", async () => {
+  const migration = await read("../supabase/migrations/20261203100000_fix_daily_workflow_service_role_claim.sql");
+  assert.match(migration, /auth\.jwt\(\)\s*->>\s*'role'/);
+  assert.match(migration, /current_setting\('request\.jwt\.claim\.role',\s*true\)/);
+  assert.match(migration, /is distinct from 'service_role'/);
+  assert.doesNotMatch(migration, /auth\.role\(\)/);
+  assert.match(migration, /revoke all on function public\.run_autointel_daily_workflows\(\)/i);
+  assert.match(migration, /grant execute on function public\.run_autointel_daily_workflows\(\) to service_role/i);
+});
