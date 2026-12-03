@@ -84,3 +84,21 @@ Create synthetic identities through Supabase Auth, not direct inserts into `auth
 - Staging advisor checks completed for security, performance, and health. No security or health warning findings were returned at the warning threshold. The performance linter still reports 23 multiple-permissive-policy warnings; inspect each policy combination in context rather than consolidating mechanically. The existing INFO-only server-side `billing_webhook_events` note remains as documented above.
 - The connected Supabase MCP actions still expose no Auth Admin user-provisioning method. Do not create Auth users by direct SQL. A supported Auth signup/Admin path is still required before identity-based RLS and Edge Function tests can run.
 - PR #2 remains open and draft. No merge, production migration, production deployment, or production release was performed.
+
+
+## Static RLS policy review — organization and branch foundations
+
+Read-only inspection of `pg_policies` and the relevant private helper definitions was completed against staging. These are policy-definition observations only; they are not authenticated execution results.
+
+- Organization creation is constrained by `created_by = auth.uid()`. The creator can add only their own membership as `owner`, and the helper checks that the organization row's `created_by` matches the current user.
+- Organization membership reads are limited to the user's own memberships or organization admins. Membership updates prevent changing an existing owner role; promoting a member to admin additionally requires owner status.
+- Branch creation and branch assignment changes require organization admin capability; branch deletion is owner-only. Ordinary members can read their own branch assignments, while admins can inspect assignments for their organization.
+- Branch manager remains an explicit per-branch capability rather than a new organization-wide role. The test matrix must verify manager access is restricted to the assigned branch and does not grant team, finance, invite, or branch-administration powers.
+- The 23 multiple-permissive-policy warnings include several intentional intersections (for example, staff/admin access combined with customer-portal self-access, and public-to-authenticated subscription catalog reads combined with platform-admin management). PostgreSQL combines permissive policies with OR semantics, while restrictive policies further constrain access. Each table still requires runtime tests with distinct authenticated identities; no blanket consolidation is recommended.
+- No policy changes or migrations were made during this review because no authenticated failing case has yet been demonstrated and the existing static definitions do not justify a broad change.
+
+## Synthetic identity creation path
+
+- Supabase's current hosted Auth documentation supports client-side `auth.signUp({ email, password })` for a user-controlled test mailbox, followed by email verification when confirmations are enabled. Redirect URLs must be allowlisted.
+- The connected Supabase project tools do not expose Auth Admin user creation, and the staging project has no Auth users. Therefore no test identity was created in this review. Do not use SQL to insert into `auth.users` or turn off email verification as a workaround.
+- Next safe route: use the staging app's supported signup flow with dedicated test mailboxes controlled by the project owner, then use the resulting authenticated sessions to create synthetic organization/branch fixtures through the app or a tightly scoped staging-only setup process.
