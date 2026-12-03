@@ -15,7 +15,7 @@ begin
   if not found then raise exception 'Linked estimate could not be approved'; end if;
  end if;
  return new;
-end; $function$
+end; $function$;
 
 
 -- private.audit_employee_time_change()
@@ -61,7 +61,7 @@ begin
     return new;
   end if;
   return coalesce(new,old);
-end; $function$
+end; $function$;
 
 
 -- private.enforce_employee_time_changes()
@@ -95,7 +95,7 @@ begin
     end if;
   end if;
   return new;
-end; $function$
+end; $function$;
 
 
 -- private.enforce_parts_inventory_on_hand_change()
@@ -110,7 +110,7 @@ begin
     raise exception 'Stock quantities must be changed through the audited inventory movement workflow';
   end if;
   return new;
-end; $function$
+end; $function$;
 
 
 -- private.fill_parts_inventory_movement_cost()
@@ -127,7 +127,7 @@ begin
       where i.id=new.inventory_item_id and i.organization_id=new.organization_id;
   end if;
   return new;
-end; $function$
+end; $function$;
 
 
 -- private.guard_customer_portal_action_insert()
@@ -141,7 +141,7 @@ begin
   raise exception 'Customer portal requests must be submitted for business review';
  end if;
  return new;
-end; $function$
+end; $function$;
 
 
 -- private.guard_vehicle_inspection_update()
@@ -159,7 +159,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 
 
 -- private.has_org_module_access(p_organization_id uuid, p_product_codes text[])
@@ -194,5 +194,5 @@ begin
       and (os.ends_at is null or os.ends_at>now())
   );
 end;
-$function$
+$function$;
 
