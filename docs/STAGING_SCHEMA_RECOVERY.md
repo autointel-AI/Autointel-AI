@@ -72,3 +72,29 @@ A current-schema snapshot alone is not automatically a safe substitute for the m
 ## Current status
 
 **Not ready to apply migrations.** This record documents the verified inventory and the unresolved migration-history gap; it is not a schema dump or a claim that the baseline has been reconstructed.
+
+
+## Additional schema-only extraction completed
+
+A read-only schema snapshot is now committed under `docs/schema-baseline/`:
+
+- 61 public table definitions (columns, defaults, nullability, and non-FK constraints), split across four SQL files.
+- 198 foreign-key definitions.
+- 129 non-constraint-backed indexes.
+- 9 view definitions, with `security_invoker=true` preserved where present.
+- 43 user-defined trigger definitions.
+- RLS enablement for all 61 tables and all 223 public policies.
+- All 39 public/private function definitions, with function ownership/security metadata.
+- Table/view, column-level, and function grant restoration statements plus an ACL inventory.
+- Environment inventory: `pgcrypto`, `uuid-ossp`, `supabase_vault`, `pg_stat_statements`, and `plpgsql` are installed in the reference project. The new staging project already has the Supabase-managed schemas and required standard roles; `private` is not yet present and must be created by the baseline.
+
+The staging project was rechecked and remains empty: 0 public tables, 0 migration records, 0 Edge Functions. The staging project has the required standard roles and installed extensions.
+
+## Build verification
+
+GitHub Actions build verification passed for the schema inventory/documentation commits:
+- [Latest successful run](https://github.com/autointel-AI/Autointel-AI/actions/runs/47029920942)
+
+## Still deliberately not done
+
+No baseline migration has been applied. The snapshot is schema-only and contains no customer/business data. The next step is to assemble a dependency-ordered baseline candidate, verify its grants and function/view dependencies, and then test it only on the approved empty staging project. The development PR remains unmerged and production remains untouched.
