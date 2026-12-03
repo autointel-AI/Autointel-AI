@@ -102,3 +102,19 @@ Read-only inspection of `pg_policies` and the relevant private helper definition
 - Supabase's current hosted Auth documentation supports client-side `auth.signUp({ email, password })` for a user-controlled test mailbox, followed by email verification when confirmations are enabled. Redirect URLs must be allowlisted.
 - The connected Supabase project tools do not expose Auth Admin user creation, and the staging project has no Auth users. Therefore no test identity was created in this review. Do not use SQL to insert into `auth.users` or turn off email verification as a workaround.
 - Next safe route: use the staging app's supported signup flow with dedicated test mailboxes controlled by the project owner, then use the resulting authenticated sessions to create synthetic organization/branch fixtures through the app or a tightly scoped staging-only setup process.
+
+
+## Additional review: inherited inspection branch scope and preview bundle
+
+A deeper static review of the inspection RLS policies found an edge case: older inspection rows can have a NULL `branch_id` while the linked vehicle is assigned to a branch. The SELECT policy already inherited the vehicle branch, but the UPDATE policy's new-row check originally treated any NULL inspection branch as workspace-wide. This could allow a branch member to update a legacy inspection outside their assigned branch if the existing permissive organization-member policy also allowed the operation.
+
+- Added migration `20261203090000_fix_legacy_inspection_update_branch_scope.sql` to apply the inherited vehicle branch to both UPDATE `USING` and `WITH CHECK` expressions.
+- Applied the migration to staging and verified the resulting restrictive UPDATE policy through `pg_policies`. The verified policy now checks `coalesce(inspection.branch_id, vehicle.branch_id)` for both old and new row visibility.
+- Added a smoke test for the regression. Authenticated negative/positive runtime cases remain pending because staging still has no test identities.
+
+## Preview build performance follow-up
+
+- The successful preview build log showed the original main JavaScript bundle at approximately 794 kB minified, above Vite's 500 kB warning threshold.
+- Converted workspace modules to React lazy-loaded imports and added Suspense boundaries for the customer portal and selected workspace content, so users download feature modules when they open them rather than all at initial load.
+- Updated the service scheduling smoke test to recognize lazy loading. The latest CI run is in progress; the bundle-size improvement is not yet verified until the next preview build completes.
+- The prior preview is READY and available for inspection, but Vercel runtime logs showed no requests in the latest 30-minute window. No browser-based authenticated workflow has been claimed as tested.
