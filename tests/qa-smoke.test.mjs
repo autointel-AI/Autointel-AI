@@ -50,9 +50,34 @@ test("database migrations required by the expanded workflows are present in sour
     "../supabase/migrations/20261202231100_customer_portal_live_invoice_balances.sql",
     "../supabase/migrations/20261202235000_parts_supplier_quote_comparison.sql",
     "../supabase/migrations/20261202241000_supplier_provider_onboarding.sql",
+    "../supabase/migrations/20261203040000_collision_estimate_branch_rls_scope.sql",
+    "../supabase/migrations/20261203041000_new_feature_fk_indexes_and_policy_cleanup.sql",
   ];
   for (const path of required) {
     const content = await read(path);
     assert.ok(content.trim().length > 0, `missing or empty migration: ${path}`);
   }
+});
+
+
+test("collision estimates enforce same-organization branch assignment and branch RLS", async () => {
+  const migration = await read("../supabase/migrations/20261202180000_collision_estimate_branch_scope.sql");
+  assert.match(migration, /FOREIGN KEY \(branch_id,organization_id\)/);
+  assert.match(migration, /REFERENCES public\.organization_branches\(id,organization_id\)/);
+  const policies = await read("../supabase/migrations/20261203040000_collision_estimate_branch_rls_scope.sql");
+  assert.match(policies, /AS RESTRICTIVE FOR SELECT/);
+  assert.match(policies, /AS RESTRICTIVE FOR INSERT/);
+  assert.match(policies, /AS RESTRICTIVE FOR UPDATE/);
+  assert.match(policies, /AS RESTRICTIVE FOR DELETE/);
+});
+
+test("customer notification and Stripe Edge Functions enforce their own authentication", async () => {
+  const notifications = await read("../supabase/functions/customer-notifications/index.ts");
+  assert.match(notifications, /auth\.getUser\(token\)/);
+  assert.match(notifications, /organization_memberships/);
+  assert.match(notifications, /AUTOMATION_SECRET/);
+  const payments = await read("../supabase/functions/stripe-payments/index.ts");
+  assert.match(payments, /verifyStripeSignature/);
+  assert.match(payments, /auth\.getUser\(token\)/);
+  assert.match(payments, /organization_memberships/);
 });
