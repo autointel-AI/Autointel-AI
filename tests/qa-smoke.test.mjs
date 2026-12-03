@@ -56,6 +56,7 @@ test("database migrations required by the expanded workflows are present in sour
     "../supabase/migrations/20261203071000_service_appointment_security_hardening.sql",
     "../supabase/migrations/20261203072000_service_appointment_branch_link_guard.sql",
     "../supabase/migrations/20261203073000_service_appointment_fk_indexes.sql",
+    "../supabase/migrations/20261203080000_inspection_repair_order_branch_scope.sql",
   ];
   for (const path of required) {
     const content = await read(path);
@@ -166,4 +167,22 @@ test("service scheduling is branch-scoped, conflict-aware, and connected to the 
   assert.match(branchGuard, /Appointments can only be scheduled at an active branch/);
   assert.match(indexes, /service_appointments_technician_branch_fk_idx/);
   assert.match(indexes, /service_appointment_events_appointment_fk_idx/);
+});
+
+
+test("digital inspections link to repair orders and enforce branch-scoped photo access", async () => {
+  const component = await read("../src/VehicleInspectionCenter.jsx");
+  const migration = await read("../supabase/migrations/20261203080000_inspection_repair_order_branch_scope.sql");
+  assert.match(component, /from\("repair_orders"\)/);
+  assert.match(component, /repair_order_id/);
+  assert.match(component, /branch_id:selectedInspection\?selectedInspection\.branch_id/);
+  assert.match(migration, /add column if not exists branch_id uuid/i);
+  assert.match(migration, /add column if not exists repair_order_id uuid/i);
+  assert.match(migration, /vehicle_inspections_repair_order_org_fk/);
+  assert.match(migration, /same vehicle/);
+  assert.match(migration, /Vehicle inspection branch scope select/);
+  assert.match(migration, /Vehicle inspection photo branch scope select/);
+  assert.match(migration, /Vehicle inspection media branch scope select/);
+  assert.match(migration, /on storage\.objects as restrictive for select/i);
+  assert.match(migration, /grant update \(branch_id, repair_order_id\)/i);
 });
