@@ -61,6 +61,12 @@ CREATE INDEX IF NOT EXISTS payment_receipt_deliveries_org_status_idx
   ON public.payment_receipt_deliveries(organization_id,status,created_at DESC);
 ALTER TABLE public.payment_receipt_deliveries ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.payment_receipt_deliveries FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.payment_receipt_deliveries TO authenticated;
+CREATE POLICY payment_receipt_deliveries_admin_select
+  ON public.payment_receipt_deliveries FOR SELECT TO authenticated
+  USING (EXISTS(SELECT 1 FROM public.organization_memberships m
+    WHERE m.organization_id=payment_receipt_deliveries.organization_id
+      AND m.user_id=(SELECT auth.uid()) AND m.role IN ('owner','admin')));
 COMMENT ON COLUMN public.customers.email_notifications_enabled IS
   'Explicit opt-in for transactional invoice and payment email. Defaults off; not marketing consent.';
 COMMENT ON TABLE public.customer_email_consent_events IS
