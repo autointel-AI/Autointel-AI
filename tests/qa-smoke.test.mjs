@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Vercel daily workflow uses the supported cron route format", async () => {
+  const config = JSON.parse(await read("../vercel.json"));
+  assert.ok(Array.isArray(config.crons), "vercel.json must use a crons array");
+  assert.ok(config.crons.some((cron) =>
+    cron.path === "/api/cron/daily-workflows" && cron.schedule === "0 13 * * *"
+  ), "daily workflow cron must target the API route at 13:00 UTC");
+  assert.equal(config.schedules, undefined, "legacy schedules map must not be present");
+});
+
+test("daily workflow endpoint rejects requests without CRON_SECRET", async () => {
+  const source = await read("../api/cron/daily-workflows.ts");
+  assert.match(source, /const cronSecret\s*=\s*process\.env\.CRON_SECRET/);
+  assert.match(source, /authorization\s*!==\s*`Bearer \$\{cronSecret\}`/);
+  assert.ok(source.indexOf("authorization !==") < source.indexOf("createClient("),
+    "authorization must be checked before creating the privileged Supabase client");
+});
+
+test("AI assistant authenticates the caller and verifies organization membership", async () => {
+  const source = await read("../api/autointel-ai-assistant.ts");
+  assert.match(source, /authorization\.startsWith\("Bearer "\)/);
+  assert.match(source, /db\.auth\.getUser\(token\)/);
+  assert.match(source, /from\("organization_memberships"\)/);
+  assert.match(source, /eq\("organization_id",organizationId\)/);
+  assert.match(source, /eq\("user_id",user\.id\)/);
+});
+
+test("Vehicle Lifecycle is reachable from the main application navigation", async () => {
+  const source = await read("../src/App.jsx");
+  assert.match(source, /\["vehicle_lifecycle","Vehicle Lifecycle"\]/);
+  assert.match(source, /<VehicleLifecycleCenter\s+supabase=\{supabase\}/);
+});
+
+test("database migrations required by the expanded workflows are present in source control", async () => {
+  const required = [
+    "../supabase/migrations/20261202180000_collision_estimate_branch_scope.sql",
+    "../supabase/migrations/20261202183000_collision_claim_lifecycle.sql",
+    "../supabase/migrations/20261202190000_collision_total_loss_analysis.sql",
+    "../supabase/migrations/20261202200000_collision_supplement_review.sql",
+    "../supabase/migrations/20261202210000_customer_digital_estimate_authorization.sql",
+    "../supabase/migrations/20261202220000_collision_final_repair_invoices.sql",
+    "../supabase/migrations/20261202221000_customer_repair_progress_updates.sql",
+    "../supabase/migrations/20261202230000_stripe_connect_payment_accounts.sql",
+    "../supabase/migrations/20261202231000_customer_email_consent_and_receipts.sql",
+    "../supabase/migrations/20261202231100_customer_portal_live_invoice_balances.sql",
+    "../supabase/migrations/20261202235000_parts_supplier_quote_comparison.sql",
+    "../supabase/migrations/20261202241000_supplier_provider_onboarding.sql",
+  ];
+  for (const path of required) {
+    const content = await read(path);
+    assert.ok(content.trim().length > 0, `missing or empty migration: ${path}`);
+  }
+});
