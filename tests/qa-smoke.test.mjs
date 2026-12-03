@@ -158,7 +158,7 @@ test("service scheduling is branch-scoped, conflict-aware, and connected to the 
   assert.match(migration, /assigned_technician_id\)/);
   assert.match(migration, /pg_advisory_xact_lock/);
   assert.match(migration, /overlapping appointment/);
-  assert.match(migration, /AS RESTRICTIVE FOR SELECT/);
+  assert.match(migration, /AS RESTRICTIVE FOR SELECT/i);
   assert.match(migration, /service_appointment_events/);
   assert.match(security, /security definer/i);
   assert.match(security, /Service appointment event branch scope select/);
