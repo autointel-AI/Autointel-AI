@@ -47,7 +47,7 @@ function VehicleFitmentPanel(){
    <label style={{color:gold,fontSize:12}}>Trim<input value={vehicle.trim} onChange={e=>set("trim",e.target.value)} placeholder="e.g. XSE" style={field}/></label>
    <label style={{color:gold,fontSize:12}}>Engine<input value={vehicle.engine} onChange={e=>set("engine",e.target.value)} placeholder="Engine / displacement" style={field}/></label>
    <label style={{color:gold,fontSize:12}}>VIN (optional)<input value={vehicle.vin} onChange={e=>set("vin",e.target.value.toUpperCase())} maxLength={17} placeholder="17-character VIN" style={field}/></label>
-   <div style={{display:"flex",alignItems:"end"}}><button type="submit" disabled={busy||vehicle.vin.trim().length!==17} style={{width:"100%",padding:11,border:0,borderRadius:8,background:"#d4af37",color:"#111",fontWeight:800,cursor:"pointer",opacity:busy||vehicle.vin.trim().length!==17?.6:1}}>{busy?"Decoding…":"Decode VIN"}</button></div>
+   <div style={{display:"flex",alignItems:"end"}}><button type="submit" disabled={busy||vehicle.vin.trim().length!==17} style={{width:"100%",padding:11,border:0,borderRadius:8,background:"#d4af37",color:"#111",fontWeight:800,cursor:"pointer",opacity:(busy||vehicle.vin.trim().length!==17)?0.6:1}}>{busy?"Decoding…":"Decode VIN"}</button></div>
   </form>
   {error&&<p role="alert" style={{color:"#ff9999",fontSize:12}}>{error}</p>}
   {notice&&<p role="status" style={{color:"#b8e5bd",fontSize:12}}>{notice}</p>}
