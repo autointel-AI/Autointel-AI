@@ -118,3 +118,17 @@ A deeper static review of the inspection RLS policies found an edge case: older 
 - Converted workspace modules to React lazy-loaded imports and added Suspense boundaries for the customer portal and selected workspace content, so users download feature modules when they open them rather than all at initial load.
 - Updated the service scheduling smoke test to recognize lazy loading. The latest CI run is in progress; the bundle-size improvement is not yet verified until the next preview build completes.
 - The prior preview is READY and available for inspection, but Vercel runtime logs showed no requests in the latest 30-minute window. No browser-based authenticated workflow has been claimed as tested.
+
+
+## Customer portal rental visibility review
+
+Read-only inspection of the staging `rental_contracts` policies found that customer portal users had a permissive self-access policy, but a separate restrictive rental-department SELECT policy could still block customers when a rental contract was assigned to a branch. The restrictive policy previously allowed only workspace-wide rows, organization admins, or branch members in general/rental departments.
+
+- Added `20261203052949_allow_customer_portal_rental_contract_read.sql` to permit an active `customer_portal_access` mapping to satisfy the restrictive SELECT scope only when its organization, customer, and user match the rental contract.
+- Applied the migration to staging and verified the resulting policy definition in `pg_policies`.
+- The existing permissive `rental_contracts_portal_self_select` policy remains in place, so this restrictive exception does not grant customers access to other customers' contracts. INSERT and UPDATE department restrictions were not changed.
+- Added a regression smoke test. Authenticated customer-vs-customer runtime verification is still pending synthetic test identities.
+
+## Migration history alignment
+
+The two staging-only policy migrations are recorded in Supabase staging as versions `20261203052910` and `20261203052949`; the repository migration filenames were aligned to those exact versions so CLI migration history remains consistent.
