@@ -3,9 +3,11 @@ import { supabase } from "./lib/supabase";
 
 const accountTypes = [
   { value: "dealer", label: "Car dealership" },
-  { value: "body_shop", label: "Body shop" },
-  { value: "fleet", label: "Fleet / rental company" },
-  { value: "other", label: "Other automotive business" },
+  { value: "body_shop", label: "Collision / body shop" },
+  { value: "mechanic_shop", label: "Mechanical repair shop" },
+  { value: "rental_company", label: "Vehicle rental company" },
+  { value: "fleet", label: "Fleet management company" },
+  { value: "towing_company", label: "Towing / transportation company" },
 ];
 
 export default function AuthGate({ children }) {
