@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS public.customer_repair_updates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
   customer_id uuid NOT NULL,
-  repair_order_id uuid NOT NULL REFERENCES public.repair_orders(id) ON DELETE RESTRICT,
+  repair_order_id uuid NOT NULL,
   stage text NOT NULL CHECK (stage IN (
     'checked_in','diagnosis','estimate_pending','waiting_customer_approval',
     'waiting_insurance_approval','waiting_for_parts','repairs_in_progress',
