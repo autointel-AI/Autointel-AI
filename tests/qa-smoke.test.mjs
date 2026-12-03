@@ -95,3 +95,13 @@ test("signup and workspace setup support the platform's distinct automotive busi
   assert.match(app, /requested_account_type/);
   assert.match(app, /supportedTypes\.includes\(requestedType\)/);
 });
+
+
+test("employee time-record administration is accurately restricted to workspace owners and admins", async () => {
+  const source = await read("../src/EmployeeManagement.jsx");
+  const migration = await read("../supabase/migrations/202612020006_employee_attendance_branch_access.sql");
+  assert.match(source, /\["owner","admin"\]\.includes\(myRole\)/);
+  assert.match(source, /Owner or admin access is required to review or correct team time records/);
+  assert.match(migration, /m\.role in \('owner','admin'\)/);
+  assert.doesNotMatch(source, /Manager access required to review team time records/);
+});
