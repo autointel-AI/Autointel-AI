@@ -26,8 +26,8 @@ CREATE TABLE IF NOT EXISTS public.customer_email_consent_events (
 CREATE INDEX IF NOT EXISTS customer_email_consent_events_customer_idx
   ON public.customer_email_consent_events(organization_id,customer_id,recorded_at DESC);
 ALTER TABLE public.customer_email_consent_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.customer_email_consent_events FROM PUBLIC, anon, authenticated;
 GRANT SELECT,INSERT ON public.customer_email_consent_events TO authenticated;
-REVOKE UPDATE,DELETE ON public.customer_email_consent_events FROM authenticated;
 CREATE POLICY customer_email_consent_events_admin_select
   ON public.customer_email_consent_events FOR SELECT TO authenticated
   USING (EXISTS(SELECT 1 FROM public.organization_memberships m
