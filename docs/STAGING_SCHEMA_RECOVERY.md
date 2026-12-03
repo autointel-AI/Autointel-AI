@@ -123,3 +123,7 @@ Four Edge Functions are deployed to staging: `autointel-ai-assistant` (JWT verif
 - Added smoke coverage and a Deno type-check step for this Edge Function.
 - Invite email delivery requires Supabase Auth email delivery to be configured and the request's trusted HTTPS origin to be included in Supabase Auth redirect URLs. Existing-account invitations are not yet supported by the invite endpoint; it returns a clear error rather than silently granting membership.
 - The staging Auth project still has zero users. No invitation emails were sent and no Auth identities or synthetic business records were created during this work.
+- Latest GitHub Actions run #216 passed for commit `01a75212f1be745f07d8ffe12946bfe586ac38ce`, including app build, smoke tests, and the new `organization-employees` Deno type-check.
+- Vercel Preview environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are configured only for branch `feature/collections-hardening`, targeting the staging Supabase project. Production environment variables were not changed.
+- A Preview deployment was attempted for the verified branch commit but Vercel rejected it with the account's `api-deployments-free-per-day` limit (more than 100 deployment requests; retry after 24 hours). No deployment was created and no production target was requested.
+- Authenticated runtime testing remains blocked until Vercel allows a staging-backed Preview deployment and test identities can be created through Supabase Auth. No passwords, synthetic Auth rows, or test business data were fabricated.
