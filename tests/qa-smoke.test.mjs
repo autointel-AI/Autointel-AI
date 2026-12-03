@@ -118,3 +118,19 @@ test("branch managers receive only assigned-branch time access with audited corr
   assert.match(assignmentAdmin, /DROP POLICY IF EXISTS "Admins update branch assignments"/);
   assert.match(assignmentAdmin, /WITH CHECK \(private\.is_org_admin\(organization_id\)\)/);
 });
+
+test("organization employee edge function authenticates invitations and scopes membership", async () => {
+  const source = await read("../supabase/functions/organization-employees/index.ts");
+  const app = await read("../src/App.jsx");
+  assert.match(source, /Authorization/);
+  assert.match(source, /admin\.auth\.getUser\(token\)/);
+  assert.match(source, /organization_memberships/);
+  assert.match(source, /organization_employee_invites/);
+  assert.match(source, /membership\.role/);
+  assert.match(source, /autointel_invitation_id/);
+  assert.match(source, /inviteUserByEmail/);
+  assert.match(source, /expires_at/);
+  assert.match(source, /role === "admin"/);
+  assert.match(app, /hasEmployeeInvite/);
+  assert.match(app, /organization-employees/);
+});
