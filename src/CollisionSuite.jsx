@@ -43,6 +43,7 @@ function TotalLossWorksheet({ record, onSave }) {
 
 export default function CollisionSuite({ supabase, org, user, vehicles=[], branches=[] }) {
   const [records,setRecords] = useState([]);
+  const [customers,setCustomers] = useState([]);
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
@@ -50,7 +51,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
   const [showForm,setShowForm] = useState(false);
   const [branchFilter,setBranchFilter] = useState("all");
   const [form,setForm] = useState({
-    estimate_number:"", estimate_type:"initial", parent_estimate_id:"", branch_id:"", customer_name:"",
+    estimate_number:"", estimate_type:"initial", parent_estimate_id:"", branch_id:"", customer_id:"", customer_name:"",
     customer_phone:"", insurer_name:"", claim_number:"", claim_status:"intake", date_of_loss:"", adjuster_name:"", adjuster_email:"", adjuster_phone:"", deductible:0, authorization_status:"pending", vehicle_id:"", vin:"",
     vehicle_year:"", vehicle_make:"", vehicle_model:"", vehicle_trim:"", mileage:"",
     supplement_status:"draft", insurer_approved_amount:"", insurer_response_date:"", insurer_response_notes:"",
@@ -62,9 +63,14 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
   const load = async () => {
     if (!org?.id) return;
     setLoading(true);
-    const { data, error } = await supabase.from("collision_estimates").select("*")
-      .eq("organization_id",org.id).order("created_at",{ascending:false});
-    if (error) setError(error.message); else setRecords(data || []);
+    const [estimateResult,customerResult] = await Promise.all([
+      supabase.from("collision_estimates").select("*").eq("organization_id",org.id).order("created_at",{ascending:false}),
+      supabase.from("customers").select("id,display_name,email,phone").eq("organization_id",org.id).order("display_name",{ascending:true})
+    ]);
+    if (estimateResult.error) setError(estimateResult.error.message);
+    else setRecords(estimateResult.data || []);
+    if (customerResult.error) setError(customerResult.error.message);
+    else setCustomers(customerResult.data || []);
     setLoading(false);
   };
   useEffect(()=>{ load(); },[org?.id]);
@@ -85,6 +91,10 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     const v = vehicles.find(x=>x.id===id);
     setForm(f=>({...f,vehicle_id:id,vin:v?.vin||"",vehicle_year:v?.year||"",vehicle_make:v?.make||"",vehicle_model:v?.model||"",vehicle_trim:v?.trim||"",mileage:v?.mileage||""}));
   };
+  const chooseCustomer = id => {
+    const c = customers.find(x=>x.id===id);
+    setForm(f=>({...f,customer_id:id,customer_name:c?.display_name||f.customer_name,customer_phone:c?.phone||f.customer_phone}));
+  };
   const updateLine = (id,key,value) => setLines(rows=>rows.map(x=>{ if(x.id!==id)return x; if(key==="operation"){const rate=value==="body"?Number(form.body_labor_rate||0):value==="paint"?Number(form.paint_labor_rate||0):value==="mechanical"?Number(form.mechanical_labor_rate||0):0;return {...x,operation:value,rate};} return {...x,[key]:value};}));
 
   const save = async e => {
@@ -93,7 +103,9 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     setSaving(true); setError(""); setNotice("");
     try {
       const payload = {
-        organization_id:org.id, created_by:user.id, branch_id:form.branch_id||null, vehicle_id:form.vehicle_id||null,
+        organization_id:org.id, created_by:user.id, branch_id:form.branch_id||null,
+        customer_id:form.estimate_type==="supplement"?(records.find(x=>x.id===form.parent_estimate_id)?.customer_id||form.customer_id||null):(form.customer_id||null),
+        vehicle_id:form.vehicle_id||null,
         parent_estimate_id:form.estimate_type==="supplement"?(form.parent_estimate_id||null):null,
         estimate_number:form.estimate_number||null, estimate_type:form.estimate_type,
         version_number:form.estimate_type==="supplement" ? (records.find(x=>x.id===form.parent_estimate_id)?.version_number||1)+1 : 1,
@@ -101,7 +113,8 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
         insurer_approved_amount:form.estimate_type==="supplement"&&form.insurer_approved_amount!==""?Number(form.insurer_approved_amount):null,
         insurer_response_date:form.estimate_type==="supplement"?(form.insurer_response_date||null):null,
         insurer_response_notes:form.estimate_type==="supplement"?(form.insurer_response_notes||null):null,
-        customer_name:form.customer_name, customer_phone:form.customer_phone||null,
+        customer_name:form.estimate_type==="supplement"?(records.find(x=>x.id===form.parent_estimate_id)?.customer_name||form.customer_name):form.customer_name,
+        customer_phone:form.estimate_type==="supplement"?(records.find(x=>x.id===form.parent_estimate_id)?.customer_phone||form.customer_phone||null):(form.customer_phone||null),
         insurer_name:form.insurer_name||null, claim_number:form.claim_number||null,
         claim_status:form.claim_status, date_of_loss:form.date_of_loss||null,
         adjuster_name:form.adjuster_name||null, adjuster_email:form.adjuster_email||null,
@@ -136,6 +149,19 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     setRecords(rows=>rows.map(row=>row.id===id?{...row,...changes}:row));
     setNotice("Claim workflow updated.");
   };
+  const createFinalInvoice = async record => {
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const {data,error:invoiceError}=await supabase.rpc("create_collision_final_invoice",{p_estimate_id:record.id});
+      if(invoiceError) throw invoiceError;
+      const result=Array.isArray(data)?data[0]:data;
+      if(!result?.invoice_id) throw new Error("Invoice creation returned no invoice reference.");
+      const now=new Date().toISOString();
+      setRecords(rows=>rows.map(row=>(row.id===record.id||(row.parent_estimate_id===record.id&&["approved","partially_approved"].includes(row.supplement_status)))?{...row,final_invoice_id:result.invoice_id,final_invoice_created_at:now}:row));
+      setNotice("Final repair invoice "+(result.document_number||result.invoice_id.slice(0,8))+" created in Collections & Payments for $"+Number(result.total_amount||0).toFixed(2)+".");
+    } catch(e) { setError(e.message||"Could not create final repair invoice."); }
+    finally { setSaving(false); }
+  };
   const money = n => "$"+Number(n||0).toFixed(2);
   const field = (title,name,type="text") => <label style={label} key={name}>{title}<input style={input} type={type} value={form[name]} onChange={e=>setForm(f=>({...f,[name]:e.target.value}))}/></label>;
 
@@ -157,6 +183,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(185px,1fr))",gap:12}}>
         <label style={label}>Branch<select style={input} value={form.branch_id} onChange={e=>setForm(f=>({...f,branch_id:e.target.value}))}><option value="">Workspace-wide / unassigned</option>{branches.filter(b=>b.is_active).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
         {field("Estimate number","estimate_number")}
+        <label style={label}>Link billing customer<select style={input} value={form.customer_id} onChange={e=>chooseCustomer(e.target.value)}><option value="">Select customer record…</option>{customers.map(c=><option key={c.id} value={c.id}>{c.display_name}{c.email?" · "+c.email:""}</option>)}</select></label>
         {field("Customer name *","customer_name")}
         {field("Customer phone","customer_phone","tel")}
         {field("Insurance company","insurer_name")}
@@ -208,12 +235,12 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
       </div>
       <label style={label}>Estimator notes / damage observations<textarea style={{...input,minHeight:90}} value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}/></label>
       <button type="submit" disabled={saving} style={{...button,marginTop:16}}>{saving?"Saving…":"Save collision estimate"}</button>
-      <p style={{color:"#999",fontSize:11}}>Preliminary software calculations only. Verify labor operations, parts pricing, tax rules, OEM procedures and insurer requirements before submitting an estimate.</p>
+      <p style={{color:"#999",fontSize:11}}>Preliminary software calculations only. Verify labor operations, parts pricing, tax rules, OEM procedures and insurer requirements before submitting an estimate. Link a customer record to enable final billing.</p>
     </form>}
     <div style={panel}>
       <h3 style={{color:gold,marginTop:0}}>Collision estimate history</h3>
       {loading?<p style={{color:"#aaa"}}>Loading estimates…</p>:visibleRecords.length===0?<p style={{color:"#aaa"}}>No collision estimates in this branch filter. Create your first estimate above.</p>:
-      <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:900}}><thead><tr>{["Estimate","Customer / Claim","Vehicle","Branch","Claim stage","Authorization","Supplement review","Approved amount","Estimate status","Created"].map(x=><th key={x} style={{textAlign:"left",color:gold,padding:10,borderBottom:"1px solid #57451d"}}>{x}</th>)}</tr></thead><tbody>{visibleRecords.map(x=><tr key={x.id}>{[x.estimate_number||x.id.slice(0,8),[x.customer_name,x.claim_number].filter(Boolean).join(" / "),[x.vehicle_year,x.vehicle_make,x.vehicle_model].filter(Boolean).join(" ")||x.vin||"—",branches.find(b=>b.id===x.branch_id)?.name||"Workspace-wide",<select style={{...input,minWidth:150}} value={x.claim_status||"intake"} onChange={e=>updateClaim(x.id,{claim_status:e.target.value})}>{[["intake","Intake"],["inspection","Inspection"],["estimate_in_progress","Estimate in progress"],["submitted","Submitted"],["supplement_requested","Supplement requested"],["approved","Approved"],["repair_authorized","Repair authorized"],["in_repair","In repair"],["quality_check","Quality check"],["ready_for_delivery","Ready for delivery"],["closed","Closed"],["denied","Denied"],["total_loss","Total loss"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>,<select style={{...input,minWidth:130}} value={x.authorization_status||"pending"} onChange={e=>updateClaim(x.id,{authorization_status:e.target.value})}>{[["pending","Pending"],["requested","Requested"],["authorized","Authorized"],["declined","Declined"],["not_required","Not required"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>,x.estimate_type==="supplement"?<select style={{...input,minWidth:145}} value={x.supplement_status||"draft"} onChange={e=>updateClaim(x.id,{supplement_status:e.target.value})}><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="under_review">Under review</option><option value="needs_information">More info requested</option><option value="partially_approved">Partially approved</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>:"—",x.insurer_approved_amount==null?"—":money(x.insurer_approved_amount),x.status,new Date(x.created_at).toLocaleDateString()].map((v,i)=><td key={i} style={{padding:10,borderBottom:"1px solid #302715",color:"#ddd"}}>{v}</td>)}</tr>)}</tbody></table></div>}
+      <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:1250}}><thead><tr>{["Estimate","Customer / Claim","Billing customer","Vehicle","Branch","Claim stage","Authorization","Supplement review","Approved amount","Estimate status","Final invoice","Created"].map(x=><th key={x} style={{textAlign:"left",color:gold,padding:10,borderBottom:"1px solid #57451d"}}>{x}</th>)}</tr></thead><tbody>{visibleRecords.map(x=><tr key={x.id}>{[x.estimate_number||x.id.slice(0,8),[x.customer_name,x.claim_number].filter(Boolean).join(" / "),<select style={{...input,minWidth:180}} value={x.customer_id||""} disabled={!!x.final_invoice_id} onChange={e=>{const c=customers.find(v=>v.id===e.target.value);updateClaim(x.id,{customer_id:e.target.value||null,customer_name:c?.display_name||x.customer_name,customer_phone:c?.phone||x.customer_phone});}}><option value="">Link billing customer…</option>{customers.map(c=><option key={c.id} value={c.id}>{c.display_name}</option>)}</select>,[x.vehicle_year,x.vehicle_make,x.vehicle_model].filter(Boolean).join(" ")||x.vin||"—",branches.find(b=>b.id===x.branch_id)?.name||"Workspace-wide",<select style={{...input,minWidth:150}} value={x.claim_status||"intake"} onChange={e=>updateClaim(x.id,{claim_status:e.target.value})}>{[["intake","Intake"],["inspection","Inspection"],["estimate_in_progress","Estimate in progress"],["submitted","Submitted"],["supplement_requested","Supplement requested"],["approved","Approved"],["repair_authorized","Repair authorized"],["in_repair","In repair"],["quality_check","Quality check"],["ready_for_delivery","Ready for delivery"],["closed","Closed"],["denied","Denied"],["total_loss","Total loss"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>,<select style={{...input,minWidth:130}} value={x.authorization_status||"pending"} onChange={e=>updateClaim(x.id,{authorization_status:e.target.value})}>{[["pending","Pending"],["requested","Requested"],["authorized","Authorized"],["declined","Declined"],["not_required","Not required"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>,x.estimate_type==="supplement"?<select style={{...input,minWidth:145}} value={x.supplement_status||"draft"} onChange={e=>updateClaim(x.id,{supplement_status:e.target.value})}><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="under_review">Under review</option><option value="needs_information">More info requested</option><option value="partially_approved">Partially approved</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>:"—",x.insurer_approved_amount==null?"—":money(x.insurer_approved_amount),x.status,x.final_invoice_id?<span style={{color:"#b8e5bd"}}>Invoiced · {x.final_invoice_id.slice(0,8)}</span>:x.estimate_type==="initial"?<button type="button" style={{...button,padding:"8px 10px"}} disabled={saving||!x.customer_id||!["authorized","not_required"].includes(x.authorization_status)||!["approved","repair_authorized","in_repair","quality_check","ready_for_delivery","closed"].includes(x.claim_status)} onClick={()=>createFinalInvoice(x)}>Create final invoice</button>:"Billed with original estimate",new Date(x.created_at).toLocaleDateString()].map((v,i)=><td key={i} style={{padding:10,borderBottom:"1px solid #302715",color:"#ddd"}}>{v}</td>)}</tr>)}</tbody></table></div>}
     </div>
     {visibleRecords.filter(x=>x.claim_status==="total_loss").map(x=><TotalLossWorksheet key={x.id} record={x} onSave={async(id,changes)=>{const {error:updateError}=await supabase.from("collision_estimates").update(changes).eq("id",id).eq("organization_id",org.id);if(updateError)throw updateError;setRecords(rows=>rows.map(row=>row.id===id?{...row,...changes}:row));}}/>)}
   </section>;
