@@ -195,7 +195,7 @@ export default function CustomerHub({ supabase, org, user, role, initialCustomer
                 {row.action_type==="estimate_approval"&&<button style={button} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"accepted")}>Accept estimate approval</button>}<button style={{...button,background:"#292313",color:gold}} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"completed")}>Mark handled</button>
                 <button style={{...button,background:"#432323",color:"#fff"}} disabled={portalBusy} onClick={()=>updatePortalRequest(row,"declined")}>Decline</button>
               </div>}
-              {row.business_response&&<p style={{color:"#b8e5bd",fontSize:12}}>{row.business_response}</p>}
+              {row.signature_name&&<div style={{background:"#101010",border:"1px solid #57451d",borderRadius:8,padding:10,marginTop:8,color:"#e7d7a5",fontSize:12}}><strong>Customer electronic acknowledgment</strong><div>Name: {row.signature_name}</div><div>Captured: {row.signature_captured_at?new Date(row.signature_captured_at).toLocaleString():"Timestamp unavailable"}</div><div>Method: Typed-name acknowledgment</div></div>}{row.business_response&&<p style={{color:"#b8e5bd",fontSize:12}}>{row.business_response}</p>}
             </div>):<p style={{color:"#888",fontSize:12}}>No customer portal requests yet.</p>}
           </section>}
           {rows("Linked vehicles",related.vehicles,v=><><strong>{[v.year,v.make,v.model].filter(Boolean).join(" ")}</strong><div style={{color:"#aaa",fontSize:12}}>{v.vin} · {v.status}</div></>)}
