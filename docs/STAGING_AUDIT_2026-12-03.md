@@ -62,3 +62,14 @@ Create synthetic identities through Supabase Auth, not direct inserts into `auth
 - Added source-level smoke-test coverage for the pagination and adjustment calculations.
 - Latest code commit at the time of this addendum: `b740d11909d2e0dad18a02d9627b832f37048cc8`.
 - Latest combined commit status still reports Vercel deployment/build-rate-limit failures. No new GitHub Actions workflow run was returned for this commit, so the new changes are **not yet CI-verified**. The earlier successful CI run applies to the earlier commit only.
+
+
+## Verification update — 2026-12-03 UTC
+
+- Fresh GitHub Actions run **#255** for commit `b740d11909d2e0dad18a02d9627b832f37048cc8` completed successfully.
+- Verified job steps: production bundle build, application smoke tests, Vercel API TypeScript validation, and type checks for parts inventory, Stripe payments, customer notifications, and organization employees Edge Functions all passed.
+- This verifies the current Owner Command Center pagination and AR/AP adjustment smoke-test additions at build/static-test level. It does **not** replace authenticated runtime testing.
+- A fresh read-only inventory of the staging project still reports: 0 Auth users, 0 organizations, 0 organization memberships, 0 branches, and 0 service appointments.
+- The connected Supabase toolset currently exposes database/schema and project operations but no Auth Admin user-provisioning action. Do not insert rows directly into `auth.users`, and do not invoke the invitation function with real email addresses just to manufacture fixtures. Authenticated tests remain BLOCKED until synthetic staging identities can be created through the supported Supabase Auth signup/Admin flow.
+- Vercel preview remains blocked by the previously observed deployment-rate limit. Do not retry before the limit window resets; production remains untouched.
+- No merge, production migration, production Edge Function deployment, or production release has occurred.
