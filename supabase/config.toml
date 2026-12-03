@@ -1,2 +1,5 @@
 [functions.stripe-payments]
 verify_jwt = false
+
+[functions.customer-notifications]
+verify_jwt = false
