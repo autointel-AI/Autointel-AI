@@ -17,12 +17,12 @@ create index if not exists vehicle_inspections_branch_org_idx
 create index if not exists vehicle_inspections_repair_order_org_idx
   on public.vehicle_inspections(repair_order_id, organization_id)
   where repair_order_id is not null;
-create index if not exists vehicle_inspections_branch_org_fk_idx
-  on public.vehicle_inspections(branch_id, organization_id)
-  where branch_id is not null;
-create index if not exists vehicle_inspections_repair_order_org_fk_idx
-  on public.vehicle_inspections(repair_order_id, organization_id)
-  where repair_order_id is not null;
+create index if not exists vehicle_inspections_vehicle_org_fk_idx
+  on public.vehicle_inspections(vehicle_id, organization_id);
+create index if not exists vehicle_inspection_photos_inspection_fk_idx
+  on public.vehicle_inspection_photos(inspection_id, organization_id, vehicle_id);
+create index if not exists vehicle_inspection_photos_created_by_fk_idx
+  on public.vehicle_inspection_photos(created_by);
 
 create or replace function private.guard_vehicle_inspection_links()
 returns trigger
