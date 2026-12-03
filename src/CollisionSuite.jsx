@@ -7,6 +7,40 @@ const button = { background:"linear-gradient(135deg,#f0d477,#b58b24)", color:"#1
 const label = { display:"grid", gap:6, color:gold, fontSize:12 };
 const blankLine = () => ({ id: crypto.randomUUID(), operation:"body", description:"", quantity:1, rate:75 });
 
+
+function TotalLossWorksheet({ record, onSave }) {
+  const [values,setValues] = useState({base_market_value:"",mileage_adjustment:0,condition_adjustment:0,options_adjustment:0,sales_tax_rate:0,fees:0,deductible:record.deductible||0,loan_payoff:0,owner_retained_salvage:0,comps_notes:"",...(record.total_loss_analysis||{})});
+  const [saving,setSaving] = useState(false);
+  const [message,setMessage] = useState("");
+  const num = key => Number(values[key]||0);
+  const acv = num("base_market_value")+num("mileage_adjustment")+num("condition_adjustment")+num("options_adjustment");
+  const tax = acv*num("sales_tax_rate")/100;
+  const settlement = acv+tax+num("fees")-num("deductible")-num("owner_retained_salvage");
+  const equity = settlement-num("loan_payoff");
+  const money = n => "$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const set = (key,value) => setValues(v=>({...v,[key]:value}));
+  const fields = [["Base pre-loss market value","base_market_value"],["Mileage adjustment (+/-)","mileage_adjustment"],["Condition adjustment (+/-)","condition_adjustment"],["Options adjustment (+/-)","options_adjustment"],["Sales tax rate (%)","sales_tax_rate"],["Other applicable fees","fees"],["Deductible","deductible"],["Loan payoff","loan_payoff"],["Owner-retained salvage deduction","owner_retained_salvage"]];
+  const save = async () => {
+    setSaving(true);setMessage("");
+    try { await onSave(record.id,{total_loss_analysis:{...values,calculated_acv:Number(acv.toFixed(2)),estimated_tax:Number(tax.toFixed(2)),estimated_settlement:Number(settlement.toFixed(2)),estimated_equity:Number(equity.toFixed(2)),updated_at:new Date().toISOString()}}); setMessage("Worksheet saved."); }
+    catch(e){setMessage(e.message||"Could not save worksheet.");}
+    finally{setSaving(false);}
+  };
+  return <div style={{...panel,marginTop:12,background:"#101010"}}>
+    <h4 style={{color:gold,margin:"0 0 8px"}}>Total-loss valuation worksheet · {record.estimate_number||record.id.slice(0,8)}</h4>
+    <p style={{color:"#aaa",fontSize:12,marginTop:0}}>Internal estimate only — not an appraisal, insurer valuation, or settlement offer. Document comparable vehicles and verify policy/state requirements.</p>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10}}>
+      {fields.map(([title,key])=><label key={key} style={label}>{title}<input style={input} type="number" step="0.01" value={values[key]??0} onChange={e=>set(key,e.target.value)}/></label>)}
+    </div>
+    <label style={{...label,marginTop:10}}>Comparable vehicles / valuation notes<textarea style={{...input,minHeight:70}} value={values.comps_notes||""} onChange={e=>set("comps_notes",e.target.value)} placeholder="Record source, date, mileage, trim, condition and adjustments."/></label>
+    <div style={{...panel,background:"#080808",marginTop:12,marginBottom:10}}>
+      {[["Adjusted estimated ACV",acv],["Estimated sales tax",tax],["Estimated net settlement",settlement],["Estimated equity / (shortfall)",equity]].map(([k,v])=><div key={k} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"6px 0",color:k==="Estimated net settlement"?gold:"#ddd"}}><span>{k}</span><strong>{money(v)}</strong></div>)}
+    </div>
+    <button type="button" style={button} disabled={saving} onClick={save}>{saving?"Saving…":"Save valuation worksheet"}</button>
+    {message&&<span style={{color:"#b8e5bd",marginLeft:10,fontSize:12}}>{message}</span>}
+  </div>;
+}
+
 export default function CollisionSuite({ supabase, org, user, vehicles=[], branches=[] }) {
   const [records,setRecords] = useState([]);
   const [loading,setLoading] = useState(true);
@@ -166,5 +200,6 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
       {loading?<p style={{color:"#aaa"}}>Loading estimates…</p>:visibleRecords.length===0?<p style={{color:"#aaa"}}>No collision estimates in this branch filter. Create your first estimate above.</p>:
       <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:900}}><thead><tr>{["Estimate","Customer / Claim","Vehicle","Branch","Claim stage","Authorization","Estimate status","Created"].map(x=><th key={x} style={{textAlign:"left",color:gold,padding:10,borderBottom:"1px solid #57451d"}}>{x}</th>)}</tr></thead><tbody>{visibleRecords.map(x=><tr key={x.id}>{[x.estimate_number||x.id.slice(0,8),[x.customer_name,x.claim_number].filter(Boolean).join(" / "),[x.vehicle_year,x.vehicle_make,x.vehicle_model].filter(Boolean).join(" ")||x.vin||"—",branches.find(b=>b.id===x.branch_id)?.name||"Workspace-wide",<select style={{...input,minWidth:150}} value={x.claim_status||"intake"} onChange={e=>updateClaim(x.id,{claim_status:e.target.value})}>{[["intake","Intake"],["inspection","Inspection"],["estimate_in_progress","Estimate in progress"],["submitted","Submitted"],["supplement_requested","Supplement requested"],["approved","Approved"],["repair_authorized","Repair authorized"],["in_repair","In repair"],["quality_check","Quality check"],["ready_for_delivery","Ready for delivery"],["closed","Closed"],["denied","Denied"],["total_loss","Total loss"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>,<select style={{...input,minWidth:130}} value={x.authorization_status||"pending"} onChange={e=>updateClaim(x.id,{authorization_status:e.target.value})}>{[["pending","Pending"],["requested","Requested"],["authorized","Authorized"],["declined","Declined"],["not_required","Not required"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>,x.status,new Date(x.created_at).toLocaleDateString()].map((v,i)=><td key={i} style={{padding:10,borderBottom:"1px solid #302715",color:"#ddd"}}>{v}</td>)}</tr>)}</tbody></table></div>}
     </div>
+    {visibleRecords.filter(x=>x.claim_status==="total_loss").map(x=><TotalLossWorksheet key={x.id} record={x} onSave={async(id,changes)=>{const {error:updateError}=await supabase.from("collision_estimates").update(changes).eq("id",id).eq("organization_id",org.id);if(updateError)throw updateError;setRecords(rows=>rows.map(row=>row.id===id?{...row,...changes}:row));}}/>)}
   </section>;
 }
