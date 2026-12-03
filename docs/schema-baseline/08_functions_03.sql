@@ -24,7 +24,7 @@ begin
  on conflict do nothing;
  return new;
 end;
-$function$
+$function$;
 
 
 -- private.sync_vehicle_inspection_lifecycle_event()
@@ -49,7 +49,7 @@ begin
  on conflict do nothing;
  return new;
 end;
-$function$
+$function$;
 
 
 -- private.sync_vehicle_lifecycle_event()
@@ -161,7 +161,7 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 
 -- public.apply_po_receipt_to_inventory()
@@ -182,7 +182,7 @@ begin
     values(new.organization_id,new.inventory_item_id,new.id,'purchase_receipt',delta,new.unit_cost,coalesce(v_notes,'Received against purchase order'),auth.uid());
   end if;
   return new;
-end; $function$
+end; $function$;
 
 
 -- public.create_parts_purchase_order(p_organization_id uuid, p_po_number text, p_vendor_name text, p_expected_date date, p_branch_id uuid, p_tax_amount numeric, p_notes text, p_lines jsonb)
@@ -223,7 +223,7 @@ begin
       (v_line->>'quantity')::numeric,(v_line->>'unit_cost')::numeric,v_user);
   end loop;
   return v_po;
-end; $function$
+end; $function$;
 
 
 -- public.employee_clock_in(p_organization_id uuid, p_branch_id uuid, p_department text)
@@ -255,7 +255,7 @@ begin
   values(p_organization_id,v_user,p_branch_id,nullif(btrim(p_department),''))
   returning id into v_id;
   return v_id;
-end; $function$
+end; $function$;
 
 
 -- public.employee_clock_out(p_time_entry_id uuid)
@@ -273,7 +273,7 @@ begin
   update public.employee_time_breaks set ended_at=clock_timestamp()
     where time_entry_id=p_time_entry_id and ended_at is null;
   update public.employee_time_entries set clocked_out_at=clock_timestamp() where id=p_time_entry_id;
-end; $function$
+end; $function$;
 
 
 -- public.employee_end_break(p_time_entry_id uuid)
@@ -290,5 +290,5 @@ begin
   update public.employee_time_breaks set ended_at=clock_timestamp()
     where time_entry_id=p_time_entry_id and ended_at is null returning id into v_break;
   if v_break is null then raise exception 'No active break found'; end if;
-end; $function$
+end; $function$;
 
