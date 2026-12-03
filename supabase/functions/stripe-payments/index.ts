@@ -61,7 +61,7 @@ Deno.serve(async request=>{
     const webhookSecret=Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET");
 
     const authorization=request.headers.get("authorization")||"";
-    const token=authorization.replace(/^Bearer\\s+/i,"");
+    const token=authorization.replace(/^Bearer\s+/i,"");
     const isWebhook=request.headers.has("stripe-signature");
     if(isWebhook) {
       if(!webhookSecret) return respond({error:"Payment webhook is not configured."},503,origin);
