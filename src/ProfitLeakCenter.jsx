@@ -39,8 +39,8 @@ export default function ProfitLeakCenter({supabase,org,role,onNavigate}){
   const paid=new Map(),credits=new Map(),reversals=new Map();
   raw.payments.forEach(p=>paid.set(p.document_id,(paid.get(p.document_id)||0)+Number(p.amount||0)));
   raw.adjustments.forEach(a=>{
-   const map=a.adjustment_type==="credit_note"?credits:reversals;
-   map.set(a.document_id,(map.get(a.document_id)||0)+Number(a.amount||0));
+   const map=a.adjustment_type==="credit_note"?credits:a.adjustment_type==="payment_reversal"?reversals:null;
+   if(map)map.set(a.document_id,(map.get(a.document_id)||0)+Number(a.amount||0));
   });
   const docs=raw.documents.map(d=>({...d,balance:Math.max(0,Number(d.total_amount||0)-(paid.get(d.id)||0)+(reversals.get(d.id)||0)-(credits.get(d.id)||0))})).filter(d=>d.balance>0.005);
   const overdue=docs.filter(d=>d.due_date&&d.due_date<today);
