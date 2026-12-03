@@ -1,5 +1,6 @@
 -- READ-ONLY schema snapshot generated from production catalog.
--- No business data. Review dependency order and privileges before applying.
+-- Includes non-constraint-backed indexes, including indexes referenced by foreign keys.
+-- Review redundant/unused indexes separately; do not remove them blindly.
 
 CREATE INDEX activity_events_customer_idx ON public.activity_events USING btree (organization_id, customer_id, created_at DESC);
 
@@ -248,6 +249,8 @@ CREATE INDEX vehicle_reports_vehicle_id_idx ON public.vehicle_reports USING btre
 CREATE INDEX vehicle_service_reminders_due_idx ON public.vehicle_service_reminders USING btree (organization_id, status, due_date, due_mileage);
 
 CREATE INDEX vehicles_created_by_idx ON public.vehicles USING btree (created_by);
+
+CREATE UNIQUE INDEX vehicles_id_organization_id_uidx ON public.vehicles USING btree (id, organization_id);
 
 CREATE INDEX vehicles_org_branch_status_idx ON public.vehicles USING btree (organization_id, branch_id, status);
 
