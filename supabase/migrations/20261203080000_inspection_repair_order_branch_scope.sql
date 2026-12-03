@@ -88,9 +88,9 @@ begin
   end if;
   if new.organization_id is distinct from old.organization_id
     or new.vehicle_id is distinct from old.vehicle_id
-    or new.branch_id is distinct from old.branch_id
+    or (old.branch_id is not null and new.branch_id is distinct from old.branch_id)
     or new.created_by is distinct from old.created_by then
-    raise exception 'Inspection organization, branch, vehicle and creator cannot be changed.';
+    raise exception 'Inspection organization, assigned branch, vehicle and creator cannot be changed.';
   end if;
   return new;
 end;
@@ -262,3 +262,5 @@ create policy "Vehicle inspection media branch scope insert"
       else false
     end
   );
+
+grant update (branch_id, repair_order_id) on public.vehicle_inspections to authenticated;
