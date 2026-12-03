@@ -133,12 +133,14 @@ Deno.serve(async request=>{
       let {data:account,error:accountError}=await admin.from("payment_provider_accounts").select("*").eq("organization_id",organizationId).maybeSingle();
       if(accountError) throw accountError;
       if(!account) {
-        const created=await stripeRequest("accounts",stripeSecret,undefined,form({
-          type:"express",country:"US",email:user.email||"",
+        const accountFields:Record<string,string>={
+          type:"express",country:"US",
           "capabilities[card_payments][requested]":"true",
           "capabilities[transfers][requested]":"true",
           "metadata[autointel_organization_id]":organizationId,
-        }));
+        };
+        if(user.email) accountFields.email=user.email;
+        const created=await stripeRequest("accounts",stripeSecret,undefined,form(accountFields));
         const {data:saved,error:saveError}=await admin.from("payment_provider_accounts").insert({
           organization_id:organizationId,provider:"stripe",provider_account_id:created.id,
         }).select("*").single();
