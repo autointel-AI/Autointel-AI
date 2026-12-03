@@ -26,6 +26,8 @@ jobs:
         run: npm install --no-package-lock
       - name: Build production bundle
         run: npm run build
+      - name: Run application smoke tests
+        run: npm test
       - name: Validate Vercel API TypeScript
         run: npx esbuild api/autointel-ai-assistant.ts --bundle --platform=node --packages=external --outfile=/tmp/autointel-ai-assistant.js
       - name: Set up Deno
