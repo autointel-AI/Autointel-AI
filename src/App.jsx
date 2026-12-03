@@ -76,7 +76,7 @@ export default function App(){
    if(supportedTypes.includes(requestedType))setOrgType(requestedType);
    const requestedCompany=a.user.user_metadata?.company_name;
    if(typeof requestedCompany==="string"&&requestedCompany.trim())setOrgName(requestedCompany.trim());
-   const {data:inviteResult,error:inviteError}=await supabase.functions.invoke("organization-employees",{body:{action:"accept"}});if(inviteError)throw new Error("Could not verify your employee invitation. Please refresh or contact your workspace owner.");if(inviteResult?.error)throw new Error(inviteResult.error);
+   const hasEmployeeInvite=Boolean(a.user.user_metadata?.autointel_invitation_id);const {data:inviteResult,error:inviteError}=await supabase.functions.invoke("organization-employees",{body:{action:"accept"}});if(hasEmployeeInvite&&(inviteError||inviteResult?.error))throw new Error("Could not verify your employee invitation. Please refresh or contact your workspace owner.");
    const {data:m,error:me}=await supabase.from("organization_memberships").select("organization_id,role,organizations(id,name,organization_type,subscription_enforcement_enabled)").eq("user_id",a.user.id);
    if(me)throw me;const firstMembership=m?.find(x=>x.organizations);const first=firstMembership?.organizations||null;setOrg(first);setOrgRole(firstMembership?.role||"");
   }catch(e){setError(e.message);}finally{setLoading(false);}
