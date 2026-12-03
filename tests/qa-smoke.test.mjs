@@ -52,6 +52,9 @@ test("database migrations required by the expanded workflows are present in sour
     "../supabase/migrations/20261202241000_supplier_provider_onboarding.sql",
     "../supabase/migrations/20261203040000_collision_estimate_branch_rls_scope.sql",
     "../supabase/migrations/20261203041000_new_feature_fk_indexes_and_policy_cleanup.sql",
+    "../supabase/migrations/20261203070000_service_appointments_and_dispatch.sql",
+    "../supabase/migrations/20261203071000_service_appointment_security_hardening.sql",
+    "../supabase/migrations/20261203072000_service_appointment_branch_link_guard.sql",
   ];
   for (const path of required) {
     const content = await read(path);
@@ -133,4 +136,30 @@ test("organization employee edge function authenticates invitations and scopes m
   assert.match(source, /role === "admin"/);
   assert.match(app, /hasEmployeeInvite/);
   assert.match(app, /organization-employees/);
+});
+
+
+test("service scheduling is branch-scoped, conflict-aware, and connected to the app", async () => {
+  const app = await read("../src/App.jsx");
+  const component = await read("../src/ServiceSchedulingCenter.jsx");
+  const migration = await read("../supabase/migrations/20261203070000_service_appointments_and_dispatch.sql");
+  const security = await read("../supabase/migrations/20261203071000_service_appointment_security_hardening.sql");
+  const branchGuard = await read("../supabase/migrations/20261203072000_service_appointment_branch_link_guard.sql");
+  assert.match(app, /\["service_schedule","Service Scheduling"\]/);
+  assert.match(app, /import ServiceSchedulingCenter from "\.\/ServiceSchedulingCenter"/);
+  assert.match(app, /<ServiceSchedulingCenter\s+supabase=\{supabase\}/);
+  assert.match(app, /service_schedule:\["service_management","mechanical_suite"\]/);
+  assert.match(component, /from\("service_appointments"\)/);
+  assert.match(component, /from\("organization_branch_memberships"\)/);
+  assert.match(component, /Technician and bay conflicts are enforced in the database/);
+  assert.match(migration, /FOREIGN KEY \(branch_id, organization_id\)/);
+  assert.match(migration, /assigned_technician_id\)/);
+  assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /overlapping appointment/);
+  assert.match(migration, /AS RESTRICTIVE FOR SELECT/);
+  assert.match(migration, /service_appointment_events/);
+  assert.match(security, /SECURITY DEFINER/);
+  assert.match(security, /Service appointment event branch scope select/);
+  assert.match(branchGuard, /belongs to a different branch/);
+  assert.match(branchGuard, /Appointments can only be scheduled at an active branch/);
 });
