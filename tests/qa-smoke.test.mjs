@@ -97,12 +97,17 @@ test("signup and workspace setup support the platform's distinct automotive busi
 });
 
 
-test("employee time-record administration is accurately restricted to workspace owners and admins", async () => {
+test("branch managers receive only assigned-branch time access with audited corrections", async () => {
   const source = await read("../src/EmployeeManagement.jsx");
-  const migration = await read("../supabase/migrations/202612020006_employee_attendance_branch_access.sql");
-  assert.match(source, /\["owner","admin"\]\.includes\(myRole\)/);
-  assert.match(source, /Owner or admin access is required to review or correct team time records/);
-  assert.match(source, /The management department is an assignment label, not an administrator role/);
-  assert.match(migration, /m\.role in \('owner','admin'\)/);
-  assert.doesNotMatch(source, /Manager access required to review team time records/);
+  const migration = await read("../supabase/migrations/20261203060000_branch_manager_scoped_time_access.sql");
+  assert.match(source, /is_branch_manager/);
+  assert.match(source, /setBranchManager/);
+  assert.match(source, /entry\.user_id!==user\?\.id/);
+  assert.match(source, /Branch managers only see records for their assigned branch/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS is_branch_manager boolean NOT NULL DEFAULT false/);
+  assert.match(migration, /private\.is_branch_manager\(organization_id, branch_id\)/);
+  assert.match(migration, /e\.branch_id IS NOT NULL AND private\.is_branch_manager/);
+  assert.match(migration, /v_employee = v_user/);
+  assert.match(migration, /manager_correction/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.employee_manager_correct_time/);
 });
