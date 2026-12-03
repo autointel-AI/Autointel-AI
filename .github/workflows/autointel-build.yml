@@ -34,3 +34,5 @@ jobs:
           deno-version: v2.x
       - name: Type-check parts inventory Edge Function
         run: deno check supabase/functions/parts-inventory/index.ts
+      - name: Type-check Stripe payments Edge Function
+        run: deno check supabase/functions/stripe-payments/index.ts
