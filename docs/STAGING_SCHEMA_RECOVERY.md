@@ -114,3 +114,12 @@ Four Edge Functions are deployed to staging: `autointel-ai-assistant` (JWT verif
 - GitHub Actions run #202 passed for commit `62e87f70f868579fc9b048c5c6b35f47a8832f73`, and latest run #206 passed for commit `dab6fc130f3ec301025a375d363805f0913d6349`, including production bundle, smoke tests, Vercel API TypeScript validation, and all three Edge Function typechecks.
 - PR #2 remains open/draft. No production schema, Edge Functions, secrets, or deployments were changed.
 - Added and applied `20261203062000_admin_manage_branch_manager_flags.sql`; any organization owner/admin can now grant or revoke the branch-manager flag on an assignment, even when another admin originally created the assignment. Non-admin users remain excluded by RLS. Latest inventory confirms 23 staging migrations.
+## Employee invitation service recovery — 2026-12-03
+
+- Found that `EmployeeManagement.jsx` called `organization-employees`, but the function was absent from both the development repository and staging deployment.
+- Added `supabase/functions/organization-employees/index.ts` and deployed it to staging as ACTIVE (self-validates bearer tokens; gateway JWT verification is disabled to match the function's explicit token validation).
+- Implemented authenticated membership listing, owner/admin-only invitations, role restrictions (admins cannot invite admins), seven-day invite expiry, invitation acceptance tied to the signed-in user's email and invite metadata, and idempotent membership creation.
+- Updated the app to surface invitation-acceptance failures for invited accounts while preserving normal sign-in when no invitation metadata is present.
+- Added smoke coverage and a Deno type-check step for this Edge Function.
+- Invite email delivery requires Supabase Auth email delivery to be configured and the request's trusted HTTPS origin to be included in Supabase Auth redirect URLs. Existing-account invitations are not yet supported by the invite endpoint; it returns a clear error rather than silently granting membership.
+- The staging Auth project still has zero users. No invitation emails were sent and no Auth identities or synthetic business records were created during this work.
