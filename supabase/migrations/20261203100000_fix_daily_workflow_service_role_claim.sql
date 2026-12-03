@@ -1,4 +1,4 @@
--- Replace the deprecated auth.role() helper while preserving the service-role-only RPC boundary.
+-- Validate the JWT service-role claim while preserving the service-role-only RPC boundary.
 create or replace function public.run_autointel_daily_workflows()
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare
