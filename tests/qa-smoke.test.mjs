@@ -101,7 +101,8 @@ test("employee time-record administration is accurately restricted to workspace 
   const source = await read("../src/EmployeeManagement.jsx");
   const migration = await read("../supabase/migrations/202612020006_employee_attendance_branch_access.sql");
   assert.match(source, /\["owner","admin"\]\.includes\(myRole\)/);
-  assert.match(source, /Owner or admin access is required to review or correct team time records/);\n  assert.match(source, /The management department is an assignment label, not an administrator role/);
+  assert.match(source, /Owner or admin access is required to review or correct team time records/);
+  assert.match(source, /The management department is an assignment label, not an administrator role/);
   assert.match(migration, /m\.role in \('owner','admin'\)/);
   assert.doesNotMatch(source, /Manager access required to review team time records/);
 });
