@@ -198,7 +198,7 @@ test("Profit Leak Detector uses organization-scoped, read-only, explainable find
   assert.match(component, /eq\("organization_id",org\.id\)/);
   assert.match(component, /payment_reversal/);
   assert.match(component, /credit_note/);
-  assert.match(component, /overdue customer balances/);
+  assert.match(component, /overdue customer balances/i);
   assert.match(component, /estimated time extension value/);
   assert.match(component, /not guaranteed savings/);
   assert.doesNotMatch(component, /\.insert\(|\.update\(|\.delete\(|functions\.invoke/);
