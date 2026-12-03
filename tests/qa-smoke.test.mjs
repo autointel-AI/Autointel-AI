@@ -100,6 +100,7 @@ test("signup and workspace setup support the platform's distinct automotive busi
 test("branch managers receive only assigned-branch time access with audited corrections", async () => {
   const source = await read("../src/EmployeeManagement.jsx");
   const migration = await read("../supabase/migrations/20261203060000_branch_manager_scoped_time_access.sql");
+  const rpcBoundary = await read("../supabase/migrations/20261203061000_branch_manager_rpc_security_boundary.sql");
   assert.match(source, /is_branch_manager/);
   assert.match(source, /setBranchManager/);
   assert.match(source, /entry\.user_id!==user\?\.id/);
@@ -110,4 +111,7 @@ test("branch managers receive only assigned-branch time access with audited corr
   assert.match(migration, /v_employee = v_user/);
   assert.match(migration, /manager_correction/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.employee_manager_correct_time/);
+  assert.match(rpcBoundary, /CREATE OR REPLACE FUNCTION public\.employee_manager_correct_time/);
+  assert.match(rpcBoundary, /SECURITY INVOKER/);
+  assert.match(rpcBoundary, /private\.employee_manager_correct_time/);
 });
