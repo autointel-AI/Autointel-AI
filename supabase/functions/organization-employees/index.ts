@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
           }).select("id").single();
       if (createError || !invite) return json({ error: "Could not create the employee invitation." }, 500);
 
-      const appOrigin = Deno.env.get("APP_ORIGIN");
+      const appOrigin = Deno.env.get("APP_ORIGIN") || req.headers.get("origin") || "";
       if (!appOrigin) {
         await admin.from("organization_employee_invites").update({ status: "revoked" }).eq("id", invite.id);
         return json({ error: "The employee invitation redirect URL is not configured for this environment." }, 503);
