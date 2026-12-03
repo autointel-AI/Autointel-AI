@@ -113,3 +113,4 @@ Four Edge Functions are deployed to staging: `autointel-ai-assistant` (JWT verif
 - Security advisor: only the existing INFO for server-only `billing_webhook_events`; health advisor: no findings.
 - GitHub Actions run #202 passed for commit `62e87f70f868579fc9b048c5c6b35f47a8832f73`, including production bundle, smoke tests, Vercel API TypeScript validation, and all three Edge Function typechecks.
 - PR #2 remains open/draft. No production schema, Edge Functions, secrets, or deployments were changed.
+- Added and applied `20261203062000_admin_manage_branch_manager_flags.sql`; any organization owner/admin can now grant or revoke the branch-manager flag on an assignment, even when another admin originally created the assignment. Non-admin users remain excluded by RLS.
