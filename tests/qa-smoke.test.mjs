@@ -55,6 +55,7 @@ test("database migrations required by the expanded workflows are present in sour
     "../supabase/migrations/20261203070000_service_appointments_and_dispatch.sql",
     "../supabase/migrations/20261203071000_service_appointment_security_hardening.sql",
     "../supabase/migrations/20261203072000_service_appointment_branch_link_guard.sql",
+    "../supabase/migrations/20261203073000_service_appointment_fk_indexes.sql",
   ];
   for (const path of required) {
     const content = await read(path);
@@ -145,6 +146,7 @@ test("service scheduling is branch-scoped, conflict-aware, and connected to the 
   const migration = await read("../supabase/migrations/20261203070000_service_appointments_and_dispatch.sql");
   const security = await read("../supabase/migrations/20261203071000_service_appointment_security_hardening.sql");
   const branchGuard = await read("../supabase/migrations/20261203072000_service_appointment_branch_link_guard.sql");
+  const indexes = await read("../supabase/migrations/20261203073000_service_appointment_fk_indexes.sql");
   assert.match(app, /\["service_schedule","Service Scheduling"\]/);
   assert.match(app, /import ServiceSchedulingCenter from "\.\/ServiceSchedulingCenter"/);
   assert.match(app, /<ServiceSchedulingCenter\s+supabase=\{supabase\}/);
@@ -162,4 +164,6 @@ test("service scheduling is branch-scoped, conflict-aware, and connected to the 
   assert.match(security, /Service appointment event branch scope select/);
   assert.match(branchGuard, /belongs to a different branch/);
   assert.match(branchGuard, /Appointments can only be scheduled at an active branch/);
+  assert.match(indexes, /service_appointments_technician_branch_fk_idx/);
+  assert.match(indexes, /service_appointment_events_appointment_fk_idx/);
 });
