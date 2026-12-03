@@ -25,6 +25,9 @@ export default function CustomerHub({ supabase, org, user, role, initialCustomer
   const [portalUserId,setPortalUserId] = useState("");
   const [portalAccess,setPortalAccess] = useState([]);
   const [portalRequests,setPortalRequests] = useState([]);
+  const [repairUpdates,setRepairUpdates] = useState([]);
+  const [progressDrafts,setProgressDrafts] = useState({});
+  const [progressBusy,setProgressBusy] = useState(false);
   const [portalBusy,setPortalBusy] = useState(false);
 
   const loadCustomers = useCallback(async () => {
@@ -43,9 +46,9 @@ export default function CustomerHub({ supabase, org, user, role, initialCustomer
   },[org?.id,selected?.id,supabase]);
 
   const loadProfile = useCallback(async customer => {
-    if (!customer) { setEvents([]); setRelated({vehicles:[],repairs:[],estimates:[],rentals:[],tows:[]}); return; }
+    if (!customer) { setEvents([]); setRelated({vehicles:[],repairs:[],estimates:[],rentals:[],tows:[]}); setRepairUpdates([]); return; }
     setSelected(customer);
-    const [eventRows,vehicles,repairs,estimates,rentals,tows,portalRows,requestRows] = await Promise.all([
+    const [eventRows,vehicles,repairs,estimates,rentals,tows,portalRows,requestRows,progressRows] = await Promise.all([
       supabase.from("activity_events").select("*").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false}).limit(50),
       supabase.from("vehicles").select("id,year,make,model,vin,status").eq("organization_id",org.id).eq("customer_id",customer.id),
       supabase.from("repair_orders").select("id,repair_order_number,status,complaint,created_at").eq("organization_id",org.id).eq("customer_id",customer.id),
@@ -53,14 +56,16 @@ export default function CustomerHub({ supabase, org, user, role, initialCustomer
       supabase.from("rental_contracts").select("id,status,start_at,due_at,daily_rate").eq("organization_id",org.id).eq("customer_id",customer.id),
       supabase.from("tow_jobs").select("id,job_number,job_status,pickup_address,created_at").eq("organization_id",org.id).eq("customer_id",customer.id),
       supabase.from("customer_portal_access").select("id,user_id,is_active,granted_at").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false}),
-      supabase.from("customer_portal_actions").select("*").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false})
+      supabase.from("customer_portal_actions").select("*").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false}),
+      supabase.from("customer_repair_updates").select("id,repair_order_id,stage,message,created_at").eq("organization_id",org.id).eq("customer_id",customer.id).order("created_at",{ascending:false})
     ]);
-    const failure=[eventRows,vehicles,repairs,estimates,rentals,tows,portalRows,requestRows].find(x=>x.error);
+    const failure=[eventRows,vehicles,repairs,estimates,rentals,tows,portalRows,requestRows,progressRows].find(x=>x.error);
     if (failure) { setError(failure.error.message); return; }
     setEvents(eventRows.data || []);
     setRelated({vehicles:vehicles.data||[],repairs:repairs.data||[],estimates:estimates.data||[],rentals:rentals.data||[],tows:tows.data||[]});
     setPortalAccess(portalRows.data||[]);
     setPortalRequests(requestRows.data||[]);
+    setRepairUpdates(progressRows.data||[]);
   },[org?.id,supabase]);
 
   useEffect(()=>{ loadCustomers(); },[loadCustomers]);
@@ -102,6 +107,20 @@ export default function CustomerHub({ supabase, org, user, role, initialCustomer
     if(error) setError(error.message);
     else { setNotice("Customer request updated."); await loadProfile(selected); }
     setPortalBusy(false);
+  };
+
+  const sendRepairProgress = async repair => {
+    if (!selected || !["owner","admin"].includes(role)) return;
+    const draft=progressDrafts[repair.id]||{stage:"diagnosis",message:""};
+    if (!draft.message.trim()) { setError("Enter a short customer-facing repair update."); return; }
+    setProgressBusy(true); setError(""); setNotice("");
+    const {error}=await supabase.from("customer_repair_updates").insert({
+      organization_id:org.id,customer_id:selected.id,repair_order_id:repair.id,
+      stage:draft.stage,message:draft.message.trim(),created_by:user.id
+    });
+    if(error) setError(error.message);
+    else { setProgressDrafts(v=>({...v,[repair.id]:{stage:"diagnosis",message:""}})); setNotice("Repair update published to the customer's portal. No email or text message was sent."); await loadProfile(selected); }
+    setProgressBusy(false);
   };
 
   const togglePortalAccess = async row => {
@@ -199,7 +218,15 @@ export default function CustomerHub({ supabase, org, user, role, initialCustomer
             </div>):<p style={{color:"#888",fontSize:12}}>No customer portal requests yet.</p>}
           </section>}
           {rows("Linked vehicles",related.vehicles,v=><><strong>{[v.year,v.make,v.model].filter(Boolean).join(" ")}</strong><div style={{color:"#aaa",fontSize:12}}>{v.vin} · {v.status}</div></>)}
-          {rows("Repair orders",related.repairs,v=><><strong>RO {v.repair_order_number||"—"}</strong><div style={{color:"#aaa",fontSize:12}}>{v.complaint||"No complaint"} · {v.status}</div></>)}
+          {rows("Repair orders",related.repairs,v=><>
+            <strong>RO {v.repair_order_number||"—"}</strong><div style={{color:"#aaa",fontSize:12}}>{v.complaint||"No complaint"} · {v.status}</div>
+            {repairUpdates.filter(u=>u.repair_order_id===v.id).map(u=><div key={u.id} style={{borderLeft:"2px solid #80652a",padding:"6px 9px",marginTop:7,background:"#101010"}}><strong style={{color:gold,fontSize:12}}>{u.stage.replaceAll("_"," ")}</strong><div style={{fontSize:12,color:"#ddd"}}>{u.message}</div><div style={{fontSize:11,color:"#888"}}>{new Date(u.created_at).toLocaleString()}</div></div>)}
+            {["owner","admin"].includes(role)&&<div style={{display:"grid",gridTemplateColumns:"minmax(140px,1fr) minmax(180px,2fr) auto",gap:7,marginTop:9}}>
+              <select style={input} value={(progressDrafts[v.id]||{}).stage||"diagnosis"} onChange={e=>setProgressDrafts(d=>({...d,[v.id]:{stage:e.target.value,message:d[v.id]?.message||""}}))}>{[["checked_in","Checked in"],["diagnosis","Diagnosis"],["estimate_pending","Estimate pending"],["waiting_customer_approval","Waiting for your approval"],["waiting_insurance_approval","Waiting for insurer approval"],["waiting_for_parts","Waiting for parts"],["repairs_in_progress","Repairs in progress"],["quality_check","Quality check"],["ready_for_pickup","Ready for pickup"],["completed","Completed"],["on_hold","On hold"]].map(([value,title])=><option key={value} value={value}>{title}</option>)}</select>
+              <input style={input} value={(progressDrafts[v.id]||{}).message||""} onChange={e=>setProgressDrafts(d=>({...d,[v.id]:{stage:d[v.id]?.stage||"diagnosis",message:e.target.value}}))} placeholder="Message the customer"/>
+              <button style={button} disabled={progressBusy||!(progressDrafts[v.id]?.message||"").trim()} onClick={()=>sendRepairProgress(v)}>Publish update</button>
+            </div>}
+          </>)}
           {rows("Estimates",related.estimates,v=><><strong>Estimate {v.estimate_number||"—"}</strong><div style={{color:"#aaa",fontSize:12}}>{Number(v.grand_total||0).toLocaleString("en-US",{style:"currency",currency:"USD"})} · {v.status}</div></>)}
           {rows("Rental contracts",related.rentals,v=><><strong>{v.status}</strong><div style={{color:"#aaa",fontSize:12}}>{new Date(v.start_at).toLocaleDateString()} – {new Date(v.due_at).toLocaleDateString()}</div></>)}
           {rows("Tow jobs",related.tows,v=><><strong>Job {v.job_number||"—"}</strong><div style={{color:"#aaa",fontSize:12}}>{v.pickup_address||"Pickup not recorded"} · {v.job_status}</div></>)}
