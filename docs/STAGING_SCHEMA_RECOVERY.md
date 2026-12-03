@@ -91,3 +91,14 @@ The 12 pending feature migrations were then applied to staging. Additional harde
 Production was used read-only and remains untouched. The development PR remains unmerged. No Vercel deployment, production migration, or live Edge Function deployment has occurred.
 
 Four Edge Functions are deployed to staging: `autointel-ai-assistant` (JWT verification on), `parts-inventory` (JWT verification on), `customer-notifications` (self-validates user tokens and automation secret), and `stripe-payments` (self-validates user tokens and Stripe webhook signatures). No third-party AI, Resend, or Stripe credentials were added; real provider calls remain untested. At the latest check, staging has zero Auth users. The authenticated security test matrix is documented in `docs/STAGING_AUTHENTICATED_SECURITY_TEST_PLAN.md`; identity-dependent tests remain blocked until test users are created through Supabase Auth and linked to synthetic organizations/branches. Next: run application-level integration tests against staging, verify authentication/RLS with real test accounts, and resolve remaining legacy migration-history drift. Production release still requires separate explicit approval.
+
+## Latest staging verification — 2026-12-03
+
+- Added and applied `20261203050000_expand_organization_business_types.sql` (recorded in staging as `20261203042155_expand_organization_business_types`). Organization types now include `dealer`, `body_shop`, `mechanic_shop`, `rental_company`, `fleet`, `platform`, and `towing_company`.
+- Signup and workspace setup now offer distinct mechanical-repair and rental-company categories; signup metadata only prefills the editable setup form and does not grant permissions.
+- GitHub Actions build verification run #183 completed successfully for commit `3533a1872ea92c0bf571cb4c31fd38c3bfe9e30c`.
+- Staging now records 20 migrations. The latest inventory reports 67 public base tables, all 67 with RLS enabled, 240 policies across 66 tables, 23 public functions, and 64 trigger-event rows.
+- Latest security advisor: one INFO item for the intentionally server-only `billing_webhook_events` table; no health-advisor findings.
+- Latest performance advisor: 114 legacy unindexed-FK findings and 23 multiple-permissive-policy warnings remain. These are not automatically rewritten: each requires policy semantics/index coverage review before changing it. Unused-index findings are not actionable while staging has no representative workload.
+- Authenticated test gate remains blocked: staging has 0 Auth users, 0 organizations, 0 memberships, 0 branches, and 0 branch memberships. Do not claim RLS isolation or role-based runtime tests have passed until actual authenticated tests run.
+- PR #2 remains open and draft. No production migrations, secrets, Edge Function updates, or deployments were made.
