@@ -29,8 +29,8 @@ create index parts_supplier_quotes_compare_idx
 create index parts_supplier_quotes_branch_idx
   on public.parts_supplier_quotes(organization_id,branch_id,quoted_at desc);
 alter table public.parts_supplier_quotes enable row level security;
+revoke all on public.parts_supplier_quotes from public,anon,authenticated;
 grant select,insert,update on public.parts_supplier_quotes to authenticated;
-revoke delete on public.parts_supplier_quotes from authenticated;
 create policy parts_supplier_quotes_owner_admin_select on public.parts_supplier_quotes
   for select to authenticated using (exists (
     select 1 from public.organization_memberships m
