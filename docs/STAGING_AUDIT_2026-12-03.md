@@ -51,3 +51,14 @@ Create synthetic identities through Supabase Auth, not direct inserts into `auth
 2. Execute the identity matrix in `docs/STAGING_AUTHENTICATED_SECURITY_TEST_PLAN.md` and record actual row counts and errors for each identity.
 3. Fix any demonstrated policy or function authorization failures, then rerun CI and staging advisors.
 4. Keep production unchanged. Do not merge the draft PR or deploy a production release without explicit release approval.
+
+
+## Owner Command Center hardening addendum
+
+- Renamed the existing Executive Manager navigation entry and page heading to **Owner Command Center**; this reuses the existing owner/admin-only dashboard rather than creating a duplicate.
+- Replaced default PostgREST result-window assumptions with 1,000-row pagination for organization-wide task, financial transaction, AR/AP document, payment, adjustment, parts, and core workspace records.
+- Kept the recent activity feed intentionally limited to the latest 30 events.
+- Corrected overdue AR/AP dashboard balances to account for applied credit notes and payment reversals, consistent with the Profit Leak Detector's balance calculation.
+- Added source-level smoke-test coverage for the pagination and adjustment calculations.
+- Latest code commit at the time of this addendum: `b740d11909d2e0dad18a02d9627b832f37048cc8`.
+- Latest combined commit status still reports Vercel deployment/build-rate-limit failures. No new GitHub Actions workflow run was returned for this commit, so the new changes are **not yet CI-verified**. The earlier successful CI run applies to the earlier commit only.
