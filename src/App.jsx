@@ -16,6 +16,7 @@ import AccountsCenter from "./AccountsCenter";
 import CollectionsCenter from "./CollectionsCenter";
 import CustomerPortal from "./CustomerPortal";
 import VehicleIntelligence from "./VehicleIntelligence";
+import VehicleLifecycleCenter from "./VehicleLifecycleCenter";
 import VehicleAcquisitionCenter from "./VehicleAcquisitionCenter";
 import VehicleAppraisalCenter from "./VehicleAppraisalCenter";
 import VehicleInspectionCenter from "./VehicleInspectionCenter";
@@ -24,7 +25,7 @@ import PartsInventoryCenter from "./PartsInventoryCenter";
 import EmployeeTimeClock from "./EmployeeTimeClock";
 import BranchPerformanceCenter from "./BranchPerformanceCenter";
 
-const tabs=[["dashboard","Dashboard"],["opportunities","Opportunity Engine"],["customers","Customer Hub"],["vehicle_intel","Vehicle Intelligence"],["inspections","Vehicle Inspections"],["vehicles","Vehicles"],["parts","Parts & Purchasing"],["branch_reports","Branch Reports"],["time_clock","Time Clock"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["network","AutoIntel Network"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
+const tabs=[["dashboard","Dashboard"],["opportunities","Opportunity Engine"],["customers","Customer Hub"],["vehicle_intel","Vehicle Intelligence"],["inspections","Vehicle Inspections"],["vehicles","Vehicles"],["vehicle_lifecycle","Vehicle Lifecycle"],["parts","Parts & Purchasing"],["branch_reports","Branch Reports"],["time_clock","Time Clock"],["repairs","Repair Orders"],["estimates","Estimates"],["rentals","Rentals"],["collision","Collision Suite"],["tow","Tow Center"],["network","AutoIntel Network"],["vin","VIN & Recalls"],["subscriptions","Subscriptions"],["settings","Settings"]];
 const money=v=>"$"+Number(v||0).toFixed(2);
 const btn={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"12px 16px",fontWeight:800,cursor:"pointer"};
 const input={width:"100%",padding:12,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"};
@@ -173,6 +174,7 @@ export default function App(){
   if(section==="parts")return <PartsInventoryCenter supabase={supabase} org={org} user={user} role={orgRole} data={data}/>;
    if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user} role={orgRole} initialCustomerId={selectedCustomerId}/>;
   if(section==="vehicle_intel")return <VehicleIntelligence supabase={supabase} org={org} user={user} role={orgRole} initialSearch={vehicleIntelSearch}/>;
+  if(section==="vehicle_lifecycle")return <VehicleLifecycleCenter supabase={supabase} org={org} role={orgRole} onNavigate={setSection}/>;
   if(section==="inspections")return <VehicleInspectionCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>;
   if(section==="acquisition_sales")return ["owner","admin"].includes(orgRole)?<VehicleAcquisitionCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Vehicle acquisition and sales financial records are available to owners and admins.</p></div>;
   if(section==="appraisal_pricing")return ["owner","admin"].includes(orgRole)?<VehicleAppraisalCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Appraisal and pricing intelligence is available to owners and admins.</p></div>;
