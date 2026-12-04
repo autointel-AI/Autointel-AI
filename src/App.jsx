@@ -246,7 +246,7 @@ export default function App(){
   if(orgRole==="owner")return true;
   if(id==="platform_admin")return isPlatformAdmin;
   if(["ai_studio","settings","executive","acquisition_sales","appraisal_pricing"].includes(id))return ["owner","admin"].includes(orgRole);
-  if(["subscriptions","collections"].includes(id)&&orgRole!=="owner")return false;
+  if(["subscriptions","collections","profit_leaks"].includes(id)&&orgRole!=="owner")return false;
   if(["finance","accounts","collections","profit_leaks"].includes(id)&&orgRole==="admin")return false;
   const required=sectionPermissions[id];
   if(!required)return true;
