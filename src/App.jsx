@@ -225,7 +225,24 @@ export default function App(){
  };
  const moduleRequirements={service_schedule:["service_management","mechanical_suite"],repairs:["service_management","mechanical_suite"],estimates:["service_management","collision_suite"],rentals:["rental_fleet","loaner_management"],collision:["collision_suite"],tow:["tow_center"]};
  const moduleAllowed=section=>!org?.subscription_enforcement_enabled||!moduleRequirements[section]||(access.hasPlan&&moduleRequirements[section].some(code=>access.modules.includes(code)));
+ const sectionPermissions={
+  dashboard:"dashboard",tasks:"tasks",opportunities:"sales",dealer_tools:"sales",auctions:"sales",acquisition_sales:"sales",appraisal_pricing:"sales",
+  vehicles:"vehicles",vin:"vehicles",vehicle_intel:"vehicles",vehicle_lifecycle:"vehicles",inspections:"vehicles",data_import:"vehicles",
+  customers:"customers",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",visual_repair:"collision",
+  parts:"parts",rentals:"rentals",tow:"tow",branch_reports:"reports",executive:"reports",profit_leaks:"reports",
+  team:"manage_team",settings:"manage_team",time_clock:"tasks",finance:"financials",accounts:"financials",collections:"financials",subscriptions:"subscriptions"
+ };
+ const canAccessSection=id=>{
+  if(orgRole==="owner")return true;
+  if(id==="platform_admin")return isPlatformAdmin;
+  if(id==="ai_studio")return ["owner","admin"].includes(orgRole);
+  if(["finance","accounts","collections","subscriptions"].includes(id)&&orgRole==="admin")return false;
+  const required=sectionPermissions[id];
+  if(!required)return true;
+  return Array.isArray(required)?required.some(key=>orgPermissions?.[key]===true):orgPermissions?.[required]===true;
+ };
  const content=()=>{
+  if(!canAccessSection(section))return <div style={panel}><h2 style={heading}>Access not assigned</h2><p style={{color:"#aaa"}}>Your company administrator has not assigned access to this area. Ask your owner or manager to update your employee permissions.</p></div>;
   if(section==="dealer_tools")return org?.organization_type==="dealer"?<DealerToolsCenter supabase={supabase} org={org} user={user}/>:<div style={panel}><h2 style={heading}>Dealer workspace only</h2><p style={{color:"#aaa"}}>Dealer Tools are available to dealership workspaces.</p></div>;
   if(section==="branch_reports")return <BranchPerformanceCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
    if(section==="time_clock")return <EmployeeTimeClock supabase={supabase} org={org} user={user} role={orgRole}/>;
@@ -238,8 +255,8 @@ export default function App(){
   if(section==="vehicle_intel")return <VehicleIntelligence supabase={supabase} org={org} user={user} role={orgRole} initialSearch={vehicleIntelSearch}/>;
   if(section==="vehicle_lifecycle")return <VehicleLifecycleCenter supabase={supabase} org={org} role={orgRole} onNavigate={setSection}/>;
   if(section==="inspections")return <VehicleInspectionCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>;
-  if(section==="acquisition_sales")return ["owner","admin"].includes(orgRole)?<VehicleAcquisitionCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Vehicle acquisition and sales financial records are available to owners and admins.</p></div>;
-  if(section==="appraisal_pricing")return ["owner","admin"].includes(orgRole)?<VehicleAppraisalCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Appraisal and pricing intelligence is available to owners and admins.</p></div>;
+  if(section==="acquisition_sales")return canAccessSection(section)?<VehicleAcquisitionCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Vehicle acquisition and sales financial records are available to owners and admins.</p></div>;
+  if(section==="appraisal_pricing")return canAccessSection(section)?<VehicleAppraisalCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Appraisal and pricing intelligence is available to owners and admins.</p></div>;
   if(section==="auctions")return <AuctionCenter supabase={supabase} org={org} user={user} role={orgRole} onRefresh={()=>load(org)}/>;
   if(section==="network")return <NetworkCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
   if(section==="opportunities")return <OpportunityEngine supabase={supabase} org={org} user={user} data={data} onNavigate={setSection}/>;
