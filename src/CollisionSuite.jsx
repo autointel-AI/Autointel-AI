@@ -43,10 +43,11 @@ function TotalLossWorksheet({ record, onSave }) {
   </div>;
 }
 
-export default function CollisionSuite({ supabase, org, user, vehicles=[], branches=[], role }) {
+export default function CollisionSuite({ supabase, org, user, vehicles=[], branches=[], role, permissions={} }) {
   const [records,setRecords] = useState([]);
   const [customers,setCustomers] = useState([]);
   const [partsInventory,setPartsInventory] = useState([]);
+  const [supplierQuotes,setSupplierQuotes] = useState([]);
   const [partsInventoryError,setPartsInventoryError] = useState("");
   const [poTarget,setPoTarget] = useState(null);
   const [poVendor,setPoVendor] = useState("");
@@ -72,10 +73,11 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
   const load = async () => {
     if (!org?.id) return;
     setLoading(true);
-    const [estimateResult,customerResult,partsResult] = await Promise.all([
+    const [estimateResult,customerResult,partsResult,quotesResult] = await Promise.all([
       supabase.from("collision_estimates").select("*").eq("organization_id",org.id).order("created_at",{ascending:false}),
       supabase.from("customers").select("id,display_name,email,phone").eq("organization_id",org.id).order("display_name",{ascending:true}),
-      supabase.from("parts_inventory").select("id,sku,part_number,description,category,on_hand,unit_cost,branch_id,is_active").eq("organization_id",org.id).eq("is_active",true).order("description")
+      supabase.from("parts_inventory").select("id,sku,part_number,description,category,on_hand,unit_cost,branch_id,is_active").eq("organization_id",org.id).eq("is_active",true).order("description"),
+      supabase.from("parts_supplier_quotes").select("id,branch_id,inventory_item_id,vendor_name,vendor_part_number,unit_price,availability,delivery_days,expires_at,part_type,source,notes,quoted_at").eq("organization_id",org.id).order("quoted_at",{ascending:false}).limit(500)
     ]);
     if (estimateResult.error) setError(estimateResult.error.message);
     else setRecords(estimateResult.data || []);
@@ -83,6 +85,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     else setCustomers(customerResult.data || []);
     if (partsResult.error) { setPartsInventory([]); setPartsInventoryError("Branch inventory could not be loaded for this account. Ask an owner or admin to check parts permissions."); }
     else { setPartsInventory(partsResult.data || []); setPartsInventoryError(""); }
+    if(quotesResult.error) setSupplierQuotes([]); else setSupplierQuotes(quotesResult.data||[]);
     setLoading(false);
   };
   useEffect(()=>{ load(); },[org?.id]);
@@ -259,7 +262,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     <h1 style={{fontSize:28,color:gold,margin:"0 0 6px"}}>AutoIntel AI Collision Suite</h1>
     <p style={{color:"#aaa",marginTop:0}}>Collision estimating, insurance claims, supplements and repair documentation.</p>
     <RepairLinkAccess vehicle={{vin:form.vin,year:form.vehicle_year,make:form.vehicle_make,model:form.vehicle_model,trim:form.vehicle_trim}} supabase={supabase} org={org} canManage={["owner","admin"].includes(role)}/>
-    <CollisionDamageIntake supabase={supabase} org={org} user={user} vehicles={vehicles} customers={customers} branches={branches} partsInventory={partsInventory} laborRates={{body:form.body_labor_rate,paint:form.paint_labor_rate,mechanical:form.mechanical_labor_rate,tax:form.tax_rate,materials:form.materials_total}} role={role} onBuildEstimate={buildFromDamageCase}/>
+    <CollisionDamageIntake supabase={supabase} org={org} user={user} vehicles={vehicles} customers={customers} branches={branches} partsInventory={partsInventory} supplierQuotes={supplierQuotes} laborRates={{body:form.body_labor_rate,paint:form.paint_labor_rate,mechanical:form.mechanical_labor_rate,tax:form.tax_rate,materials:form.materials_total}} role={role} onBuildEstimate={buildFromDamageCase}/>
     <div style={{display:"flex",gap:12,flexWrap:"wrap",margin:"18px 0"}}>
       {[[ "Estimates",visibleRecords.length ],["Drafts",visibleRecords.filter(x=>x.status==="draft").length],["Submitted",visibleRecords.filter(x=>x.status==="submitted").length],["Total estimated",money(visibleRecords.reduce((s,x)=>s+Number(x.grand_total||0),0))]].map(([k,v])=><div key={k} style={{...panel,flex:"1 1 145px",margin:0}}><div style={{color:"#aaa",fontSize:12}}>{k}</div><strong style={{display:"block",fontSize:25,color:gold,marginTop:8}}>{v}</strong></div>)}
     </div>
