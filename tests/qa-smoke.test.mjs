@@ -471,11 +471,15 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(employeeUi, /savePermissions/);
   assert.match(employeeUi, /canManageTeam/);
   assert.match(employeeFunction, /action === "set_permissions"/);
+  assert.match(employeeFunction, /existingProfile\?\.permissions/);
+  assert.match(employeeFunction, /ownerOnlyPermissions\.has\(key\)/);
   assert.match(employeeFunction, /defaultPermissionsFor/);
   assert.match(employeeFunction, /actorPermissions\.manage_team/);
   assert.match(employeeFunction, /Only the workspace owner can invite a company admin/);
   assert.match(navigation, /permissions\?\.\[required\]/);
   assert.match(navigation, /permissions\?\.manage_team/);
+  assert.match(navigation, /"executive","acquisition_sales","appraisal_pricing"/);
+  assert.match(app, /profit_leaks:"financials"/);
   assert.match(app, /permissions=\{orgPermissions\}/);
   assert.match(collisionFunction, /profile\?\.permissions\?\.collision/);
   assert.match(collisionFunction, /organization_branch_memberships/);
