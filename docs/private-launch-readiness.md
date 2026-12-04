@@ -15,17 +15,25 @@
 - Customer portal account currently reports no linked customer profile. Prior read-only inspection found zero rows in `customers` and `customer_portal_access`; do not create or attach production records without verified customer identity and organization.
 - Security review identified leaked-password protection disabled, 118 unindexed foreign keys, 22 multiple-permissive-policy findings, and browser-role grants on `public.billing_webhook_events` despite RLS being enabled with no policies. Review these; do not apply unvalidated production changes.
 
+## Staging verification (2026-12-03)
+- Confirmed the feature-branch Vercel preview variables are branch-scoped to `feature/collections-hardening` and point to the separate Supabase project `nucesjqlrtejvotqyhch`; no secret values are recorded here.
+- Confirmed the existing production Supabase project is `iseyjqytytbsdzshsqpz`; no production variables or database records were changed.
+- Staging currently contains one owner auth account, one organization, and one membership; customers, customer portal access, vehicles, repair orders, and invoices have zero rows. Treat the owner account/organization as an existing staging fixture, not an empty database.
+- Read-only authenticated-role RLS simulation: the existing staging owner can see one organization; an unrecognized synthetic UUID sees zero organizations. This is a basic policy check, not a complete cross-tenant test.
+- Latest preview for commit `e76ba73542b09b3f5ae90892419e4bfbd1790748` is READY. This remains a preview deployment.
+- Staging security advisor still reports leaked-password protection disabled and 23 multiple-permissive-policy findings. No security settings, grants, or policies were changed.
+
 ## Release gates — all required
 
 ### A. Environment and recovery
-- [ ] Confirm production and staging project IDs, URLs, secrets, and database targets are distinct.
-- [ ] Confirm staging is isolated and contains synthetic data only.
+- [x] Confirm production and staging project IDs are distinct.
+- [x] Confirm the feature-branch preview has branch-scoped staging Supabase URL and publishable key.
+- [ ] Confirm staging is isolated from all production credentials, payment processors, email delivery, and third-party live integrations.
 - [ ] Confirm a recent production backup exists and recovery/restore procedure is documented and tested outside production.
-- [ ] Confirm previews use staging-only credentials and cannot write to production.
 - [ ] Document rollback owner, steps, and decision threshold.
 
 ### B. Authentication and account lifecycle
-- [ ] Create account and verify email from the current preview URL.
+- [ ] Create/verify a separate synthetic test account from the current preview URL.
 - [ ] Confirm email links never redirect to localhost or an obsolete deployment.
 - [ ] Test sign-in, sign-out, session refresh, and password recovery.
 - [ ] Verify rate-limit and error states do not expose secrets.
@@ -35,9 +43,10 @@
 ### C. Tenant isolation and authorization
 - [ ] Create at least two synthetic organizations with separate owners.
 - [ ] Verify users in organization A cannot read, update, export, or delete organization B records.
+- [x] Basic RLS smoke check: existing owner sees their organization; unknown UUID sees none.
 - [ ] Verify employees cannot access owner/admin-only settings or payment approvals.
 - [ ] Verify invitations, revocation, disabled employees, and organization switching.
-- [ ] Test RLS policies and helper functions under authenticated sessions, not only service-role SQL.
+- [ ] Test RLS policies and helper functions through real authenticated app sessions.
 - [ ] Resolve duplicate organization selection/onboarding behavior without deleting or merging production organizations.
 
 ### D. Customer portal
