@@ -452,6 +452,7 @@ test("employee module permissions are enforced in navigation, database and Edge 
   const permissionMigration = await read("../supabase/migrations/20261204143000_employee_module_permissions.sql");
   const mediaFinanceMigration = await read("../supabase/migrations/20261204144500_employee_permission_media_and_finance_gates.sql");
   const writeMigration = await read("../supabase/migrations/20261204150000_employee_permission_department_writes.sql");
+  const vehicleWriteMigration = await read("../supabase/migrations/20261204151500_employee_vehicle_module_writes.sql");
   const employeeUi = await read("../src/EmployeeManagement.jsx");
   const employeeFunction = await read("../supabase/functions/organization-employees/index.ts");
   const navigation = await read("../src/WorkspaceNavigation.jsx");
@@ -464,6 +465,8 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(writeMigration, /employee_permission_collision_cases_insert/);
   assert.match(writeMigration, /employee_permission_parts_inventory_insert/);
   assert.match(writeMigration, /employee_permission_ar_documents_select/);
+  assert.match(vehicleWriteMigration, /employee_permission_vehicle_recalls_insert/);
+  assert.match(vehicleWriteMigration, /employee_permission_vehicle_reminders_update/);
   assert.match(employeeUi, /Department & module permissions/);
   assert.match(employeeUi, /savePermissions/);
   assert.match(employeeUi, /canManageTeam/);
@@ -481,10 +484,13 @@ test("employee module permissions are enforced in navigation, database and Edge 
 
 test("AutoIntel AI assistant only loads modules granted to the signed-in employee", async () => {
   const assistant = await read("../supabase/functions/autointel-ai-assistant/index.ts");
+  const copilot = await read("../src/AICopilot.jsx");
   assert.match(assistant, /organization_member_permissions/);
   assert.match(assistant, /modulePermissionMap/);
   assert.match(assistant, /employeePermissions\.financials = false/);
   assert.match(assistant, /employeePermissions\.collision === true/);
   assert.match(assistant, /employeePermissions\.parts === true/);
   assert.match(assistant, /employeePermissions\.tasks === true/);
+  assert.match(copilot, /permissions\.financials===true/);
+  assert.match(copilot, /permissions\.parts===true/);
 });
