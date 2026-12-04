@@ -87,7 +87,7 @@ export class SupplierProviderRegistry {
     const uniqueProviders = [...new Set(providers)];
     const outcomes = await Promise.all(
       uniqueProviders.map(async (provider): Promise<ProviderSearchOutcome> => {
-        if (!context.providerEntitled) {
+        if (!context.providerEntitlements.includes(provider)) {
           return {
             provider,
             status: "not_entitled",
@@ -104,7 +104,7 @@ export class SupplierProviderRegistry {
               provider,
               status: "not_connected",
               results: [],
-              message: connection.reason ?? "Provider connection is not active.",
+              message: "Provider connection is not active.",
             };
           }
           const quotes = await adapter.searchParts(context, scopedQuery);
@@ -141,7 +141,7 @@ export class SupplierProviderRegistry {
     idempotencyKey: string,
   ): Promise<{ externalOrderReference: string }> {
     assertConnectionContext(context);
-    if (!context.providerEntitled) throw new Error("Provider entitlement is required.");
+    if (!context.providerEntitlements.includes(provider)) throw new Error("Provider entitlement is required.");
     if (!isNonEmptyString(draftReference) || !isNonEmptyString(explicitApprovalId)) {
       throw new Error("An approved draft and explicit approval are required.");
     }
