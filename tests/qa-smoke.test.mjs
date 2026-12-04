@@ -362,3 +362,13 @@ test("Auction Center is available to dealers and requests provider-authorized ac
   assert.ok(component.includes('from("vehicles").insert'));
   assert.match(component, /Confirm & add to inventory/);
 });
+
+
+test("Mobile VIN scanner and Auction Center source contain no escaped statement separators", async () => {
+  const scanner = await read("../src/MobileVinScanner.jsx");
+  const auctions = await read("../src/AuctionCenter.jsx");
+  assert.doesNotMatch(scanner, /;\\\\n\\s+const formats/);
+  assert.doesNotMatch(auctions, /\\);\\\\n\\s+const importPurchasedVehicle/);
+  assert.match(scanner, /getSupportedFormats/);
+  assert.match(auctions, /Confirm & add to inventory/);
+});
