@@ -29,6 +29,7 @@ const preparePhoto=async file=>{
 export default function CollisionDamageIntake({supabase,org,user,vehicles=[],customers=[],branches=[],partsInventory=[],laborRates={},role,onBuildEstimate=()=>{}}){
  const [details,setDetails]=useState({branch_id:"",customer_id:"",customer_name:"",customer_phone:"",vehicle_id:"",vin:"",vehicle_year:"",vehicle_make:"",vehicle_model:"",vehicle_trim:"",mileage:""});
  const [files,setFiles]=useState([]);
+ const [photoConsent,setPhotoConsent]=useState(false);
  const [previews,setPreviews]=useState([]);
  const [caseRecord,setCaseRecord]=useState(null);
  const [assessment,setAssessment]=useState(null);
@@ -100,6 +101,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   if(!org?.id||!user?.id){setError("Sign in to a collision-enabled workspace first.");return;}
   if(!details.customer_name.trim()){setError("Enter the customer name before starting the damage intake.");return;}
   if(!files.length){setError("Take or upload at least one clear damage photo.");return;}
+  if(!photoConsent){setError("Confirm you have permission to submit these vehicle photos for AI review.");return;}
   if(files.length>8){setError("Upload no more than 8 photos per damage case.");return;}
   const invalid=files.find(file=>!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>15*1024*1024);
   if(invalid){setError("Use JPG, PNG or WebP photos up to 15 MB each.");return;}
@@ -165,10 +167,14 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
     {previews.map((url,index)=><div key={url} style={{border:"1px solid #57451d",borderRadius:8,overflow:"hidden",background:"#080808"}}><img src={url} alt={"Damage photo "+(index+1)} style={{width:"100%",height:90,objectFit:"cover",display:"block"}}/><div style={{padding:6,fontSize:10,color:"#aaa"}}>Photo {index+1} · {Math.round(files[index].size/1024)} KB</div></div>)}
    </div>}
   </div>
+  <label style={{display:"flex",gap:9,alignItems:"flex-start",color:"#bbb",fontSize:11,marginTop:12,lineHeight:1.5}}>
+   <input type="checkbox" checked={photoConsent} onChange={e=>setPhotoConsent(e.target.checked)} style={{marginTop:2,accentColor:gold}}/>
+   <span>I confirm I have permission to submit these vehicle photos for AI review. Photos and vehicle details are sent to the AI service; customer name and phone number are not included in the AI request.</span>
+  </label>
   <div style={{display:"flex",gap:9,flexWrap:"wrap",marginTop:13}}>
    <button type="button" disabled={busy||!canCreate} onClick={startAssessment} style={{...primary,opacity:(busy||!canCreate)?0.55:1}}>{busy?"Uploading & analyzing…":"Save photos & analyze damage"}</button>
    {assessment&&<button type="button" onClick={buildEstimate} style={secondary}>Create estimate from analysis</button>}{caseRecord&&!assessment&&<button type="button" disabled={busy} onClick={retryAssessment} style={secondary}>{busy?"Retrying…":"Retry AI assessment"}</button>}
-   {assessment&&<button type="button" onClick={()=>{setAssessment(null);setCaseRecord(null);setFiles([]);setNotice("");setError("");}} style={{...secondary,background:"#151515",color:"#ccc",borderColor:"#444"}}>New damage case</button>}
+   {assessment&&<button type="button" onClick={()=>{setAssessment(null);setCaseRecord(null);setFiles([]);setPhotoConsent(false);setNotice("");setError("");}} style={{...secondary,background:"#151515",color:"#ccc",borderColor:"#444"}}>New damage case</button>}
   </div>
   {error&&<p role="alert" style={{color:"#ff9999",fontSize:12}}>{error}</p>}
   {notice&&<p role="status" style={{color:"#b8e5bd",fontSize:12}}>{notice}</p>}
