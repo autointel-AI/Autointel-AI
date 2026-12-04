@@ -419,3 +419,21 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   assert.match(tenantGuards, /collision_estimates_damage_case_org_fk/);
   assert.match(intake, /preparePhoto/);
 });
+
+
+test("employee accounts keep job titles separate from security roles", async () => {
+  const employeeUi = await read("../src/EmployeeManagement.jsx");
+  const employeeFunction = await read("../supabase/functions/organization-employees/index.ts");
+  const migration = await read("../supabase/migrations/20261204130000_employee_job_titles_and_role_profiles.sql");
+  assert.match(employeeUi, /Each person gets their own email login/);
+  assert.match(employeeUi, /Job title/);
+  assert.match(employeeUi, /System access/);
+  assert.match(employeeUi, /change_title/);
+  assert.match(employeeUi, /Branch manager/);
+  assert.match(employeeFunction, /allowedJobTitles/);
+  assert.match(employeeFunction, /job_title: invite\.job_title/);
+  assert.match(employeeFunction, /action === "change_title"/);
+  assert.match(employeeFunction, /Only the workspace owner or admin can change employee job titles/);
+  assert.match(migration, /organization_memberships_job_title_check/);
+  assert.match(migration, /organization_employee_invites_job_title_check/);
+});
