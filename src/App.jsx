@@ -235,7 +235,7 @@ export default function App(){
  const canAccessSection=id=>{
   if(orgRole==="owner")return true;
   if(id==="platform_admin")return isPlatformAdmin;
-  if(["ai_studio","settings"].includes(id))return ["owner","admin"].includes(orgRole);
+  if(["ai_studio","settings","acquisition_sales","appraisal_pricing"].includes(id))return ["owner","admin"].includes(orgRole);
   if(["finance","accounts","collections","subscriptions"].includes(id)&&orgRole==="admin")return false;
   const required=sectionPermissions[id];
   if(!required)return true;
