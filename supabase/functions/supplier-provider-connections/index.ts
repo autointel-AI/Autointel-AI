@@ -1,0 +1,152 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const allowedOrigins = new Set([
+  "https://autointel-ai.online",
+  "https://www.autointel-ai.online",
+]);
+const isAllowedOrigin = (origin: string | null) => {
+  if (!origin) return false;
+  try {
+    const parsed = new URL(origin);
+    const host = parsed.hostname.toLowerCase();
+    return parsed.protocol === "https:" && (
+      allowedOrigins.has(parsed.origin) ||
+      host === "autointel-ai-r9ge.vercel.app" ||
+      (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app"))
+    );
+  } catch {
+    return false;
+  }
+};
+const headersFor = (origin: string | null) => ({
+  "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin! : "https://autointel-ai.online",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+  "Content-Type": "application/json",
+});
+const respond = (body: unknown, status = 200, origin: string | null = null) =>
+  new Response(JSON.stringify(body), { status, headers: headersFor(origin) });
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const providers = new Set(["repairlink", "partstech", "nexpart"]);
+const publicColumns = "id,organization_id,branch_id,provider_key,connection_label,status,external_account_ref,credential_version,granted_scopes,last_verified_at,expires_at,created_at,updated_at";
+
+Deno.serve(async (request) => {
+  const origin = request.headers.get("origin");
+  if (request.method === "OPTIONS") return new Response("ok", { headers: headersFor(origin) });
+  if (request.method !== "POST") return respond({ error: "Method not allowed" }, 405, origin);
+
+  try {
+    if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed" }, 403, origin);
+    const authorization = request.headers.get("authorization") || "";
+    const token = authorization.replace(/^Bearer\\s+/i, "");
+    if (!token) return respond({ error: "Authentication required" }, 401, origin);
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceKey) return respond({ error: "Server configuration is incomplete" }, 500, origin);
+
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: authError } = await admin.auth.getUser(token);
+    const user = userData?.user;
+    if (authError || !user) return respond({ error: "Invalid or expired session" }, 401, origin);
+
+    const body = await request.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return respond({ error: "A valid request body is required" }, 400, origin);
+    }
+    const action = String(body.action || "");
+    const organizationId = String(body.organization_id || "");
+    if (!uuidPattern.test(organizationId)) return respond({ error: "A valid organization is required" }, 400, origin);
+    if (!["list", "request"].includes(action)) return respond({ error: "Unsupported action" }, 400, origin);
+
+    const allowedKeys = action === "list"
+      ? new Set(["action", "organization_id", "branch_id"])
+      : new Set(["action", "organization_id", "branch_id", "provider_key", "connection_label"]);
+    if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
+      return respond({ error: "Unsupported fields. Credentials and activation fields are never accepted here." }, 400, origin);
+    }
+
+    const { data: membership, error: membershipError } = await admin
+      .from("organization_memberships")
+      .select("role")
+      .eq("organization_id", organizationId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (membershipError) throw membershipError;
+    if (!membership || !["owner", "admin"].includes(membership.role)) {
+      return respond({ error: "Organization owner or admin access is required" }, 403, origin);
+    }
+
+    const branchId = body.branch_id ? String(body.branch_id) : null;
+    if (branchId && !uuidPattern.test(branchId)) return respond({ error: "A valid branch is required" }, 400, origin);
+    if (branchId) {
+      const { data: branch, error: branchError } = await admin
+        .from("organization_branches")
+        .select("id")
+        .eq("id", branchId)
+        .eq("organization_id", organizationId)
+        .maybeSingle();
+      if (branchError) throw branchError;
+      if (!branch) return respond({ error: "Branch does not belong to this organization" }, 403, origin);
+    }
+
+    if (action === "list") {
+      let query = admin.from("supplier_provider_connections")
+        .select(publicColumns)
+        .eq("organization_id", organizationId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (branchId) query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`);
+      const { data, error } = await query;
+      if (error) throw error;
+      return respond({ connections: data || [] }, 200, origin);
+    }
+
+    const providerKey = String(body.provider_key || "");
+    const connectionLabel = typeof body.connection_label === "string" ? body.connection_label.trim() : "";
+    if (!providers.has(providerKey)) return respond({ error: "Unsupported supplier provider" }, 400, origin);
+    if (connectionLabel.length < 2 || connectionLabel.length > 120) {
+      return respond({ error: "Connection label must be between 2 and 120 characters" }, 400, origin);
+    }
+
+    const { data: connection, error: insertError } = await admin
+      .from("supplier_provider_connections")
+      .insert({
+        organization_id: organizationId,
+        branch_id: branchId,
+        provider_key: providerKey,
+        connection_label: connectionLabel,
+        status: "requested",
+        created_by: user.id,
+        updated_by: user.id,
+      })
+      .select(publicColumns)
+      .single();
+    if (insertError) {
+      if (insertError.code === "23505") return respond({ error: "A connection with this provider and label already exists in this scope" }, 409, origin);
+      throw insertError;
+    }
+
+    const { error: eventError } = await admin.from("supplier_provider_connection_events").insert({
+      organization_id: organizationId,
+      connection_id: connection.id,
+      actor_user_id: user.id,
+      event_type: "requested",
+      new_status: "requested",
+      event_note: "Connection request submitted by an organization administrator",
+    });
+    if (eventError) {
+      await admin.from("supplier_provider_connections").delete().eq("id", connection.id).eq("organization_id", organizationId);
+      throw eventError;
+    }
+
+    return respond({ connection }, 201, origin);
+  } catch (error) {
+    console.error("supplier-provider-connections request failed", error instanceof Error ? error.message : "unknown error");
+    return respond({ error: "Unable to manage supplier provider connections" }, 500, origin);
+  }
+});
