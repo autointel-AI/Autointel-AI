@@ -669,3 +669,14 @@ test("Unified Parts Search is mounted in Parts & Purchasing and searches supplie
   assert.match(component, /Add to draft PO/);
   assert.match(component, /Manually recorded/);
 });
+
+
+test("collision parts locator avoids blank matches and scopes supplier quotes to the item's branch", async () => {
+  const intake = await read("../src/CollisionDamageIntake.jsx");
+  assert.match(intake, /tokens\.length\?partsInventory/);
+  assert.match(intake, /tokens\.length\?supplierQuotes/);
+  assert.match(intake, /effectiveBranch=quote\.branch_id\|\|linkedItem\?\.branch_id\|\|null/);
+  assert.match(intake, /quote\.effectiveBranch===details\.branch_id/);
+  assert.match(intake, /fitmentStatus:"not_verified"/);
+  assert.match(intake, /does not claim live external availability or verified fitment/);
+});
