@@ -27,7 +27,7 @@ const preparePhoto=async file=>{
  }finally{URL.revokeObjectURL(url);}
 };
 
-export default function CollisionDamageIntake({supabase,org,user,vehicles=[],customers=[],branches=[],partsInventory=[],laborRates={},role,onBuildEstimate=()=>{}}){
+export default function CollisionDamageIntake({supabase,org,user,vehicles=[],customers=[],branches=[],partsInventory=[],supplierQuotes=[],laborRates={},role,onBuildEstimate=()=>{}}){
  const [details,setDetails]=useState({branch_id:"",customer_id:"",customer_name:"",customer_phone:"",vehicle_id:"",vin:"",vehicle_year:"",vehicle_make:"",vehicle_model:"",vehicle_trim:"",mileage:""});
  const [files,setFiles]=useState([]);
  const [photoLabels,setPhotoLabels]=useState([]);
@@ -65,17 +65,27 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
     return {item,score};
    }).filter(match=>match.item.is_active!==false&&match.score>=Math.min(2,tokens.length))
     .sort((a,b)=>b.score-a.score).slice(0,4).map(match=>match.item);
-   return {area:area.panel||area.area||"Vehicle",candidate:typeof candidate==="string"?{description:candidate}:candidate,matches};
+   const quoteMatches=supplierQuotes.map(quote=>{
+    const linkedItem=partsInventory.find(item=>item.id===quote.inventory_item_id);
+    const hay=words([linkedItem?.description,linkedItem?.part_number,quote.vendor_part_number,quote.vendor_name,quote.notes].filter(Boolean).join(" "));
+    const score=tokens.filter(token=>hay.some(word=>word.includes(token)||token.includes(word))).length;
+    return {...quote,linkedItem,score};
+   }).filter(quote=>(!details.branch_id||!quote.branch_id||quote.branch_id===details.branch_id)
+      &&(!quote.expires_at||quote.expires_at>=new Date().toISOString().slice(0,10))
+      &&quote.availability!=="unavailable"
+      &&quote.score>=Math.min(2,tokens.length))
+    .sort((a,b)=>b.score-a.score||Number(a.unit_price)-Number(b.unit_price)).slice(0,5);
+   return {area:area.panel||area.area||"Vehicle",candidate:typeof candidate==="string"?{description:candidate}:candidate,matches,quoteMatches};
   }));
- },[assessment,partsInventory]);
+ },[assessment,partsInventory,supplierQuotes,details.branch_id]);
  const costPreview=(()=>{
   const areas=assessment?.damage_areas||[];
   const body=areas.reduce((sum,area)=>sum+Number(area.body_labor_hours||0),0)*Number(laborRates.body??75);
   const paint=areas.reduce((sum,area)=>sum+Number(area.paint_labor_hours||0),0)*Number(laborRates.paint??75);
   const mechanical=areas.reduce((sum,area)=>sum+Number(area.mechanical_labor_hours||0),0)*Number(laborRates.mechanical??95);
-  const parts=partMatches.reduce((sum,entry)=>sum+Number(entry.matches[0]?.unit_cost||0)*Number(entry.candidate.quantity||1),0);
+  const parts=partMatches.reduce((sum,entry)=>sum+Number(entry.matches[0]?.unit_cost??entry.quoteMatches[0]?.unit_price??0)*Number(entry.candidate.quantity||1),0);
   const materials=Number(laborRates.materials||0);
-  const unpriced=partMatches.filter(entry=>!entry.matches.length).length;
+  const unpriced=partMatches.filter(entry=>!entry.matches.length&&!entry.quoteMatches.length).length;
   const tax=(parts+materials)*(Number(laborRates.tax??10)/100);
   return {body,paint,mechanical,parts,materials,tax,total:body+paint+mechanical+parts+materials+tax,unpriced};
  })();
@@ -202,7 +212,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
      <div style={{fontSize:11,color:"#999"}}>Body {Number(area.body_labor_hours||0).toFixed(1)} h · Paint {Number(area.paint_labor_hours||0).toFixed(1)} h · Mechanical {Number(area.mechanical_labor_hours||0).toFixed(1)} h</div>
     </div>)}
    </div>
-   {partMatches.length>0&&<div style={{marginTop:12}}><strong style={{color:gold,fontSize:13}}>Parts locator · in-house inventory</strong>{partMatches.map((entry,index)=><div key={index} style={{padding:"9px 0",borderBottom:"1px solid #2b261c"}}><div style={{fontSize:12,color:"#ddd"}}>{entry.area}: {entry.candidate.description}</div>{entry.matches.length?entry.matches.map(item=><div key={item.id} style={{fontSize:11,color:"#9fdaa7",marginTop:4}}>{item.description} · {item.part_number||item.sku||"No part number"} · {money(item.unit_cost)} · Stock {item.on_hand}</div>):<div style={{fontSize:11,color:"#e0bd72",marginTop:4}}>No matching item in this shop's stock. Get an authorized supplier quote and verify OEM fitment.</div>}</div>)}</div>}
+   {partMatches.length>0&&<div style={{marginTop:12}}><strong style={{color:gold,fontSize:13}}>Parts locator · in-house inventory</strong>{partMatches.map((entry,index)=><div key={index} style={{padding:"9px 0",borderBottom:"1px solid #2b261c"}}><div style={{fontSize:12,color:"#ddd"}}>{entry.area}: {entry.candidate.description}</div>{entry.matches.length?entry.matches.map(item=><div key={item.id} style={{fontSize:11,color:"#9fdaa7",marginTop:4}}>Shop stock: {item.description} · {item.part_number||item.sku||"No part number"} · {money(item.unit_cost)} · Stock {item.on_hand}</div>):null}{entry.quoteMatches.length>0&&entry.quoteMatches.map(quote=><div key={quote.id} style={{fontSize:11,color:"#d8bd70",marginTop:4}}>{({oem:"OEM",aftermarket:"Aftermarket",recycled:"Recycled",unknown:"Unclassified"})[quote.part_type||"unknown"]} quote · {quote.vendor_name} · {quote.vendor_part_number||quote.linkedItem?.part_number||"Supplier part # not recorded"} · {money(quote.unit_price)} · {quote.availability==="in_stock"?"In stock":quote.availability==="limited"?"Limited":quote.availability==="backorder"?"Backorder":"Availability unconfirmed"}</div>)}{!entry.matches.length&&!entry.quoteMatches.length&&<div style={{fontSize:11,color:"#e0bd72",marginTop:4}}>No matching shop stock or recorded supplier quote. A provider connection or manual supplier quote is required.</div>}</div>)}</div>}
    <p style={{fontSize:11,color:"#d8bd70",marginTop:10}}>OEM catalog, aftermarket and recycled-part searches require the shop\u2019s authorized catalog/supplier connections. This intake currently shows matching AutoIntel inventory only; it does not claim live external availability or verified fitment.</p>
    <p style={{fontSize:11,color:"#888",marginBottom:0}}>This is a preliminary planning total using the shop rates currently entered in Collision Suite, matched inventory cost, paint/material allowance and applicable tax setting. Verify all line items, supplements, supplier prices and local tax treatment. It is not an insurer-approved estimate. Photo review cannot confirm hidden structural damage, calibrations, airbag condition, repair procedures or exact part fitment. A qualified estimator must inspect and approve the final estimate.</p>
   </div>}
