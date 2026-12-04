@@ -11,11 +11,11 @@ const groups = [
 
 const roleSections = {
   dealer: null,
-  body_shop: new Set(["dashboard","tasks","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","collision","parts","visual_repair","network","subscriptions","settings"]),
-  mechanic_shop: new Set(["dashboard","tasks","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","parts","visual_repair","subscriptions","settings"]),
-  rental_company: new Set(["dashboard","tasks","vehicles","vin","vehicle_lifecycle","inspections","customers","rentals","tow","network","subscriptions","settings"]),
-  fleet: new Set(["dashboard","tasks","vehicles","vin","vehicle_intel","vehicle_lifecycle","inspections","service_schedule","repairs","parts","customers","rentals","tow","network","subscriptions","settings"]),
-  towing_company: new Set(["dashboard","tasks","tow","network","customers","subscriptions","settings"]),
+  body_shop: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","collision","parts","visual_repair","network","subscriptions","settings"]),
+  mechanic_shop: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","parts","visual_repair","subscriptions","settings"]),
+  rental_company: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_lifecycle","inspections","customers","rentals","tow","network","subscriptions","settings"]),
+  fleet: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","vehicle_lifecycle","inspections","service_schedule","repairs","parts","customers","rentals","tow","network","subscriptions","settings"]),
+  towing_company: new Set(["dashboard","tasks","copilot","tow","network","customers","subscriptions","settings"]),
 };
 
 export default function WorkspaceNavigation({ section, onNavigate, orgType="dealer", role="staff", isPlatformAdmin=false }) {
@@ -34,7 +34,7 @@ export default function WorkspaceNavigation({ section, onNavigate, orgType="deal
   if (isPlatformAdmin) visibleGroups.push({ label:"PLATFORM", items:[["platform_admin","Platform Admin"]] });
   const activeGroup = visibleGroups.find(group=>group.items.some(([id])=>id===section))?.label || "HOME";
   const [openGroup,setOpenGroup]=useState(activeGroup);
-  useEffect(()=>{setOpenGroup(activeGroup);},[activeGroup]);
+  useEffect(()=>{setOpenGroup(activeGroup);},[section,activeGroup]);
   const activeItems=visibleGroups.find(group=>group.label===openGroup)?.items||[];
   return <nav aria-label="Main workspace navigation" style={{padding:"10px 14px",background:"#101010",borderBottom:"1px solid #403316"}}>
     <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
