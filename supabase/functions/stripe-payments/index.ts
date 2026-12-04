@@ -172,10 +172,18 @@ Deno.serve(async request=>{
     if(!uuid(organizationId)) return respond({error:"A valid organization is required."},400);
     const {data:membership,error:membershipError}=await admin.from("organization_memberships").select("role").eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
     if(membershipError) throw membershipError;
-    if(!membership||!["owner","admin"].includes(membership.role)) return respond({error:"Workspace owner or admin access required."},403);
+    if(!membership) return respond({error:"Workspace membership required."},403);
+    const isOwnerAdmin=["owner","admin"].includes(membership.role);
+    let hasFinancialPermission=membership.role==="owner";
+    if(membership.role!=="owner"){
+      const {data:permissionProfile,error:permissionError}=await admin.from("organization_member_permissions").select("permissions").eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
+      if(permissionError) throw permissionError;
+      hasFinancialPermission=permissionProfile?.permissions?.financials===true;
+    }
     const appBase=(Deno.env.get("APP_BASE_URL")||"https://autointel-ai.online").replace(/\/+$/, "");
 
     if(action==="connect") {
+      if(!isOwnerAdmin) return respond({error:"Only a workspace owner or admin can connect the payment provider."},403,origin);
       let {data:account,error:accountError}=await admin.from("payment_provider_accounts").select("*").eq("organization_id",organizationId).maybeSingle();
       if(accountError) throw accountError;
       if(!account) {
@@ -210,6 +218,7 @@ Deno.serve(async request=>{
     }
 
     if(action==="checkout") {
+      if(!hasFinancialPermission) return respond({error:"Your employee profile does not include financial and payment access."},403,origin);
       const documentId=String(body?.document_id||"");
       if(!uuid(documentId)) return respond({error:"Choose a valid invoice."},400,origin);
       const {data:account,error:accountError}=await admin.from("payment_provider_accounts").select("*").eq("organization_id",organizationId).maybeSingle();
@@ -217,6 +226,13 @@ Deno.serve(async request=>{
       if(!account?.charges_enabled||!account.details_submitted) return respond({error:"Connect and finish Stripe onboarding before creating checkout links."},409,origin);
       const {data:doc,error:docError}=await admin.from("ar_ap_documents").select("*").eq("id",documentId).eq("organization_id",organizationId).eq("direction","receivable").eq("document_status","open").maybeSingle();
       if(docError||!doc) return respond({error:"Open customer invoice not found."},404,origin);
+      if(doc.branch_id && !isOwnerAdmin) {
+        const {data:branchAccess,error:branchError}=await admin.from("organization_branch_memberships")
+          .select("id,department").eq("organization_id",organizationId).eq("branch_id",doc.branch_id).eq("user_id",user.id).maybeSingle();
+        if(branchError||!branchAccess||!["general","finance","management"].includes(String(branchAccess.department||"general"))) {
+          return respond({error:"This invoice belongs to a branch you are not assigned to."},403,origin);
+        }
+      }
       const [{data:paymentRows,error:paymentError},{data:adjustmentRows,error:adjustmentError}]=await Promise.all([
         admin.from("ar_ap_payments").select("amount").eq("document_id",documentId),
         admin.from("ar_ap_adjustments").select("amount,adjustment_type").eq("document_id",documentId).eq("status","applied"),
