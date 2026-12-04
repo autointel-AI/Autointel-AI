@@ -1,0 +1,149 @@
+import React, { useEffect, useMemo, useState } from "react";
+
+const gold = "#d4af37";
+const panel = { background:"#151515", border:"1px solid #57451d", borderRadius:12, padding:18, marginBottom:16 };
+const input = { width:"100%", padding:11, background:"#090909", border:"1px solid #65501f", borderRadius:8, color:"#fff", boxSizing:"border-box" };
+const button = { background:"linear-gradient(135deg,#f0d477,#b58b24)", color:"#111", border:0, borderRadius:8, padding:"11px 15px", fontWeight:800, cursor:"pointer" };
+const label = { display:"grid", gap:6, color:gold, fontSize:12 };
+const blankLine = () => ({ id: crypto.randomUUID(), operation:"body", description:"", quantity:1, rate:75 });
+
+export default function CollisionSuite({ supabase, org, user, vehicles=[] }) {
+  const [records,setRecords] = useState([]);
+  const [loading,setLoading] = useState(true);
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState("");
+  const [notice,setNotice] = useState("");
+  const [showForm,setShowForm] = useState(false);
+  const [form,setForm] = useState({
+    estimate_number:"", estimate_type:"initial", parent_estimate_id:"", customer_name:"",
+    customer_phone:"", insurer_name:"", claim_number:"", vehicle_id:"", vin:"",
+    vehicle_year:"", vehicle_make:"", vehicle_model:"", vehicle_trim:"", mileage:"",
+    body_labor_rate:75, paint_labor_rate:75, mechanical_labor_rate:95,
+    materials_total:0, other_charges:0, tax_rate:10, notes:""
+  });
+  const [lines,setLines] = useState([{...blankLine(),rate:75}]);
+
+  const load = async () => {
+    if (!org?.id) return;
+    setLoading(true);
+    const { data, error } = await supabase.from("collision_estimates").select("*")
+      .eq("organization_id",org.id).order("created_at",{ascending:false});
+    if (error) setError(error.message); else setRecords(data || []);
+    setLoading(false);
+  };
+  useEffect(()=>{ load(); },[org?.id]);
+
+  const lineTotal = line => Number(line.quantity||0) * Number(line.rate||0);
+  const totals = useMemo(()=>{
+    const labor = lines.filter(x=>["body","paint","mechanical"].includes(x.operation)).reduce((s,x)=>s+lineTotal(x),0);
+    const parts = lines.filter(x=>x.operation==="part").reduce((s,x)=>s+lineTotal(x),0);
+    const sublet = lines.filter(x=>x.operation==="sublet").reduce((s,x)=>s+lineTotal(x),0);
+    const materials = Number(form.materials_total||0);
+    const other = Number(form.other_charges||0)+sublet;
+    const taxable = parts + materials + other;
+    const tax = taxable * Number(form.tax_rate||0)/100;
+    return {labor,parts,materials,other,tax,grand: labor+parts+materials+other+tax};
+  },[lines,form.materials_total,form.other_charges,form.tax_rate]);
+
+  const chooseVehicle = id => {
+    const v = vehicles.find(x=>x.id===id);
+    setForm(f=>({...f,vehicle_id:id,vin:v?.vin||"",vehicle_year:v?.year||"",vehicle_make:v?.make||"",vehicle_model:v?.model||"",vehicle_trim:v?.trim||"",mileage:v?.mileage||""}));
+  };
+  const updateLine = (id,key,value) => setLines(rows=>rows.map(x=>{ if(x.id!==id)return x; if(key==="operation"){const rate=value==="body"?Number(form.body_labor_rate||0):value==="paint"?Number(form.paint_labor_rate||0):value==="mechanical"?Number(form.mechanical_labor_rate||0):0;return {...x,operation:value,rate};} return {...x,[key]:value};}));
+
+  const save = async e => {
+    e.preventDefault();
+    if (!form.customer_name.trim()) { setError("Customer name is required."); return; }
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const payload = {
+        organization_id:org.id, created_by:user.id, vehicle_id:form.vehicle_id||null,
+        parent_estimate_id:form.estimate_type==="supplement"?(form.parent_estimate_id||null):null,
+        estimate_number:form.estimate_number||null, estimate_type:form.estimate_type,
+        version_number:form.estimate_type==="supplement" ? (records.find(x=>x.id===form.parent_estimate_id)?.version_number||1)+1 : 1,
+        customer_name:form.customer_name, customer_phone:form.customer_phone||null,
+        insurer_name:form.insurer_name||null, claim_number:form.claim_number||null,
+        vin:form.vin||null, vehicle_year:form.vehicle_year?Number(form.vehicle_year):null,
+        vehicle_make:form.vehicle_make||null, vehicle_model:form.vehicle_model||null,
+        vehicle_trim:form.vehicle_trim||null, mileage:form.mileage?Number(form.mileage):null,
+        body_labor_rate:Number(form.body_labor_rate||0), paint_labor_rate:Number(form.paint_labor_rate||0),
+        mechanical_labor_rate:Number(form.mechanical_labor_rate||0), labor_hours:lines.filter(x=>["body","paint","mechanical"].includes(x.operation)).reduce((s,x)=>s+Number(x.quantity||0),0),
+        labor_total:Number(totals.labor.toFixed(2)), parts_total:Number(totals.parts.toFixed(2)),
+        materials_total:Number(totals.materials.toFixed(2)), other_charges:Number(totals.other.toFixed(2)),
+        tax_total:Number(totals.tax.toFixed(2)), grand_total:Number(totals.grand.toFixed(2)),
+        line_items:lines.filter(x=>x.description.trim()).map(x=>({...x,quantity:Number(x.quantity||0),rate:Number(x.rate||0),amount:Number(lineTotal(x).toFixed(2))})),
+        notes:form.notes||null, status:"draft"
+      };
+      const {error:writeError} = await supabase.from("collision_estimates").insert(payload);
+      if (writeError) throw writeError;
+      setNotice("Collision estimate saved.");
+      setShowForm(false);
+      setLines([{...blankLine(),rate:Number(form.body_labor_rate||75)}]);
+      await load();
+    } catch (e) { setError(e.message||"Could not save estimate."); }
+    finally { setSaving(false); }
+  };
+
+  const money = n => "$"+Number(n||0).toFixed(2);
+  const field = (title,name,type="text") => <label style={label} key={name}>{title}<input style={input} type={type} value={form[name]} onChange={e=>setForm(f=>({...f,[name]:e.target.value}))}/></label>;
+
+  return <section style={{color:"#fff"}}>
+    <h1 style={{fontSize:28,color:gold,margin:"0 0 6px"}}>AutoIntel AI Collision Suite</h1>
+    <p style={{color:"#aaa",marginTop:0}}>Collision estimating, insurance claims, supplements and repair documentation.</p>
+    <div style={{display:"flex",gap:12,flexWrap:"wrap",margin:"18px 0"}}>
+      {[[ "Estimates",records.length ],["Drafts",records.filter(x=>x.status==="draft").length],["Submitted",records.filter(x=>x.status==="submitted").length],["Total estimated",money(records.reduce((s,x)=>s+Number(x.grand_total||0),0))]].map(([k,v])=><div key={k} style={{...panel,flex:"1 1 145px",margin:0}}><div style={{color:"#aaa",fontSize:12}}>{k}</div><strong style={{display:"block",fontSize:25,color:gold,marginTop:8}}>{v}</strong></div>)}
+    </div>
+    <div style={{...panel,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
+      <button style={button} onClick={()=>{setError("");setNotice("");setForm(f=>({...f,estimate_type:"initial",parent_estimate_id:""}));setShowForm(true);}}>+ New collision estimate</button>
+      <button style={{...button,background:"#282318",color:gold,border:"1px solid #65501f"}} onClick={()=>{setForm(f=>({...f,estimate_type:"supplement"}));setShowForm(true);}}>+ Create supplement</button>
+      <span style={{color:"#aaa",fontSize:12}}>Estimates are private to this company's workspace.</span>
+    </div>
+    {error&&<p style={{color:"#ff8888"}}>{error}</p>}{notice&&<p style={{color:"#b8e5bd"}}>{notice}</p>}
+    {showForm&&<form onSubmit={save} style={panel}>
+      <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center"}}><h2 style={{color:gold,marginTop:0}}>{form.estimate_type==="supplement"?"New supplement":"New collision estimate"}</h2><button type="button" style={{...button,background:"#282318",color:gold}} onClick={()=>setShowForm(false)}>Close</button></div>
+      <h3 style={{color:gold}}>Customer, claim and vehicle</h3>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(185px,1fr))",gap:12}}>
+        {field("Estimate number","estimate_number")}
+        {field("Customer name *","customer_name")}
+        {field("Customer phone","customer_phone","tel")}
+        {field("Insurance company","insurer_name")}
+        {field("Claim number","claim_number")}
+        <label style={label}>Link inventory vehicle<select style={input} value={form.vehicle_id} onChange={e=>chooseVehicle(e.target.value)}><option value="">Enter vehicle details manually</option>{vehicles.map(v=><option key={v.id} value={v.id}>{[v.year,v.make,v.model].filter(Boolean).join(" ")} · {v.vin}</option>)}</select></label>
+        {field("VIN","vin")}{field("Year","vehicle_year","number")}{field("Make","vehicle_make")}{field("Model","vehicle_model")}{field("Trim","vehicle_trim")}{field("Mileage","mileage","number")}
+      </div>
+      {form.estimate_type==="supplement"&&<label style={{...label,marginTop:14}}>Original estimate<select style={input} required value={form.parent_estimate_id} onChange={e=>setForm(f=>({...f,parent_estimate_id:e.target.value}))}><option value="">Choose original estimate</option>{records.filter(x=>x.estimate_type==="initial").map(x=><option key={x.id} value={x.id}>{x.estimate_number||x.id.slice(0,8)} · {x.customer_name} · {x.vin||"No VIN"}</option>)}</select></label>}
+      <h3 style={{color:gold}}>Repair operations and parts</h3>
+      <div style={{display:"grid",gap:9}}>
+        {lines.map((line,i)=><div key={line.id} style={{display:"grid",gridTemplateColumns:"minmax(120px,1fr) minmax(150px,2fr) 85px 100px 110px auto",gap:8,alignItems:"end",padding:10,border:"1px solid #403316",borderRadius:8}}>
+          <label style={label}>Type<select style={input} value={line.operation} onChange={e=>updateLine(line.id,"operation",e.target.value)}>{[["body","Body labor"],["paint","Paint labor"],["mechanical","Mechanical labor"],["part","Part"],["sublet","Sublet"]].map(([v,t])=><option value={v} key={v}>{t}</option>)}</select></label>
+          <label style={label}>Description<input style={input} value={line.description} onChange={e=>updateLine(line.id,"description",e.target.value)} placeholder="Operation or part description"/></label>
+          <label style={label}>Hours / Qty<input style={input} type="number" min="0" step="0.1" value={line.quantity} onChange={e=>updateLine(line.id,"quantity",e.target.value)}/></label>
+          <label style={label}>Rate / Price<input style={input} type="number" min="0" step="0.01" value={line.rate} onChange={e=>updateLine(line.id,"rate",e.target.value)}/></label>
+          <label style={label}>Line total<input style={input} readOnly value={money(lineTotal(line))}/></label>
+          <button type="button" onClick={()=>setLines(rows=>rows.filter(x=>x.id!==line.id))} style={{...button,background:"#3a1717",color:"#ffb4b4",padding:"10px"}}>×</button>
+        </div>)}
+      </div>
+      <button type="button" style={{...button,marginTop:10,background:"#282318",color:gold,border:"1px solid #65501f"}} onClick={()=>setLines(rows=>[...rows,{...blankLine(),rate:Number(form.body_labor_rate||75)}])}>+ Add operation / part</button>
+      <h3 style={{color:gold}}>Rates and totals</h3>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12}}>
+        {field("Body labor rate ($/hr)","body_labor_rate","number")}
+        {field("Paint labor rate ($/hr)","paint_labor_rate","number")}
+        {field("Mechanical labor rate ($/hr)","mechanical_labor_rate","number")}
+        {field("Additional materials","materials_total","number")}
+        {field("Other charges","other_charges","number")}
+        {field("Tax rate (%)","tax_rate","number")}
+      </div>
+      <div style={{...panel,marginTop:16,background:"#0d0d0d"}}>
+        {Object.entries({Labor:totals.labor,Parts:totals.parts,Materials:totals.materials,"Other / sublet":totals.other,Tax:totals.tax,"ESTIMATE TOTAL":totals.grand}).map(([k,v])=><div key={k} style={{display:"flex",justifyContent:"space-between",padding:"6px 0",borderBottom:"1px solid #302715",fontWeight:k==="ESTIMATE TOTAL"?900:500,color:k==="ESTIMATE TOTAL"?gold:"#ddd"}}><span>{k}</span><span>{money(v)}</span></div>)}
+      </div>
+      <label style={label}>Estimator notes / damage observations<textarea style={{...input,minHeight:90}} value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}/></label>
+      <button type="submit" disabled={saving} style={{...button,marginTop:16}}>{saving?"Saving…":"Save collision estimate"}</button>
+      <p style={{color:"#999",fontSize:11}}>Preliminary software calculations only. Verify labor operations, parts pricing, tax rules, OEM procedures and insurer requirements before submitting an estimate.</p>
+    </form>}
+    <div style={panel}>
+      <h3 style={{color:gold,marginTop:0}}>Collision estimate history</h3>
+      {loading?<p style={{color:"#aaa"}}>Loading estimates…</p>:records.length===0?<p style={{color:"#aaa"}}>No collision estimates yet. Create your first estimate above.</p>:
+      <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:780}}><thead><tr>{["Estimate","Customer / Claim","Vehicle","Type","Total","Status","Created"].map(x=><th key={x} style={{textAlign:"left",color:gold,padding:10,borderBottom:"1px solid #57451d"}}>{x}</th>)}</tr></thead><tbody>{records.map(x=><tr key={x.id}>{[x.estimate_number||x.id.slice(0,8),[x.customer_name,x.claim_number].filter(Boolean).join(" / "),[x.vehicle_year,x.vehicle_make,x.vehicle_model].filter(Boolean).join(" ")||x.vin||"—",x.estimate_type==="supplement"?"Supplement":"Initial",money(x.grand_total),x.status,new Date(x.created_at).toLocaleDateString()].map((v,i)=><td key={i} style={{padding:10,borderBottom:"1px solid #302715",color:"#ddd"}}>{v}</td>)}</tr>)}</tbody></table></div>}
+    </div>
+  </section>;
+}
