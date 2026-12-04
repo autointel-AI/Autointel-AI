@@ -636,3 +636,20 @@ test("finance module actions require explicit financial permission and branch ac
   assert.match(notifications, /Your employee profile does not include financial and payment access/);
   assert.match(notifications, /organization_branch_memberships/);
 });
+
+
+test("parts explorer searches inventory and recorded supplier alternatives across vehicle context", async () => {
+  const explorer = await read("../src/VehiclePartsExplorer.jsx");
+  const center = await read("../src/PartsInventoryCenter.jsx");
+  assert.match(explorer, /supplierQuotes=\[\]/);
+  assert.match(explorer, /vendor_part_number/);
+  assert.match(explorer, /const quoteMatches=useMemo/);
+  assert.match(explorer, /search\?true:groupMatch/);
+  assert.match(explorer, /vehicleProfile\.vin/);
+  assert.match(explorer, /does not prove vehicle fitment/);
+  assert.match(explorer, /not live catalog results/);
+  assert.match(explorer, /OEM\/dealer #, SKU, vendor/);
+  assert.match(center, /permissions\.collision===true\?supabase\.from\("parts_supplier_quotes"\)/);
+  assert.match(center, /const visibleSupplierQuotes=useMemo/);
+  assert.match(center, /supplierQuotes=\{visibleSupplierQuotes\}/);
+});
