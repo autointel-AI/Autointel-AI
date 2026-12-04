@@ -442,7 +442,7 @@ test("employee accounts keep job titles separate from security roles", async () 
   assert.match(employeeFunction, /allowedJobTitles/);
   assert.match(employeeFunction, /job_title: invite\.job_title/);
   assert.match(employeeFunction, /action === "change_title"/);
-  assert.match(employeeFunction, /Only the workspace owner or admin can change employee job titles/);
+  assert.match(employeeFunction, /employee profile does not include team-management access/);
   assert.match(migration, /organization_memberships_job_title_check/);
   assert.match(migration, /organization_employee_invites_job_title_check/);
 });
@@ -470,7 +470,7 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(employeeFunction, /action === "set_permissions"/);
   assert.match(employeeFunction, /defaultPermissionsFor/);
   assert.match(employeeFunction, /actorPermissions\.manage_team/);
-  assert.match(employeeFunction, /Only the owner can invite a company admin/);
+  assert.match(employeeFunction, /Only the workspace owner can invite a company admin/);
   assert.match(navigation, /permissions\?\.\[required\]/);
   assert.match(navigation, /permissions\?\.manage_team/);
   assert.match(app, /permissions=\{orgPermissions\}/);
