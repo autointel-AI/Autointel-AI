@@ -77,7 +77,11 @@ Deno.serve(async (req: Request) => {
       const { data: memberships, error: listError } = await admin.from("organization_memberships")
         .select("id,user_id,role,job_title").eq("organization_id", organizationId).order("created_at", { ascending: true });
       if (listError) return json({ error: "Could not load company members." }, 500);
-      const { data: permissionRows, error: permissionError } = await admin.from("organization_member_permissions")\n        .select("user_id,permissions").eq("organization_id", organizationId);\n      if (permissionError) return json({ error: "Could not load employee permission profiles." }, 500);\n      const permissionsByUser = new Map((permissionRows || []).map((row: any) => [row.user_id, row.permissions || {}]));\n      const userIds = new Set((memberships || []).map((m: any) => m.user_id));
+      const { data: permissionRows, error: permissionError } = await admin.from("organization_member_permissions")
+        .select("user_id,permissions").eq("organization_id", organizationId);
+      if (permissionError) return json({ error: "Could not load employee permission profiles." }, 500);
+      const permissionsByUser = new Map((permissionRows || []).map((row: any) => [row.user_id, row.permissions || {}]));
+      const userIds = new Set((memberships || []).map((m: any) => m.user_id));
       const userById = new Map<string, any>();
       for (let page = 1; page <= 10; page++) {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
