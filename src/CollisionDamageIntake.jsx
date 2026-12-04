@@ -7,6 +7,21 @@ const primary={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111"
 const secondary={background:"#211b0d",color:"#f0d477",border:"1px solid #765c20",borderRadius:8,padding:"10px 13px",fontWeight:700,cursor:"pointer"};
 const money=n=>"$"+Number(n||0).toFixed(2);
 const words=value=>String(value||"").toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2);
+const preparePhoto=async file=>{
+ const heic=/heic|heif/i.test((file.type||"")+" "+file.name);
+ if(!heic)return file;
+ const url=URL.createObjectURL(file);
+ try{
+  const image=new Image();
+  await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("This phone could not convert its HEIC photo. Please save it as JPG and try again."));image.src=url;});
+  const canvas=document.createElement("canvas");canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+  const context=canvas.getContext("2d");if(!context)throw new Error("Photo conversion is not supported by this browser.");
+  context.drawImage(image,0,0);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.9));
+  if(!blob)throw new Error("Could not convert the HEIC photo to JPG.");
+  return new File([blob],file.name.replace(/\\.(heic|heif)$/i,"")+".jpg",{type:"image/jpeg",lastModified:file.lastModified});
+ }finally{URL.revokeObjectURL(url);}
+};
 
 export default function CollisionDamageIntake({supabase,org,user,vehicles=[],customers=[],branches=[],partsInventory=[],role,onBuildEstimate=()=>{}}){
  const [details,setDetails]=useState({branch_id:"",customer_id:"",customer_name:"",customer_phone:"",vehicle_id:"",vin:"",vehicle_year:"",vehicle_make:"",vehicle_model:"",vehicle_trim:"",mileage:""});
@@ -127,7 +142,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   <div style={{marginTop:15,padding:14,border:"1px dashed #806526",borderRadius:10,background:"#100e09"}}>
    <label style={{display:"block",color:gold,fontWeight:700,fontSize:13}}>Take or upload damage photos</label>
    <p style={{color:"#999",fontSize:11,margin:"5px 0 10px"}}>Recommended: front, rear, driver side, passenger side, close-ups, and any dashboard warning lights. Avoid faces and personal documents.</p>
-   <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))} style={{color:"#ddd",maxWidth:"100%"}}/>
+   <input type="file" accept="image/*" capture="environment" multiple onChange={async e=>{setError("");try{const selected=Array.from(e.target.files||[]);const prepared=await Promise.all(selected.map(preparePhoto));setFiles(prepared.slice(0,12));if(selected.length>12)setError("Only the first 12 photos were kept.");}catch(error){setError(error.message||"Could not prepare the selected photos.");}}} style={{color:"#ddd",maxWidth:"100%"}}/>
    {previews.length>0&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(105px,1fr))",gap:8,marginTop:12}}>
     {previews.map((url,index)=><div key={url} style={{border:"1px solid #57451d",borderRadius:8,overflow:"hidden",background:"#080808"}}><img src={url} alt={"Damage photo "+(index+1)} style={{width:"100%",height:90,objectFit:"cover",display:"block"}}/><div style={{padding:6,fontSize:10,color:"#aaa"}}>Photo {index+1} · {Math.round(files[index].size/1024)} KB</div></div>)}
    </div>}
