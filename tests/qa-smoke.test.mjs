@@ -341,7 +341,7 @@ test("Auction Center is available to dealers and requests provider-authorized ac
   assert.match(app, /<AuctionCenter\s+supabase=\{supabase\}/);
   assert.ok(app.includes("onRefresh={()=>load(org)}"));
   for (const provider of ["manheim", "openlane_adesa", "acv", "americas_auction", "copart", "iaai", "servnet", "xlerate"]) {
-    assert.match(component, new RegExp('key: "' + provider + '"'));
+    assert.match(component, new RegExp('key:\\s*"' + provider + '"'));
   }
   assert.ok(component.includes('from("vehicles").insert'));
   assert.ok(component.includes('from("vehicles").insert'));
