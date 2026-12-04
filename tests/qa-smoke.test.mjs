@@ -477,3 +477,14 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(collisionFunction, /profile\?\.permissions\?\.collision/);
   assert.match(collisionFunction, /organization_branch_memberships/);
 });
+
+
+test("AutoIntel AI assistant only loads modules granted to the signed-in employee", async () => {
+  const assistant = await read("../supabase/functions/autointel-ai-assistant/index.ts");
+  assert.match(assistant, /organization_member_permissions/);
+  assert.match(assistant, /modulePermissionMap/);
+  assert.match(assistant, /employeePermissions\.financials = false/);
+  assert.match(assistant, /employeePermissions\.collision === true/);
+  assert.match(assistant, /employeePermissions\.parts === true/);
+  assert.match(assistant, /employeePermissions\.tasks === true/);
+});
