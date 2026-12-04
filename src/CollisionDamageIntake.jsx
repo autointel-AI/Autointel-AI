@@ -9,17 +9,20 @@ const money=n=>"$"+Number(n||0).toFixed(2);
 const words=value=>String(value||"").toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2);
 const preparePhoto=async file=>{
  const heic=/heic|heif/i.test((file.type||"")+" "+file.name);
- if(!heic)return file;
+ const supported=["image/jpeg","image/png","image/webp"].includes(file.type);
+ if(!heic&&supported&&file.size<=1.5*1024*1024)return file;
  const url=URL.createObjectURL(file);
  try{
   const image=new Image();
-  await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("This phone could not convert its HEIC photo. Please save it as JPG and try again."));image.src=url;});
-  const canvas=document.createElement("canvas");canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+  await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error(heic?"This phone could not convert its HEIC photo. Please save it as JPG and try again.":"This image could not be resized. Please choose a JPG, PNG or WebP photo."));image.src=url;});
+  const scale=Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight));
+  const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
   const context=canvas.getContext("2d");if(!context)throw new Error("Photo conversion is not supported by this browser.");
-  context.drawImage(image,0,0);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.9));
-  if(!blob)throw new Error("Could not convert the HEIC photo to JPG.");
-  return new File([blob],file.name.replace(/\\.(heic|heif)$/i,"")+".jpg",{type:"image/jpeg",lastModified:file.lastModified});
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.82));
+  if(!blob)throw new Error("Could not convert the selected photo to JPG.");
+  const name=(file.name||"damage-photo").replace(/\\.(heic|heif|png|webp|jpe?g)$/i,"")+".jpg";
+  return new File([blob],name,{type:"image/jpeg",lastModified:file.lastModified});
  }finally{URL.revokeObjectURL(url);}
 };
 
@@ -95,7 +98,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   if(!org?.id||!user?.id){setError("Sign in to a collision-enabled workspace first.");return;}
   if(!details.customer_name.trim()){setError("Enter the customer name before starting the damage intake.");return;}
   if(!files.length){setError("Take or upload at least one clear damage photo.");return;}
-  if(files.length>12){setError("Upload no more than 12 photos per damage case.");return;}
+  if(files.length>8){setError("Upload no more than 8 photos per damage case.");return;}
   const invalid=files.find(file=>!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>15*1024*1024);
   if(invalid){setError("Use JPG, PNG or WebP photos up to 15 MB each.");return;}
   setBusy(true);
@@ -154,8 +157,8 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   </div>
   <div style={{marginTop:15,padding:14,border:"1px dashed #806526",borderRadius:10,background:"#100e09"}}>
    <label style={{display:"block",color:gold,fontWeight:700,fontSize:13}}>Take or upload damage photos</label>
-   <p style={{color:"#999",fontSize:11,margin:"5px 0 10px"}}>Recommended: front, rear, driver side, passenger side, close-ups, and any dashboard warning lights. Avoid faces and personal documents.</p>
-   <input type="file" accept="image/*" capture="environment" multiple onChange={async e=>{setError("");try{const selected=Array.from(e.target.files||[]);const prepared=await Promise.all(selected.map(preparePhoto));setFiles(prepared.slice(0,12));if(selected.length>12)setError("Only the first 12 photos were kept.");}catch(error){setError(error.message||"Could not prepare the selected photos.");}}} style={{color:"#ddd",maxWidth:"100%"}}/>
+   <p style={{color:"#999",fontSize:11,margin:"5px 0 10px"}}>Recommended: front, rear, driver side, passenger side and close-ups. AutoIntel compresses large and iPhone HEIC photos before private upload. Avoid faces and personal documents. Up to 8 photos.</p>
+   <input type="file" accept="image/*" capture="environment" multiple onChange={async e=>{setError("");try{const selected=Array.from(e.target.files||[]);const prepared=await Promise.all(selected.slice(0,8).map(preparePhoto));setFiles(prepared);if(selected.length>8)setError("Only the first 8 photos were kept.");}catch(error){setError(error.message||"Could not prepare the selected photos.");}}} style={{color:"#ddd",maxWidth:"100%"}}/>
    {previews.length>0&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(105px,1fr))",gap:8,marginTop:12}}>
     {previews.map((url,index)=><div key={url} style={{border:"1px solid #57451d",borderRadius:8,overflow:"hidden",background:"#080808"}}><img src={url} alt={"Damage photo "+(index+1)} style={{width:"100%",height:90,objectFit:"cover",display:"block"}}/><div style={{padding:6,fontSize:10,color:"#aaa"}}>Photo {index+1} · {Math.round(files[index].size/1024)} KB</div></div>)}
    </div>}
