@@ -29,6 +29,8 @@ const preparePhoto=async file=>{
 export default function CollisionDamageIntake({supabase,org,user,vehicles=[],customers=[],branches=[],partsInventory=[],laborRates={},role,onBuildEstimate=()=>{}}){
  const [details,setDetails]=useState({branch_id:"",customer_id:"",customer_name:"",customer_phone:"",vehicle_id:"",vin:"",vehicle_year:"",vehicle_make:"",vehicle_model:"",vehicle_trim:"",mileage:""});
  const [files,setFiles]=useState([]);
+ const [photoLabels,setPhotoLabels]=useState([]);
+ const [selectedPhotoView,setSelectedPhotoView]=useState("Front");
  const [photoConsent,setPhotoConsent]=useState(false);
  const [previews,setPreviews]=useState([]);
  const [caseRecord,setCaseRecord]=useState(null);
@@ -71,9 +73,10 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   const paint=areas.reduce((sum,area)=>sum+Number(area.paint_labor_hours||0),0)*Number(laborRates.paint??75);
   const mechanical=areas.reduce((sum,area)=>sum+Number(area.mechanical_labor_hours||0),0)*Number(laborRates.mechanical??95);
   const parts=partMatches.reduce((sum,entry)=>sum+Number(entry.matches[0]?.unit_cost||0)*Number(entry.candidate.quantity||1),0);
+  const materials=Number(laborRates.materials||0);
   const unpriced=partMatches.filter(entry=>!entry.matches.length).length;
-  const tax=parts*(Number(laborRates.tax??10)/100);
-  return {body,paint,mechanical,parts,tax,total:body+paint+mechanical+parts+tax,unpriced};
+  const tax=(parts+materials)*(Number(laborRates.tax??10)/100);
+  return {body,paint,mechanical,parts,materials,tax,total:body+paint+mechanical+parts+materials+tax,unpriced};
  })();
  const analyzeCase=async damageCase=>{
   const result=await supabase.functions.invoke("collision-damage-assessment",{body:{organizationId:org.id,damageCaseId:damageCase.id}});
@@ -100,7 +103,10 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   if(!canCreate){setError("Your workspace role cannot create collision damage cases.");return;}
   if(!org?.id||!user?.id){setError("Sign in to a collision-enabled workspace first.");return;}
   if(!details.customer_name.trim()){setError("Enter the customer name before starting the damage intake.");return;}
-  if(!files.length){setError("Take or upload at least one clear damage photo.");return;}
+  if(!files.length){setError("Take or upload clear vehicle photos.");return;}
+  const requiredViews=["Front","Rear","Driver side","Passenger side","Damaged area"];
+  const missingViews=requiredViews.filter(view=>!photoLabels.includes(view));
+  if(missingViews.length){setError("Please add at least one photo for: "+missingViews.join(", ")+".");return;}
   if(!photoConsent){setError("Confirm you have permission to submit these vehicle photos for AI review.");return;}
   if(files.length>8){setError("Upload no more than 8 photos per damage case.");return;}
   const invalid=files.find(file=>!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>15*1024*1024);
@@ -127,7 +133,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
     const saved=await supabase.from("collision_damage_photos").insert({
      organization_id:org.id,damage_case_id:createdCase.id,storage_path:path,
      original_filename:file.name||("damage-photo-"+(index+1)+"."+ext),content_type:file.type,size_bytes:file.size,
-     view_label:"Photo "+(index+1),created_by:user.id
+     view_label:photoLabels[index]||"Damaged area",created_by:user.id
     });
     if(saved.error)throw saved.error;
    }
@@ -161,10 +167,10 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   </div>
   <div style={{marginTop:15,padding:14,border:"1px dashed #806526",borderRadius:10,background:"#100e09"}}>
    <label style={{display:"block",color:gold,fontWeight:700,fontSize:13}}>Take or upload damage photos</label>
-   <p style={{color:"#999",fontSize:11,margin:"5px 0 10px"}}>Recommended: front, rear, driver side, passenger side and close-ups. AutoIntel compresses large and iPhone HEIC photos before private upload. Avoid faces and personal documents. Up to 8 photos.</p>
-   <input type="file" accept="image/*" capture="environment" multiple onChange={async e=>{setError("");try{const selected=Array.from(e.target.files||[]);const prepared=await Promise.all(selected.slice(0,8).map(preparePhoto));setFiles(prepared);if(selected.length>8)setError("Only the first 8 photos were kept.");}catch(error){setError(error.message||"Could not prepare the selected photos.");}}} style={{color:"#ddd",maxWidth:"100%"}}/>
+   <p style={{color:"#999",fontSize:11,margin:"5px 0 10px"}}>Required coverage: front, rear, driver side, passenger side, and at least one close-up of damage. Add up to 8 photos total. AutoIntel compresses large and iPhone HEIC photos before private upload.</p>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:9}}><label style={{color:gold,fontSize:12}}>Photo view<select style={field} value={selectedPhotoView} onChange={e=>setSelectedPhotoView(e.target.value)}>{["Front","Rear","Driver side","Passenger side","Damaged area"].map(view=><option key={view}>{view}</option>)}</select></label><label style={{color:gold,fontSize:12}}>Add photo(s)<input type="file" accept="image/*" capture="environment" multiple onChange={async e=>{setError("");try{const selected=Array.from(e.target.files||[]);const remaining=Math.max(0,8-files.length);const prepared=await Promise.all(selected.slice(0,remaining).map(preparePhoto));setFiles(old=>[...old,...prepared]);setPhotoLabels(old=>[...old,...prepared.map(()=>selectedPhotoView)]);if(selected.length>remaining)setError("A damage case can contain up to 8 photos.");e.target.value="";}catch(error){setError(error.message||"Could not prepare the selected photos.");}}} style={{...field,padding:7}}/></label></div>
    {previews.length>0&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(105px,1fr))",gap:8,marginTop:12}}>
-    {previews.map((url,index)=><div key={url} style={{border:"1px solid #57451d",borderRadius:8,overflow:"hidden",background:"#080808"}}><img src={url} alt={"Damage photo "+(index+1)} style={{width:"100%",height:90,objectFit:"cover",display:"block"}}/><div style={{padding:6,fontSize:10,color:"#aaa"}}>Photo {index+1} · {Math.round(files[index].size/1024)} KB</div></div>)}
+    {previews.map((url,index)=><div key={url} style={{border:"1px solid #57451d",borderRadius:8,overflow:"hidden",background:"#080808"}}><img src={url} alt={(photoLabels[index]||"Damage")+" photo"} style={{width:"100%",height:90,objectFit:"cover",display:"block"}}/><div style={{padding:6}}><select aria-label={"Photo "+(index+1)+" view"} style={{...field,padding:5,fontSize:10}} value={photoLabels[index]||"Damaged area"} onChange={e=>setPhotoLabels(old=>old.map((value,i)=>i===index?e.target.value:value))}>{["Front","Rear","Driver side","Passenger side","Damaged area"].map(view=><option key={view}>{view}</option>)}</select><div style={{fontSize:10,color:"#aaa",marginTop:4}}>{Math.round(files[index].size/1024)} KB</div></div></div>)}
    </div>}
   </div>
   <label style={{display:"flex",gap:9,alignItems:"flex-start",color:"#bbb",fontSize:11,marginTop:12,lineHeight:1.5}}>
@@ -174,7 +180,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   <div style={{display:"flex",gap:9,flexWrap:"wrap",marginTop:13}}>
    <button type="button" disabled={busy||!canCreate} onClick={startAssessment} style={{...primary,opacity:(busy||!canCreate)?0.55:1}}>{busy?"Uploading & analyzing…":"Save photos & analyze damage"}</button>
    {assessment&&<button type="button" onClick={buildEstimate} style={secondary}>Create estimate from analysis</button>}{caseRecord&&!assessment&&<button type="button" disabled={busy} onClick={retryAssessment} style={secondary}>{busy?"Retrying…":"Retry AI assessment"}</button>}
-   {assessment&&<button type="button" onClick={()=>{setAssessment(null);setCaseRecord(null);setFiles([]);setPhotoConsent(false);setNotice("");setError("");}} style={{...secondary,background:"#151515",color:"#ccc",borderColor:"#444"}}>New damage case</button>}
+   {assessment&&<button type="button" onClick={()=>{setAssessment(null);setCaseRecord(null);setFiles([]);setPhotoLabels([]);setPhotoConsent(false);setNotice("");setError("");}} style={{...secondary,background:"#151515",color:"#ccc",borderColor:"#444"}}>New damage case</button>}
   </div>
   {error&&<p role="alert" style={{color:"#ff9999",fontSize:12}}>{error}</p>}
   {notice&&<p role="status" style={{color:"#b8e5bd",fontSize:12}}>{notice}</p>}
@@ -184,7 +190,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:10}}><span style={{padding:"5px 8px",borderRadius:20,background:"#211b0d",color:"#f0d477",fontSize:11}}>Severity: {assessment.overall_severity||"Needs review"}</span><span style={{padding:"5px 8px",borderRadius:20,background:"#171717",color:"#ccc",fontSize:11}}>Confidence: {assessment.confidence||"Not rated"}</span></div>
    {(assessment.safety_notes||[]).length>0&&<div style={{padding:10,border:"1px solid #754b29",borderRadius:8,marginBottom:10}}><strong style={{color:"#f0b16c",fontSize:12}}>Safety / hidden-damage checks</strong>{assessment.safety_notes.map((x,i)=><p key={i} style={{margin:"5px 0 0",color:"#ccc",fontSize:12}}>{x}</p>)}</div>}
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(135px,1fr))",gap:8,marginBottom:12}}>
-    {[["Body labor",costPreview.body],["Paint labor",costPreview.paint],["Mechanical labor",costPreview.mechanical],["Matched parts cost",costPreview.parts],["Estimated tax",costPreview.tax],["Preliminary total",costPreview.total]].map(([title,value])=><div key={title} style={{padding:10,background:"#171717",border:"1px solid #342b1b",borderRadius:8}}><div style={{fontSize:10,color:"#999"}}>{title}</div><strong style={{display:"block",color:title==="Preliminary total"?gold:"#eee",fontSize:16,marginTop:4}}>{money(value)}</strong></div>)}
+    {[["Body labor",costPreview.body],["Paint labor",costPreview.paint],["Mechanical labor",costPreview.mechanical],["Matched parts cost",costPreview.parts],["Paint & materials",costPreview.materials],["Estimated tax",costPreview.tax],["Preliminary total",costPreview.total]].map(([title,value])=><div key={title} style={{padding:10,background:"#171717",border:"1px solid #342b1b",borderRadius:8}}><div style={{fontSize:10,color:"#999"}}>{title}</div><strong style={{display:"block",color:title==="Preliminary total"?gold:"#eee",fontSize:16,marginTop:4}}>{money(value)}</strong></div>)}
    </div>
    {costPreview.unpriced>0&&<p style={{fontSize:11,color:"#e0bd72"}}>{costPreview.unpriced} suggested part item(s) have no match in this shop's inventory and need a supplier quote. This total is incomplete.</p>}
    <div style={{display:"grid",gap:8}}>
@@ -194,8 +200,9 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
      <div style={{fontSize:11,color:"#999"}}>Body {Number(area.body_labor_hours||0).toFixed(1)} h · Paint {Number(area.paint_labor_hours||0).toFixed(1)} h · Mechanical {Number(area.mechanical_labor_hours||0).toFixed(1)} h</div>
     </div>)}
    </div>
-   {partMatches.length>0&&<div style={{marginTop:12}}><strong style={{color:gold,fontSize:13}}>Parts locator · dealership inventory</strong>{partMatches.map((entry,index)=><div key={index} style={{padding:"9px 0",borderBottom:"1px solid #2b261c"}}><div style={{fontSize:12,color:"#ddd"}}>{entry.area}: {entry.candidate.description}</div>{entry.matches.length?entry.matches.map(item=><div key={item.id} style={{fontSize:11,color:"#9fdaa7",marginTop:4}}>{item.description} · {item.part_number||item.sku||"No part number"} · {money(item.unit_cost)} · Stock {item.on_hand}</div>):<div style={{fontSize:11,color:"#e0bd72",marginTop:4}}>No matching item in this shop's stock. Get an authorized supplier quote and verify OEM fitment.</div>}</div>)}</div>}
-   <p style={{fontSize:11,color:"#888",marginBottom:0}}>This is a preliminary planning total using the shop rates currently entered in Collision Suite, matched inventory cost, and the shop tax rate on matched parts only. Paint materials, shop supplies, supplements and unmatched parts are not included. It is not a customer quote or insurer estimate. Photo review cannot confirm hidden structural damage, calibration needs, airbag condition, repair procedures, exact part fitment, or insurer-approved pricing. A qualified estimator must inspect and approve the final estimate.</p>
+   {partMatches.length>0&&<div style={{marginTop:12}}><strong style={{color:gold,fontSize:13}}>Parts locator · in-house inventory</strong>{partMatches.map((entry,index)=><div key={index} style={{padding:"9px 0",borderBottom:"1px solid #2b261c"}}><div style={{fontSize:12,color:"#ddd"}}>{entry.area}: {entry.candidate.description}</div>{entry.matches.length?entry.matches.map(item=><div key={item.id} style={{fontSize:11,color:"#9fdaa7",marginTop:4}}>{item.description} · {item.part_number||item.sku||"No part number"} · {money(item.unit_cost)} · Stock {item.on_hand}</div>):<div style={{fontSize:11,color:"#e0bd72",marginTop:4}}>No matching item in this shop's stock. Get an authorized supplier quote and verify OEM fitment.</div>}</div>)}</div>}
+   <p style={{fontSize:11,color:"#d8bd70",marginTop:10}}>OEM catalog, aftermarket and recycled-part searches require the shop\u2019s authorized catalog/supplier connections. This intake currently shows matching AutoIntel inventory only; it does not claim live external availability or verified fitment.</p>
+   <p style={{fontSize:11,color:"#888",marginBottom:0}}>This is a preliminary planning total using the shop rates currently entered in Collision Suite, matched inventory cost, paint/material allowance and applicable tax setting. Verify all line items, supplements, supplier prices and local tax treatment. It is not an insurer-approved estimate. Photo review cannot confirm hidden structural damage, calibrations, airbag condition, repair procedures or exact part fitment. A qualified estimator must inspect and approve the final estimate.</p>
   </div>}
  </section>;
 }
