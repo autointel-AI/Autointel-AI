@@ -397,7 +397,7 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   assert.match(intake, /functions\.invoke\("collision-damage-assessment"/);
   assert.match(intake, /Create estimate from analysis/);
   assert.match(intake, /Preliminary total/);
-  assert.match(intake, /No matching item in this shop's stock/);
+  assert.match(intake, /No matching shop stock or recorded supplier quote/);
   assert.match(suite, /<CollisionDamageIntake/);
   assert.match(suite, /damage_case_id:form\.damage_case_id/);
   assert.match(suite, /buildFromDamageCase/);
