@@ -146,10 +146,13 @@ Deno.serve(async (req: Request) => {
       if (targetError || !target) return json({ error: "Employee membership was not found." }, 404);
       if (target.role === "owner" || target.user_id === user.id) return json({ error: "You cannot change the owner's permission profile here." }, 403);
       if (target.role === "admin" && membership.role !== "owner") return json({ error: "Only the owner can change a company admin permission profile." }, 403);
-      const clean: Record<string, boolean> = {};
+      const { data: existingProfile, error: existingProfileError } = await admin.from("organization_member_permissions")
+        .select("permissions").eq("organization_id", organizationId).eq("user_id", target.user_id).maybeSingle();
+      if (existingProfileError) return json({ error: "Could not load the current employee permission profile." }, 500);
+      const clean: Record<string, boolean> = membership.role === "owner" ? {} : { ...(existingProfile?.permissions || {}) };
       for (const [key, value] of Object.entries(submitted)) {
         if (!allowedPermissions.has(key) || typeof value !== "boolean") return json({ error: "The permission profile contains an unsupported setting." }, 400);
-        if (membership.role !== "owner" && ownerOnlyPermissions.has(key) && value) return json({ error: "Only the owner can grant team-management, financial or subscription permissions." }, 403);
+        if (membership.role !== "owner" && ownerOnlyPermissions.has(key)) continue;
         clean[key] = value;
       }
       const { error: saveError } = await admin.from("organization_member_permissions").upsert({
