@@ -12,7 +12,7 @@ export default function MobileVinScanner({onScan}){
   setCameraError("");
   if(!("BarcodeDetector" in window)){setCameraError("Automatic camera barcode scanning is not supported by this browser. Enter the 17-character VIN below, or use a compatible Android Chrome browser / connected barcode scanner.");return;}
   try{
-   const detector=new window.BarcodeDetector({formats:["code_39","code_128","itf","qr_code"]});
+   const available=typeof window.BarcodeDetector.getSupportedFormats==="function"?await window.BarcodeDetector.getSupportedFormats():["code_39","code_128","itf","qr_code"];\n   const formats=["code_39","code_128","itf","qr_code"].filter(format=>available.includes(format));\n   if(!formats.length)throw new Error("This browser does not support VIN barcode formats. Enter the VIN manually or use a compatible barcode-scanning browser.");\n   const detector=new window.BarcodeDetector({formats});
    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
    streamRef.current=stream;detectorRef.current=detector;setCameraOpen(true);
    requestAnimationFrame(()=>{if(videoRef.current){videoRef.current.srcObject=stream;videoRef.current.play().catch(()=>{});}});
