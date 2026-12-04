@@ -271,3 +271,42 @@ test("daily workflow SECURITY DEFINER function pins a safe search path", async (
   assert.match(migration, /ALTER FUNCTION public\.run_autointel_daily_workflows\(\)/i);
   assert.match(migration, /SET search_path = pg_catalog, public, pg_temp/i);
 });
+
+test("all 20 primary navigation tabs have a corresponding rendered section", async () => {
+  const app = await read("../src/App.jsx");
+  const primaryTabs = [
+    ["dashboard", "Dashboard"],
+    ["opportunities", "Opportunity Engine"],
+    ["customers", "Customer Hub"],
+    ["vehicle_intel", "Vehicle Intelligence"],
+    ["inspections", "Vehicle Inspections"],
+    ["service_schedule", "Service Scheduling"],
+    ["vehicles", "Vehicles"],
+    ["vehicle_lifecycle", "Vehicle Lifecycle"],
+    ["parts", "Parts & Purchasing"],
+    ["branch_reports", "Branch Reports"],
+    ["time_clock", "Time Clock"],
+    ["repairs", "Repair Orders"],
+    ["estimates", "Estimates"],
+    ["rentals", "Rentals"],
+    ["collision", "Collision Suite"],
+    ["tow", "Tow Center"],
+    ["network", "AutoIntel Network"],
+    ["vin", "VIN & Recalls"],
+    ["subscriptions", "Subscriptions"],
+    ["settings", "Settings"],
+  ];
+
+  assert.equal(primaryTabs.length, 20);
+  for (const [id, label] of primaryTabs) {
+    assert.ok(
+      app.includes(`["${id}","${label}"]`),
+      `primary navigation is missing ${label}`
+    );
+    assert.match(
+      app,
+      new RegExp(`section\\s*===\\s*["']${id}["']`),
+      `${label} has no corresponding render branch`
+    );
+  }
+});
