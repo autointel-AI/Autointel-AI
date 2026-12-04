@@ -56,7 +56,8 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
  const filtered=inventory.filter(v=>{
   const hay=[v.vin,v.year,v.make,v.model,v.trim,v.auction_location,v.announced_condition,v.external_listing_id].join(" ").toLowerCase();
   return (auctionFilter==="all"||v.auction_key===auctionFilter)&&(!search.trim()||hay.includes(search.trim().toLowerCase()));
- });\n const importPurchasedVehicle=async listing=>{
+ });
+ const importPurchasedVehicle=async listing=>{
   if(!canManage||!listing?.vin||!user?.id)return;
   setBusy(true);setError("");setMessage("");
   try{
