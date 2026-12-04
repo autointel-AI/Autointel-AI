@@ -40,3 +40,15 @@ Do not enable a live provider adapter until all of the following are verified:
 - Successful sandbox authentication, search, fitment, price, availability, and order tests
 - Tenant/branch isolation and idempotent order tests
 - Security review and explicit operator activation
+
+
+## Internal approval workflow
+
+The connection-management Edge Function also supports an internal-only `transition` action. It is separate from organization-owner/admin request and read access.
+
+- Configure `SUPPLIER_PLATFORM_ADMIN_USER_IDS` as a server-side Edge Function secret containing a comma-separated allowlist of trusted AutoIntel platform administrator Auth user UUIDs.
+- Do not put this variable in Vite, browser configuration, GitHub source, or customer-facing settings.
+- If the variable is absent or the authenticated user is not listed, all lifecycle transitions fail closed.
+- The allowed path is `requested → contract_review → approved_for_build → sandbox_testing`; a connection may also be paused or revoked.
+- The transition endpoint deliberately cannot set `connected`. That status remains reserved for the later Vault credential-provisioning and successful sandbox-verification flow.
+- Every successful transition writes an actor, previous/new status, event type, and optional non-sensitive note to the audit table. Never put credentials or provider response bodies in the note.
