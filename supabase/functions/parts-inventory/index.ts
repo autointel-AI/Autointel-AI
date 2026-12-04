@@ -4,8 +4,21 @@ const allowedOrigins = new Set([
   "https://autointel-ai.online",
   "https://www.autointel-ai.online",
 ]);
+const isAllowedOrigin = (origin: string | null) => {
+  if (!origin) return false;
+  try {
+    const parsed = new URL(origin);
+    const host = parsed.hostname.toLowerCase();
+    return parsed.protocol === "https:" && (
+      allowedOrigins.has(parsed.origin) ||
+      host.endsWith("-auto-29e4.vercel.app")
+    );
+  } catch {
+    return false;
+  }
+};
 const headersFor = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "https://autointel-ai.online",
+  "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin! : "https://autointel-ai.online",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -20,7 +33,7 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return respond({ error: "Method not allowed" }, 405, origin);
 
   try {
-    if (origin && !allowedOrigins.has(origin)) return respond({ error: "Origin not allowed" }, 403, origin);
+    if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed" }, 403, origin);
     const authorization = request.headers.get("authorization") || "";
     const token = authorization.replace(/^Bearer\s+/i, "");
     if (!token) return respond({ error: "Authentication required" }, 401, origin);
