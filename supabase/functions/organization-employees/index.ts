@@ -9,6 +9,8 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const allowedRoles = new Set(["admin", "dealer", "body_shop", "fleet", "technician", "staff", "dispatcher", "driver"]);
+const allowedPermissions = new Set(["dashboard","tasks","vehicles","customers","sales","service","collision","parts","rentals","tow","reports","manage_team","financials"]);
+const ownerOnlyPermissions = new Set(["financials","subscriptions","manage_roles","delete_records"]);
 const allowedJobTitles = new Set(["General Manager","Sales Manager","Sales Representative","Finance Manager","Finance Specialist","Service Manager","Service Advisor","Technician","Parts Manager","Parts Specialist","Collision Manager","Estimator","Collision Technician","Rental Manager","Rental Agent","Dispatcher","Tow Operator","Branch Manager","Employee"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -75,7 +77,7 @@ Deno.serve(async (req: Request) => {
       const { data: memberships, error: listError } = await admin.from("organization_memberships")
         .select("id,user_id,role,job_title").eq("organization_id", organizationId).order("created_at", { ascending: true });
       if (listError) return json({ error: "Could not load company members." }, 500);
-      const userIds = new Set((memberships || []).map((m: any) => m.user_id));
+      const { data: permissionRows, error: permissionError } = await admin.from("organization_member_permissions")\n        .select("user_id,permissions").eq("organization_id", organizationId);\n      if (permissionError) return json({ error: "Could not load employee permission profiles." }, 500);\n      const permissionsByUser = new Map((permissionRows || []).map((row: any) => [row.user_id, row.permissions || {}]));\n      const userIds = new Set((memberships || []).map((m: any) => m.user_id));
       const userById = new Map<string, any>();
       for (let page = 1; page <= 10; page++) {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
@@ -84,7 +86,7 @@ Deno.serve(async (req: Request) => {
         if (data.users.length < 1000 || userById.size === userIds.size) break;
       }
       const members = (memberships || []).map((m: any) => ({
-        id: m.id, user_id: m.user_id, role: m.role, job_title: m.job_title || "Employee", email: userById.get(m.user_id)?.email || "Email unavailable",
+        id: m.id, user_id: m.user_id, role: m.role, job_title: m.job_title || "Employee", permissions: permissionsByUser.get(m.user_id) || {}, email: userById.get(m.user_id)?.email || "Email unavailable",
       }));
       let invites: any[] = [];
       if (["owner", "admin"].includes(membership.role)) {
@@ -95,6 +97,30 @@ Deno.serve(async (req: Request) => {
         invites = data || [];
       }
       return json({ members, invites });
+    }
+
+    if (action === "set_permissions") {
+      if (!["owner", "admin"].includes(membership.role)) return json({ error: "Only the workspace owner or admin can manage employee permissions." }, 403);
+      const membershipId = typeof body.membership_id === "string" ? body.membership_id : "";
+      const submitted = body.permissions && typeof body.permissions === "object" && !Array.isArray(body.permissions) ? body.permissions : null;
+      if (!membershipId || !submitted) return json({ error: "Choose an employee and valid permission settings." }, 400);
+      const { data: target, error: targetError } = await admin.from("organization_memberships")
+        .select("id,user_id,role").eq("id", membershipId).eq("organization_id", organizationId).maybeSingle();
+      if (targetError || !target) return json({ error: "Employee membership was not found." }, 404);
+      if (target.role === "owner" || target.user_id === user.id) return json({ error: "You cannot change the owner's permission profile here." }, 403);
+      if (membership.role === "admin" && target.role === "admin") return json({ error: "Only the owner can change another admin's permission profile." }, 403);
+      const clean: Record<string, boolean> = {};
+      for (const [key, value] of Object.entries(submitted)) {
+        if (!allowedPermissions.has(key) || typeof value !== "boolean") return json({ error: "The permission profile contains an unsupported setting." }, 400);
+        if (membership.role === "admin" && ownerOnlyPermissions.has(key) && value) return json({ error: "Only the owner can grant financial or subscription permissions." }, 403);
+        clean[key] = value;
+      }
+      const { error: saveError } = await admin.from("organization_member_permissions").upsert({
+        organization_id: organizationId, user_id: target.user_id, permissions: clean,
+        updated_by: user.id, updated_at: new Date().toISOString(),
+      }, { onConflict: "organization_id,user_id" });
+      if (saveError) return json({ error: "Could not save the employee permission profile." }, 500);
+      return json({ updated: true, permissions: clean });
     }
 
     if (action === "change_title") {
