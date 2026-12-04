@@ -229,7 +229,7 @@ export default function App(){
   if(section==="dealer_tools")return org?.organization_type==="dealer"?<DealerToolsCenter supabase={supabase} org={org} user={user}/>:<div style={panel}><h2 style={heading}>Dealer workspace only</h2><p style={{color:"#aaa"}}>Dealer Tools are available to dealership workspaces.</p></div>;
   if(section==="branch_reports")return <BranchPerformanceCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
    if(section==="time_clock")return <EmployeeTimeClock supabase={supabase} org={org} user={user} role={orgRole}/>;
-   if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user}/>;
+   if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user} permissions={orgPermissions}/>;
    if(section==="data_import")return <DataImportCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
   if(section==="copilot")return <AICopilot org={org} data={data} user={user} supabase={supabase} role={orgRole}/>;
   if(section==="visual_repair")return <VisualRepairCenter org={org} user={user} supabase={supabase} role={orgRole} onNavigate={setSection}/>;
