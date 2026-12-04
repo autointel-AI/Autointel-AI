@@ -39,7 +39,7 @@ export default function PartsInventoryCenter({supabase,org,user,role,data,permis
    setItems(canManageStock?(i.data?.items||[]):(i.data||[]));setOrders(o.data||[]);setLines(l.data||[]);setMovements(canManageStock?(m.data?.movements||[]):(m.data||[]));setMyBranchAssignments(a.data||[]);setSupplierQuotes(q.data||[]);setProviderRequests(p.data||[]);
   }catch(e){setError(e.message||"Could not load parts inventory.");}
   finally{setLoading(false);}
- },[supabase,org?.id,user?.id,canManage,canManageStock]);
+ },[supabase,org?.id,user?.id,canManage,canManageStock,permissions.collision]);
  useEffect(()=>{load();},[load]);
  const visibleItems=useMemo(()=>items.filter(x=>branchFilter==="all"||(x.branch_id||"")===branchFilter),[items,branchFilter]);
  const visibleSupplierQuotes=useMemo(()=>supplierQuotes.filter(q=>{
