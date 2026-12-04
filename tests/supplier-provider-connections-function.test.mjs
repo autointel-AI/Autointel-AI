@@ -7,9 +7,10 @@ const source = await readFile(
   "utf8",
 );
 
-  assert.ok(source.includes("authorization.replace(/^Bearer" + String.fromCharCode(92) + "s+/i, \"\" )".replace(" )", ")")));
 test("supplier connection endpoint authenticates and requires organization owner/admin", () => {
   assert.ok(source.includes("admin.auth.getUser(token)"));
+  const bearerPattern = "authorization.replace(/^Bearer" + String.fromCharCode(92) + "s+/i, \"\")";
+  assert.ok(source.includes(bearerPattern));
   assert.ok(source.includes('["owner", "admin"].includes(membership.role)'));
   assert.ok(source.includes("organization_branches"));
   assert.ok(source.includes('eq("organization_id", organizationId)'));
