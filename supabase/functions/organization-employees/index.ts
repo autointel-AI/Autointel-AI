@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const allowedRoles = new Set(["admin", "dealer", "body_shop", "fleet", "technician", "staff", "dispatcher", "driver"]);
 const allowedPermissions = new Set(["dashboard","tasks","vehicles","customers","sales","service","collision","parts","rentals","tow","reports","manage_team","financials"]);
-const ownerOnlyPermissions = new Set(["financials","subscriptions","manage_roles","delete_records"]);
+const ownerOnlyPermissions = new Set(["financials","subscriptions","manage_roles","delete_records","manage_team"]);
 const defaultPermissionsFor = (role: string, title: string): Record<string, boolean> => {
   if (role === "owner") return {dashboard:true,tasks:true,vehicles:true,customers:true,sales:true,service:true,collision:true,parts:true,rentals:true,tow:true,reports:true,manage_team:true,financials:true,subscriptions:true};
   if (role === "admin" || title === "General Manager") return {dashboard:true,tasks:true,vehicles:true,customers:true,sales:true,service:true,collision:true,parts:true,rentals:true,tow:true,reports:true,manage_team:true};
@@ -96,8 +96,17 @@ Deno.serve(async (req: Request) => {
       .select("role").eq("organization_id", organizationId).eq("user_id", user.id).maybeSingle();
     if (membershipError) return json({ error: "Could not verify your workspace access." }, 500);
     if (!membership) return json({ error: "You do not have access to this workspace." }, 403);
+    let actorPermissions: Record<string, boolean> = {};
+    if (!["owner","admin"].includes(membership.role)) {
+      const { data: actorProfile, error: actorProfileError } = await admin.from("organization_member_permissions")
+        .select("permissions").eq("organization_id", organizationId).eq("user_id", user.id).maybeSingle();
+      if (actorProfileError) return json({ error: "Could not verify your employee permissions." }, 500);
+      actorPermissions = actorProfile?.permissions || {};
+    }
+    const canManageTeam = ["owner","admin"].includes(membership.role) || actorPermissions.manage_team === true;
 
     if (action === "list") {
+      if (!canManageTeam) return json({ error: "Your employee profile does not include team-management access." }, 403);
       const { data: memberships, error: listError } = await admin.from("organization_memberships")
         .select("id,user_id,role,job_title").eq("organization_id", organizationId).order("created_at", { ascending: true });
       if (listError) return json({ error: "Could not load company members." }, 500);
@@ -117,7 +126,7 @@ Deno.serve(async (req: Request) => {
         id: m.id, user_id: m.user_id, role: m.role, job_title: m.job_title || "Employee", permissions: permissionsByUser.get(m.user_id) || {}, email: userById.get(m.user_id)?.email || "Email unavailable",
       }));
       let invites: any[] = [];
-      if (["owner", "admin"].includes(membership.role)) {
+      if (canManageTeam) {
         const { data, error } = await admin.from("organization_employee_invites")
           .select("id,email,role,job_title,status,expires_at,created_at")
           .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(100);
@@ -128,7 +137,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "set_permissions") {
-      if (!["owner", "admin"].includes(membership.role)) return json({ error: "Only the workspace owner or admin can manage employee permissions." }, 403);
+      if (!canManageTeam) return json({ error: "Your employee profile does not include team-management access." }, 403);
       const membershipId = typeof body.membership_id === "string" ? body.membership_id : "";
       const submitted = body.permissions && typeof body.permissions === "object" && !Array.isArray(body.permissions) ? body.permissions : null;
       if (!membershipId || !submitted) return json({ error: "Choose an employee and valid permission settings." }, 400);
@@ -136,11 +145,11 @@ Deno.serve(async (req: Request) => {
         .select("id,user_id,role").eq("id", membershipId).eq("organization_id", organizationId).maybeSingle();
       if (targetError || !target) return json({ error: "Employee membership was not found." }, 404);
       if (target.role === "owner" || target.user_id === user.id) return json({ error: "You cannot change the owner's permission profile here." }, 403);
-      if (membership.role === "admin" && target.role === "admin") return json({ error: "Only the owner can change another admin's permission profile." }, 403);
+      if (target.role === "admin" && membership.role !== "owner") return json({ error: "Only the owner can change a company admin permission profile." }, 403);
       const clean: Record<string, boolean> = {};
       for (const [key, value] of Object.entries(submitted)) {
         if (!allowedPermissions.has(key) || typeof value !== "boolean") return json({ error: "The permission profile contains an unsupported setting." }, 400);
-        if (membership.role === "admin" && ownerOnlyPermissions.has(key) && value) return json({ error: "Only the owner can grant financial or subscription permissions." }, 403);
+        if (membership.role !== "owner" && ownerOnlyPermissions.has(key) && value) return json({ error: "Only the owner can grant team-management, financial or subscription permissions." }, 403);
         clean[key] = value;
       }
       const { error: saveError } = await admin.from("organization_member_permissions").upsert({
@@ -152,7 +161,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "change_title") {
-      if (!["owner", "admin"].includes(membership.role)) return json({ error: "Only the workspace owner or admin can change employee job titles." }, 403);
+      if (!canManageTeam) return json({ error: "Your employee profile does not include team-management access." }, 403);
       const membershipId = typeof body.membership_id === "string" ? body.membership_id : "";
       const jobTitle = typeof body.job_title === "string" ? body.job_title : "";
       if (!membershipId || !allowedJobTitles.has(jobTitle)) return json({ error: "A valid employee and job title are required." }, 400);
@@ -168,14 +177,15 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "invite") {
-      if (!["owner", "admin"].includes(membership.role)) return json({ error: "Only workspace owners and admins can invite employees." }, 403);
+      if (!canManageTeam) return json({ error: "Your employee profile does not include team-management access." }, 403);
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       const role = typeof body.role === "string" ? body.role : "";
       const jobTitle = typeof body.job_title === "string" ? body.job_title : "Employee";
       if (!emailPattern.test(email)) return json({ error: "Enter a valid employee email address." }, 400);
       if (!allowedRoles.has(role)) return json({ error: "That employee access role is not allowed." }, 400);
       if (!allowedJobTitles.has(jobTitle)) return json({ error: "That employee job title is not allowed." }, 400);
-      if (membership.role === "admin" && role === "admin") return json({ error: "Only the workspace owner can invite another admin." }, 403);
+      if (role === "admin" && membership.role !== "owner") return json({ error: "Only the workspace owner can invite a company admin." }, 403);
+      if (!["owner","admin"].includes(membership.role) && role !== "staff") return json({ error: "Managers can invite employees with standard employee access only." }, 403);
       if (email === String(user.email || "").toLowerCase()) return json({ error: "You are already a member of this workspace." }, 409);
 
       const { data: pending, error: pendingError } = await admin.from("organization_employee_invites")
