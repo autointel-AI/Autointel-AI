@@ -1,0 +1,149 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+
+const corsHeaders = {
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Origin": "*",
+  "Vary": "Origin",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const clampHours = (value: unknown) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(80, Math.max(0, Math.round(number * 10) / 10)) : 0;
+};
+const cleanText = (value: unknown, max = 500) => String(value ?? "").trim().slice(0, max);
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+
+  const authorization = req.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return json({ error: "Sign in to assess collision damage." }, 401);
+  const token = authorization.slice(7);
+  const gatewayKey = Deno.env.get("AI_GATEWAY_API_KEY");
+  if (!gatewayKey) return json({ error: "AI damage assessment is prepared but the AI_GATEWAY_API_KEY secret is not configured in this staging project." }, 503);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  if (!supabaseUrl || !anonKey) return json({ error: "Collision AI service is missing its Supabase configuration." }, 500);
+
+  const db = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  try {
+    const { data: authData, error: authError } = await db.auth.getUser(token);
+    if (authError || !authData.user) return json({ error: "Your session is invalid or expired. Sign in again." }, 401);
+    const body = await req.json().catch(() => ({}));
+    const organizationId = typeof body.organizationId === "string" ? body.organizationId : "";
+    const damageCaseId = typeof body.damageCaseId === "string" ? body.damageCaseId : "";
+    if (!organizationId || !damageCaseId) return json({ error: "A workspace and damage case are required." }, 400);
+
+    const { data: membership, error: membershipError } = await db.from("organization_memberships")
+      .select("role").eq("organization_id", organizationId).eq("user_id", authData.user.id).maybeSingle();
+    if (membershipError || !membership || !["owner","admin","body_shop","technician"].includes(String(membership.role))) {
+      return json({ error: "Your workspace role cannot run collision damage assessments." }, 403);
+    }
+
+    const { data: damageCase, error: caseError } = await db.from("collision_damage_cases")
+      .select("id,organization_id,customer_name,vin,vehicle_year,vehicle_make,vehicle_model,vehicle_trim,mileage,branch_id")
+      .eq("id", damageCaseId).eq("organization_id", organizationId).single();
+    if (caseError || !damageCase) return json({ error: "Damage case not found or not accessible." }, 404);
+
+    const { data: photos, error: photoError } = await db.from("collision_damage_photos")
+      .select("storage_path,content_type,view_label").eq("damage_case_id", damageCaseId)
+      .eq("organization_id", organizationId).order("created_at", { ascending: true }).limit(12);
+    if (photoError || !photos?.length) return json({ error: "Upload at least one damage photo before requesting an assessment." }, 400);
+
+    const imageParts: { type: string; image_url: { url: string; detail: string } }[] = [];
+    for (const photo of photos) {
+      const { data: signed, error } = await db.storage.from("collision-damage").createSignedUrl(photo.storage_path, 300);
+      if (error || !signed?.signedUrl) return json({ error: "Could not securely open one of the uploaded damage photos." }, 403);
+      imageParts.push({ type: "image_url", image_url: { url: signed.signedUrl, detail: "high" } });
+    }
+
+    const vehicle = [damageCase.vehicle_year, damageCase.vehicle_make, damageCase.vehicle_model, damageCase.vehicle_trim].filter(Boolean).join(" ");
+    const instructions = `Review these vehicle damage photos for a collision repair shop. Vehicle: ${vehicle || "not supplied"}. VIN: ${damageCase.vin || "not supplied"}. Mileage: ${damageCase.mileage ?? "not supplied"}.
+Return ONLY a JSON object with this shape:
+{
+ "summary":"short plain-language visual summary",
+ "overall_severity":"minor|moderate|severe|undetermined",
+ "confidence":"low|medium|high",
+ "safety_notes":["inspection items requiring technician attention"],
+ "damage_areas":[
+  {
+   "panel":"visible panel or component",
+   "damage_type":"scratch|dent|crack|broken|misalignment|possible_hidden_damage|other",
+   "severity":"minor|moderate|severe|undetermined",
+   "repair_action":"suggested inspect/repair/replace operation",
+   "body_labor_hours":0,
+   "paint_labor_hours":0,
+   "mechanical_labor_hours":0,
+   "parts_to_check":[{"description":"candidate component name","reason":"why inspect/replace","quantity":1}]
+  }
+ ]
+}
+Use conservative labor-hour ranges expressed as single numeric planning values, not a final quote. Return only components visibly damaged or reasonably implicated by the photos. Never infer a precise part number, OEM fitment, supplier price, hidden structural condition, frame measurement, airbag status, ADAS calibration requirement, or insurer approval from photos. If uncertain, state that inspection is required. Do not invent unseen damage. If photos are poor or no damage is visible, return undetermined severity, low confidence, and a request for better photos.`;
+
+    const model = Deno.env.get("AUTOINTEL_DAMAGE_MODEL") || Deno.env.get("AUTOINTEL_AI_MODEL") || "openai/gpt-5.6";
+    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${gatewayKey}`, "Content-Type": "application/json", "X-Vercel-AI-App-Name": "AutoIntel AI Collision" },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "user", content: [{ type: "text", text: instructions }, ...imageParts] }],
+        response_format: { type: "json_object" },
+        temperature: 0.15,
+        max_tokens: 2200,
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      console.error("Collision AI Gateway error", response.status, detail.slice(0, 400));
+      return json({ error: response.status === 401 ? "AI Gateway authentication failed. Check the staging AI_GATEWAY_API_KEY secret." : "The AI model could not assess these photos. Try again or enter the estimate manually." }, 502);
+    }
+
+    const result = await response.json();
+    const raw = result?.choices?.[0]?.message?.content;
+    if (typeof raw !== "string" || !raw.trim()) return json({ error: "The AI provider returned an empty damage assessment." }, 502);
+    let parsed: any;
+    try { parsed = JSON.parse(raw); } catch { return json({ error: "The AI provider returned an unreadable damage assessment. Please retry." }, 502); }
+
+    const assessment = {
+      summary: cleanText(parsed.summary, 1800) || "Visual review completed. Technician inspection is required.",
+      overall_severity: ["minor","moderate","severe","undetermined"].includes(parsed.overall_severity) ? parsed.overall_severity : "undetermined",
+      confidence: ["low","medium","high"].includes(parsed.confidence) ? parsed.confidence : "low",
+      safety_notes: Array.isArray(parsed.safety_notes) ? parsed.safety_notes.slice(0, 12).map((x: unknown) => cleanText(x, 300)).filter(Boolean) : [],
+      damage_areas: Array.isArray(parsed.damage_areas) ? parsed.damage_areas.slice(0, 20).map((area: any) => ({
+        panel: cleanText(area?.panel, 100) || "Area requiring inspection",
+        damage_type: cleanText(area?.damage_type, 80) || "other",
+        severity: ["minor","moderate","severe","undetermined"].includes(area?.severity) ? area.severity : "undetermined",
+        repair_action: cleanText(area?.repair_action, 500) || "Inspect and document before repair",
+        body_labor_hours: clampHours(area?.body_labor_hours),
+        paint_labor_hours: clampHours(area?.paint_labor_hours),
+        mechanical_labor_hours: clampHours(area?.mechanical_labor_hours),
+        parts_to_check: Array.isArray(area?.parts_to_check) ? area.parts_to_check.slice(0, 8).map((part: any) => ({
+          description: cleanText(typeof part === "string" ? part : part?.description, 160),
+          reason: cleanText(part?.reason, 240),
+          quantity: Math.min(20, Math.max(1, Math.round(Number(part?.quantity) || 1))),
+        })).filter((part: any) => part.description) : [],
+      })) : [],
+    };
+    if (!assessment.damage_areas.length) return json({ error: "No repairable damage areas were returned. Please add clearer photos or continue with a manual inspection." }, 422);
+
+    const { error: updateError } = await db.from("collision_damage_cases").update({
+      ai_assessment: assessment, ai_assessment_model: model, status: "analysed", updated_at: new Date().toISOString(),
+    }).eq("id", damageCaseId).eq("organization_id", organizationId);
+    if (updateError) return json({ error: "Assessment completed but could not be saved to the damage case." }, 500);
+
+    return json({ assessment, model, damageCaseId, photoCount: photos.length });
+  } catch (error) {
+    console.error("Collision damage assessment failed", error);
+    return json({ error: error instanceof Error ? error.message : "Unexpected collision assessment error." }, 500);
+  }
+});
