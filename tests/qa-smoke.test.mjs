@@ -461,6 +461,7 @@ test("employee module permissions are enforced in navigation, database and Edge 
   const financeBoundaryMigration = await read("../supabase/migrations/20261204160000_employee_finance_write_boundaries.sql");
   const branchManagerFlagMigration = await read("../supabase/migrations/20261204161000_keep_branch_manager_flag_time_only.sql");
   const partsManagerMigration = await read("../supabase/migrations/20261204163000_parts_manager_purchase_order_requests.sql");
+  const poSubmitMigration = await read("../supabase/migrations/20261204164000_parts_purchase_order_submit_for_approval.sql");
   const departmentBranchMigration = await read("../supabase/migrations/20261204162000_branch_department_access_alignment.sql");
   const employeeUi = await read("../src/EmployeeManagement.jsx");
   const employeeFunction = await read("../supabase/functions/organization-employees/index.ts");
@@ -494,6 +495,8 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(partsManagerMigration, /has_org_permission\(v_org,\x27parts\x27\)/);
   assert.match(partsManagerMigration, /has_org_branch_access\(v_org,p_branch_id,\x27parts\x27\)/);
   assert.match(partsManagerMigration, /employee_permission_parts_inventory_movements_insert/);
+  assert.match(poSubmitMigration, /submit_parts_purchase_order/);
+  assert.match(poSubmitMigration, /v_requested_by is distinct from v_user/);
   assert.match(vehicleBranchMigration, /employee_branch_scope_vehicle_parent_/);
   assert.match(vehicleBranchMigration, /v\.id=%I\.vehicle_id/);
   assert.match(financeBoundaryMigration, /drop policy if exists employee_permission_ar_documents_update/);
@@ -563,6 +566,9 @@ test("parts inventory Edge Function enforces employee parts permissions and bran
   assert.match(partsUi, /permissions\.parts===true/);
   assert.match(partsUi, /const canPurchase=canManage\|\|canManageStock/);
   assert.match(partsUi, /showPoForm&&canPurchase/);
+  assert.match(partsUi, /submit_parts_purchase_order/);
+  assert.match(partsUi, /po\.status==="pending_approval"&&canManage/);
+  assert.match(partsUi, /po\.status==="approved"&&canManage/);
   assert.match(partsUi, /Choose a branch assigned to you for parts purchasing/);
 });
 
