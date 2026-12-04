@@ -475,6 +475,7 @@ test("employee module permissions are enforced in navigation, database and Edge 
   const partsManagerMigration = await read("../supabase/migrations/20261204163000_parts_manager_purchase_order_requests.sql");
   const poSubmitMigration = await read("../supabase/migrations/20261204164000_parts_purchase_order_submit_for_approval.sql");
   const partsMembershipMigration = await read("../supabase/migrations/20261204165000_require_org_membership_for_parts_actions.sql");
+  const partsRpcGrantsMigration = await read("../supabase/migrations/20261204166000_restrict_parts_submit_rpc_grants.sql");
   const departmentBranchMigration = await read("../supabase/migrations/20261204162000_branch_department_access_alignment.sql");
   const employeeUi = await read("../src/EmployeeManagement.jsx");
   const employeeFunction = await read("../supabase/functions/organization-employees/index.ts");
@@ -512,6 +513,8 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(poSubmitMigration, /v_requested_by is distinct from v_user/);
   assert.match(partsMembershipMigration, /Workspace membership required/);
   assert.match(partsMembershipMigration, /not exists\(select 1 from public\.organization_memberships m/);
+  assert.match(partsRpcGrantsMigration, /from anon/);
+  assert.match(partsRpcGrantsMigration, /to authenticated/);
   assert.match(vehicleBranchMigration, /employee_branch_scope_vehicle_parent_/);
   assert.match(vehicleBranchMigration, /v\.id=%I\.vehicle_id/);
   assert.match(financeBoundaryMigration, /drop policy if exists employee_permission_ar_documents_update/);
