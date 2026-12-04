@@ -165,7 +165,7 @@ export default function PartsInventoryCenter({supabase,org,user,role,data,permis
   setBusy(true);setError("");setNotice("");
   try{
    if(status==="pending_approval"){
-    const {error:e}=await supabase.rpc("submit_parts_purchase_order",{p_purchase_order_id:po.id});if(e)throw e;
+    const {error:e}=await supabase.functions.invoke("parts-inventory",{body:{action:"submit_purchase_order",organization_id:org.id,purchase_order_id:po.id}});if(e)throw e;
    }else{
     const patch={status,updated_at:new Date().toISOString()};if(status==="approved"){patch.approved_by=user.id;patch.approved_at=new Date().toISOString();}
     const {error:e}=await supabase.from("purchase_orders").update(patch).eq("id",po.id).eq("organization_id",org.id);if(e)throw e;
