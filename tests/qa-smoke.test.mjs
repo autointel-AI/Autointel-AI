@@ -679,4 +679,11 @@ test("collision parts locator avoids blank matches and scopes supplier quotes to
   assert.match(intake, /quote\.effectiveBranch===details\.branch_id/);
   assert.match(intake, /fitmentStatus:"not_verified"/);
   assert.match(intake, /does not claim live external availability or verified fitment/);
+  assert.match(intake, /selectedPartChoices/);
+  assert.match(intake, /selectedChoice:selectedPartChoices\[index\]\|\|null/);
+  assert.match(intake, /Use this part/);
+  assert.match(intake, /Use quote/);
+  const suite = await read("../src/CollisionSuite.jsx");
+  assert.match(suite, /choice\?\.type==="inventory"/);
+  assert.match(suite, /choice\?\.type==="quote"/);
 });
