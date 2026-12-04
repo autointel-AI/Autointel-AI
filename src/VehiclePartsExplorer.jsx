@@ -58,7 +58,7 @@ function VehicleFitmentPanel({onVehicleChange=()=>{}}){
   </div>}
  </div>;
 }
-function RepairLinkHandoff({vehicle={}}){
+function RepairLinkHandoff({vehicle={},organizationType=""}){
  const [partSearch,setPartSearch]=useState("");
  const [notice,setNotice]=useState("");
  const details=[vehicle.year,vehicle.make,vehicle.model,vehicle.trim].filter(Boolean).join(" ");
@@ -69,7 +69,7 @@ function RepairLinkHandoff({vehicle={}}){
  };
  return <section style={{...panel,marginTop:14}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}>
-   <div><h2 style={{color:gold,margin:"0 0 5px"}}>RepairLink Shop search connection</h2><p style={{color:"#aaa",fontSize:12,margin:0}}>Prepare this vehicle and parts request for your existing RepairLink account.</p></div>
+   <div><h2 style={{color:gold,margin:"0 0 5px"}}>RepairLink Shop · Dealer access</h2><p style={{color:"#aaa",fontSize:12,margin:0}}>Dealers with an active RepairLink account can sign in securely on the official RepairLink website.</p></div>
    <span style={{fontSize:11,color:"#e2c66b",border:"1px solid #57451d",borderRadius:20,padding:"5px 9px"}}>Account handoff · partner API pending</span>
   </div>
   <label style={{display:"block",color:gold,fontSize:12,marginTop:12}}>Part name, part number, or customer concern
@@ -78,10 +78,10 @@ function RepairLinkHandoff({vehicle={}}){
   <div style={{background:"#0b0b0b",border:"1px solid #40351f",borderRadius:8,padding:10,marginTop:9,color:"#ddd",fontSize:12,whiteSpace:"pre-wrap"}}>{handoff}</div>
   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
    <button type="button" onClick={copy} style={{padding:"10px 13px",border:0,borderRadius:8,background:gold,color:"#111",fontWeight:800,cursor:"pointer"}}>Copy search details</button>
-   <a href="https://www.repairlinkshop.com/Account/Login" target="_blank" rel="noopener noreferrer" style={{display:"inline-block",padding:"10px 13px",border:"1px solid #8a6d25",borderRadius:8,color:"#f0d477",textDecoration:"none",fontWeight:700}}>Open RepairLink Shop</a>
+   <a href="https://www.repairlinkshop.com/Account/Login" target="_blank" rel="noopener noreferrer" style={{display:"inline-block",padding:"10px 13px",border:"1px solid #8a6d25",borderRadius:8,color:"#f0d477",textDecoration:"none",fontWeight:700}}>Sign in to RepairLink Shop</a>
   </div>
   {notice&&<p role="status" style={{color:"#b8e5bd",fontSize:12,marginBottom:0}}>{notice}</p>}
-  <p style={{color:"#888",fontSize:11,marginBottom:0,marginTop:10}}>This is a secure manual handoff, not a live account connection. OEConnection controls software-to-software access; AutoIntel must complete its approved partner integration before it can retrieve RepairLink diagrams, dealer pricing, availability, or submit orders inside AutoIntel. Your RepairLink password is never requested or stored here.</p>
+  <p style={{color:"#888",fontSize:11,marginBottom:0,marginTop:10}}>You will sign in with your own dealer-issued RepairLink credentials on the official OEConnection website. AutoIntel never asks for or stores that password. The copy button is a manual handoff only; live diagrams, dealer pricing, availability and ordering inside AutoIntel require OEConnection partner approval.</p>
  </section>;
 }
 export default function VehiclePartsExplorer({items=[],onAddToPurchaseOrder}){
