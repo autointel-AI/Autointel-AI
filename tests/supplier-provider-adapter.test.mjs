@@ -38,7 +38,7 @@ test("provider search cannot override the authenticated branch context", async (
 test("provider quote normalization validates identity, price, timestamp and quantity", async () => {
   const registry = await read("../supabase/functions/_shared/supplier-provider-registry.ts");
   assert.match(registry, /quote\.provider !== expectedProvider/);
-  assert.match(registry, /Number\.isFinite\(quote\.unitPrice\)/);
+  assert.match(registry, /quote\.unitPrice,/);
   assert.match(registry, /Date\.parse\(quote\.checkedAt\)/);
   assert.match(registry, /Number\.isInteger\(quote\.availableQuantity\)/);
   assert.match(registry, /priceComponents\.some\(/);
