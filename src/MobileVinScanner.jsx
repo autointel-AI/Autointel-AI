@@ -4,9 +4,9 @@ const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",bord
 const validVin=value=>/^[A-HJ-NPR-Z0-9]{17}$/.test(String(value||"").trim().toUpperCase());
 
 export default function MobileVinScanner({onScan}){
- const [vin,setVin]=useState(""),[cameraOpen,setCameraOpen]=useState(false),[cameraError,setCameraError]=useState(""),[supported,setSupported]=useState(false),[busy,setBusy]=useState(false);
+ const [vin,setVin]=useState(""),[cameraOpen,setCameraOpen]=useState(false),[cameraError,setCameraError]=useState(""),[busy,setBusy]=useState(false);
  const videoRef=useRef(null),streamRef=useRef(null),timerRef=useRef(null),detectorRef=useRef(null);
- useEffect(()=>{setSupported(typeof window!=="undefined"&&"BarcodeDetector" in window);return stopCamera;},[]);
+ useEffect(()=>()=>{if(timerRef.current)clearInterval(timerRef.current);if(streamRef.current)streamRef.current.getTracks().forEach(track=>track.stop());},[]);
  function stopCamera(){if(timerRef.current)clearInterval(timerRef.current);timerRef.current=null;if(streamRef.current)streamRef.current.getTracks().forEach(track=>track.stop());streamRef.current=null;detectorRef.current=null;setCameraOpen(false);}
  async function startCamera(){
   setCameraError("");
