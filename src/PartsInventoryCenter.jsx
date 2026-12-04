@@ -145,8 +145,9 @@ export default function PartsInventoryCenter({supabase,org,user,role,data,permis
   setShowPoForm(true);setShowQuoteForm(false);setNotice("Selected quote copied into a draft PO form. Confirm supplier terms before saving.");
  };
  const createPurchaseOrder=async e=>{
-  e.preventDefault();if(!canManage)return;setBusy(true);setError("");setNotice("");
+  e.preventDefault();if(!canPurchase)return;setBusy(true);setError("");setNotice("");
   try{
+   if(!canManage&&(!poForm.branch_id||!myBranchAssignments.some(x=>x.branch_id===poForm.branch_id&&["general","parts"].includes(x.department||"general"))))throw new Error("Choose a branch assigned to you for parts purchasing.");
    const normalized=poLines.map(x=>({...x,quantity:Number(x.quantity),unit_cost:Number(x.unit_cost)}));
    if(!poForm.po_number.trim()||!poForm.vendor_name.trim())throw new Error("Enter a PO number and vendor.");
    if(!normalized.length||normalized.some(x=>!x.inventory_item_id||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.unit_cost)||x.unit_cost<0))throw new Error("Each PO line needs an inventory item, positive quantity and nonnegative cost.");
