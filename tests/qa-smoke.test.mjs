@@ -458,6 +458,7 @@ test("employee module permissions are enforced in navigation, database and Edge 
   const serviceFinancePartsMigration = await read("../supabase/migrations/20261204153000_employee_permission_service_finance_and_parts_gates.sql");
   const branchScopeMigration = await read("../supabase/migrations/20261204154500_employee_branch_scope_enforcement.sql");
   const vehicleBranchMigration = await read("../supabase/migrations/20261204155000_employee_branch_scope_vehicle_children.sql");
+  const financeBoundaryMigration = await read("../supabase/migrations/20261204160000_employee_finance_write_boundaries.sql");
   const employeeUi = await read("../src/EmployeeManagement.jsx");
   const employeeFunction = await read("../supabase/functions/organization-employees/index.ts");
   const navigation = await read("../src/WorkspaceNavigation.jsx");
@@ -483,6 +484,9 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(branchScopeMigration, /Workspace members view organization branches/);
   assert.match(vehicleBranchMigration, /employee_branch_scope_vehicle_parent_/);
   assert.match(vehicleBranchMigration, /v\.id=%I\.vehicle_id/);
+  assert.match(financeBoundaryMigration, /drop policy if exists employee_permission_ar_documents_update/);
+  assert.match(financeBoundaryMigration, /member_permission_gate_ar_ap_adjustments/);
+  assert.match(financeBoundaryMigration, /member_permission_gate_ar_ap_vendor_approvals/);
   assert.match(employeeUi, /Department & module permissions/);
   assert.match(employeeUi, /savePermissions/);
   assert.match(employeeUi, /canManageTeam/);
@@ -500,6 +504,9 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(app, /\["finance","accounts","collections","profit_leaks"\].includes\(id\)&&orgRole==="admin"/);
   assert.match(app, /profit_leaks:"financials"/);
   assert.match(app, /permissions=\{orgPermissions\}/);
+  assert.match(app, /<FinancialCenter[^>]*permissions=\{orgPermissions\}/);
+  assert.match(app, /<AccountsCenter[^>]*permissions=\{orgPermissions\}/);
+  assert.match(navigation, /\["collections","profit_leaks"\].includes\(id\)&&!owner/);
   assert.match(collisionFunction, /profile\?\.permissions\?\.collision/);
   assert.match(collisionFunction, /organization_branch_memberships/);
 });
@@ -517,7 +524,13 @@ test("AutoIntel AI assistant only loads modules granted to the signed-in employe
   assert.match(copilot, /hasPermission\("financials"\)/);
   assert.match(copilot, /hasPermission\("parts"\)/);
   const app = await read("../src/App.jsx");
+  const financeCenter = await read("../src/FinancialCenter.jsx");
+  const accountsCenter = await read("../src/AccountsCenter.jsx");
   assert.match(app, /const allowed=key=>memberRole==="owner"\|\|memberRole==="admin"\|\|permissions\?\.\[key\]===true/);
+  assert.match(financeCenter, /role==="owner"\|\|\(role!=="admin"&&permissions\.financials===true\)/);
+  assert.match(financeCenter, /role==="owner"&&r\.status==="posted"/);
+  assert.match(accountsCenter, /branch_id:branchId\|\|null/);
+  assert.match(accountsCenter, /role==="owner"&&d\.state==="open"/);
   assert.match(app, /if\(allowed\("tow"\)\)tables.push/);
   assert.match(app, /if\(allowed\("service"\)\)tables.push\(\["repairs","repair_orders"\]\)/);
 });
