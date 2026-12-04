@@ -609,6 +609,19 @@ test("parts inventory Edge Function enforces employee parts permissions and bran
 });
 
 
+
+test("parts sourcing tracks RepairLink partner approval without implying a live API", async () => {
+  const partsUi = await read("../src/PartsInventoryCenter.jsx");
+  const providerMigration = await read("../supabase/migrations/20261202241000_supplier_provider_onboarding.sql");
+  assert.match(providerMigration, /provider_key in \('partstech','nexpart','other'\)/);
+  assert.match(partsUi, /RepairLink \/ OEConnection/);
+  assert.match(partsUi, /Managed integration partnership; no public self-serve API confirmed/);
+  assert.match(partsUi, /embedded VIN-based OEM catalog, illustrations, dealer pricing, availability/);
+  assert.match(partsUi, /Its API agreement includes parts-catalog exclusivity language/);
+  assert.match(partsUi, /providerForm\.provider_key==="partstech"\?"PartsTech":providerForm\.provider_key==="nexpart"\?"Nexpart \/ WHI":"RepairLink \/ OEConnection"/);
+  assert.match(partsUi, /This does not contact the provider or activate an integration/);
+});
+
 test("finance module actions require explicit financial permission and branch access", async () => {
   const payments = await read("../supabase/functions/stripe-payments/index.ts");
   const notifications = await read("../supabase/functions/customer-notifications/index.ts");
