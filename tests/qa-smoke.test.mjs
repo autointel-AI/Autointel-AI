@@ -432,6 +432,7 @@ test("employee accounts keep job titles separate from security roles", async () 
   assert.match(employeeUi, /Each person gets their own email login/);
   assert.match(employeeUi, /Job title/);
   assert.match(employeeUi, /System access/);
+  assert.match(employeeUi, /inviteRoles/);
   assert.match(employeeUi, /change_title/);
   assert.match(employeeUi, /Branch manager/);
   assert.match(app, /job_title,organizations/);
@@ -440,6 +441,7 @@ test("employee accounts keep job titles separate from security roles", async () 
   assert.match(dashboard, /Company admin access/);
   assert.match(dashboard, /Employee access/);
   assert.match(employeeFunction, /allowedJobTitles/);
+  assert.match(employeeFunction, /allowedInviteRoles/);
   assert.match(employeeFunction, /job_title: invite\.job_title/);
   assert.match(employeeFunction, /action === "change_title"/);
   assert.match(employeeFunction, /employee profile does not include team-management access/);
