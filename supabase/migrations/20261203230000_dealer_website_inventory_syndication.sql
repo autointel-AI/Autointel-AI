@@ -49,5 +49,4 @@ create policy "Owners and admins update listing profiles" on public.vehicle_list
  using(exists(select 1 from public.organization_memberships m where m.organization_id=vehicle_listing_profiles.organization_id and m.user_id=(select auth.uid()) and m.role in ('owner','admin')))
  with check(updated_by=(select auth.uid()) and exists(select 1 from public.organization_memberships m where m.organization_id=vehicle_listing_profiles.organization_id and m.user_id=(select auth.uid()) and m.role in ('owner','admin')));
 grant select on public.vehicle_listing_profiles to authenticated;
-grant insert (organization_id,vehicle_id,asking_price,listing_description,published_to_website,approved_by,approved_at,created_by,updated_by) on public.vehicle_listing_profiles to authenticated;
-grant update (asking_price,listing_description,published_to_website,approved_by,approved_at,updated_by,updated_at) on public.vehicle_listing_profiles to authenticated;
+grant insert,update on public.vehicle_listing_profiles to authenticated;
