@@ -55,10 +55,12 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   return assessment.damage_areas.flatMap(area=>(area.parts_to_check||[]).map(candidate=>{
    const query=typeof candidate==="string"?candidate:candidate.description||"";
    const tokens=words(query);
-   const matches=partsInventory.filter(item=>{
+   const matches=partsInventory.map(item=>{
     const hay=words([item.description,item.category,item.part_number,item.sku].join(" "));
-    return tokens.some(token=>hay.includes(token))&&item.is_active!==false;
-   }).slice(0,4);
+    const score=tokens.filter(token=>hay.some(word=>word.includes(token)||token.includes(word))).length;
+    return {item,score};
+   }).filter(match=>match.item.is_active!==false&&match.score>=Math.min(2,tokens.length))
+    .sort((a,b)=>b.score-a.score).slice(0,4).map(match=>match.item);
    return {area:area.panel||area.area||"Vehicle",candidate:typeof candidate==="string"?{description:candidate}:candidate,matches};
   }));
  },[assessment,partsInventory]);
