@@ -339,6 +339,7 @@ test("Auction Center is available to dealers and requests provider-authorized ac
   const importPolicy = await read("../supabase/migrations/20261204073000_allow_dealer_confirmed_auction_import.sql");
   assert.match(app, /\["auctions","Auction Center"\]/);
   assert.match(app, /<AuctionCenter\s+supabase=\{supabase\}/);
+  assert.match(app, /onRefresh=\\{\\(\\)=>load\\(org\\)\\}/);
   for (const provider of ["manheim", "openlane_adesa", "acv", "americas_auction", "copart", "iaai", "servnet", "xlerate"]) {
     assert.match(component, new RegExp('key: "' + provider + '"'));
   }
