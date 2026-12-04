@@ -456,6 +456,8 @@ test("employee module permissions are enforced in navigation, database and Edge 
   const writeMigration = await read("../supabase/migrations/20261204150000_employee_permission_department_writes.sql");
   const vehicleWriteMigration = await read("../supabase/migrations/20261204151500_employee_vehicle_module_writes.sql");
   const serviceFinancePartsMigration = await read("../supabase/migrations/20261204153000_employee_permission_service_finance_and_parts_gates.sql");
+  const branchScopeMigration = await read("../supabase/migrations/20261204154500_employee_branch_scope_enforcement.sql");
+  const vehicleBranchMigration = await read("../supabase/migrations/20261204155000_employee_branch_scope_vehicle_children.sql");
   const employeeUi = await read("../src/EmployeeManagement.jsx");
   const employeeFunction = await read("../supabase/functions/organization-employees/index.ts");
   const navigation = await read("../src/WorkspaceNavigation.jsx");
@@ -476,6 +478,11 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(serviceFinancePartsMigration, /po.requested_by=\(select auth.uid\(\)\)/);
   assert.doesNotMatch(serviceFinancePartsMigration, /employee_permission_purchase_orders_update/);
   assert.doesNotMatch(serviceFinancePartsMigration, /employee_permission_financial_transactions_update/);
+  assert.match(branchScopeMigration, /private\.has_org_branch_access/);
+  assert.match(branchScopeMigration, /employee_branch_scope_gate_business_tasks/);
+  assert.match(branchScopeMigration, /Workspace members view organization branches/);
+  assert.match(vehicleBranchMigration, /employee_branch_scope_vehicle_parent_/);
+  assert.match(vehicleBranchMigration, /v\.id=%I\.vehicle_id/);
   assert.match(employeeUi, /Department & module permissions/);
   assert.match(employeeUi, /savePermissions/);
   assert.match(employeeUi, /canManageTeam/);
@@ -512,6 +519,7 @@ test("AutoIntel AI assistant only loads modules granted to the signed-in employe
   const app = await read("../src/App.jsx");
   assert.match(app, /const allowed=key=>memberRole==="owner"\|\|memberRole==="admin"\|\|permissions\?\.\[key\]===true/);
   assert.match(app, /if\(allowed\("tow"\)\)tables.push/);
+  assert.match(app, /if\(allowed\("service"\)\)tables.push\(\["repairs","repair_orders"\]\)/);
 });
 
 
