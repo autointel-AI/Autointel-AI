@@ -49,6 +49,8 @@ test("database migrations required by the expanded workflows are present in sour
     "../supabase/migrations/20261202231000_customer_email_consent_and_receipts.sql",
     "../supabase/migrations/20261202231100_customer_portal_live_invoice_balances.sql",
     "../supabase/migrations/20261202235000_parts_supplier_quote_comparison.sql",
+    "../supabase/migrations/20261204110000_collision_damage_photo_intake.sql",
+    "../supabase/migrations/20261204111500_collision_damage_storage_module_gate.sql",
     "../supabase/migrations/20261202241000_supplier_provider_onboarding.sql",
     "../supabase/migrations/20261203040000_collision_estimate_branch_rls_scope.sql",
     "../supabase/migrations/20261203041000_new_feature_fk_indexes_and_policy_cleanup.sql",
@@ -360,4 +362,47 @@ test("Auction Center is available to dealers and requests provider-authorized ac
   assert.match(component, /const importPurchasedVehicle=async listing/);
   assert.ok(component.includes('from("vehicles").insert'));
   assert.match(component, /Confirm & add to inventory/);
+});
+
+
+test("dashboard navigation is grouped, task-first, and role-aware", async () => {
+  const app = await read("../src/App.jsx");
+  const navigation = await read("../src/WorkspaceNavigation.jsx");
+  const dashboard = await read("../src/WorkspaceDashboard.jsx");
+  assert.match(app, /<WorkspaceNavigation section=\{section\}/);
+  assert.match(app, /<WorkspaceDashboard org=\{org\}/);
+  for (const group of ["HOME","INVENTORY & BUYING","SERVICE & COLLISION","CUSTOMERS & FLEET","BUSINESS MANAGEMENT","OWNER TOOLS"]) {
+    assert.ok(navigation.includes(group), "missing navigation group " + group);
+  }
+  assert.match(navigation, /roleSections/);
+  assert.match(navigation, /aria-current/);
+  assert.match(dashboard, /Command Center/);
+  assert.match(dashboard, /Scan a VIN/);
+  assert.match(dashboard, /Start collision intake/);
+  assert.match(dashboard, /onStartForm/);
+});
+
+test("collision damage intake stores private photos, analyzes them, and prepares a reviewable estimate", async () => {
+  const intake = await read("../src/CollisionDamageIntake.jsx");
+  const suite = await read("../src/CollisionSuite.jsx");
+  const edge = await read("../supabase/functions/collision-damage-assessment/index.ts");
+  const migration = await read("../supabase/migrations/20261204110000_collision_damage_photo_intake.sql");
+  const storageGate = await read("../supabase/migrations/20261204111500_collision_damage_storage_module_gate.sql");
+  assert.match(intake, /storage\.from\("collision-damage"\)\.upload/);
+  assert.match(intake, /functions\.invoke\("collision-damage-assessment"/);
+  assert.match(intake, /Create estimate from analysis/);
+  assert.match(intake, /Preliminary total/);
+  assert.match(intake, /No matching item in this shop's stock/);
+  assert.match(suite, /<CollisionDamageIntake/);
+  assert.match(suite, /damage_case_id:form\.damage_case_id/);
+  assert.match(suite, /buildFromDamageCase/);
+  assert.match(edge, /auth\.getUser\(token\)/);
+  assert.match(edge, /from\("organization_memberships"\)/);
+  assert.match(edge, /createSignedUrl/);
+  assert.match(edge, /response_format: \{ type: "json_object" \}/);
+  assert.match(edge, /AI_GATEWAY_API_KEY/);
+  assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /values \('collision-damage','collision-damage',false/);
+  assert.match(storageGate, /has_org_module_access/);
+  assert.match(storageGate, /Collision members upload damage photos/);
 });
