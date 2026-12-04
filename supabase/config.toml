@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.customer-notifications]
 verify_jwt = false
+
+[functions.vehicle-website-feed]
+verify_jwt = false
