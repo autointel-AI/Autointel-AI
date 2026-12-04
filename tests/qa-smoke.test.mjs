@@ -653,3 +653,19 @@ test("parts explorer searches inventory and recorded supplier alternatives acros
   assert.match(center, /const visibleSupplierQuotes=useMemo/);
   assert.match(center, /supplierQuotes=\{visibleSupplierQuotes\}/);
 });
+
+
+test("Unified Parts Search is mounted in Parts & Purchasing and searches supplier identifiers", async () => {
+  const component = await read("../src/UnifiedPartsSearch.jsx");
+  const center = await read("../src/PartsInventoryCenter.jsx");
+  assert.match(center, /import UnifiedPartsSearch from "\.\/UnifiedPartsSearch"/);
+  assert.match(center, /<UnifiedPartsSearch items=\{visibleItems\} supplierQuotes=\{visibleSupplierQuotes\}/);
+  assert.match(component, /item\.part_number/);
+  assert.match(component, /item\.sku/);
+  assert.match(component, /q\.vendor_name/);
+  assert.match(component, /q\.vendor_part_number/);
+  assert.match(component, /q\.part_type/);
+  assert.match(component, /q\.availability/);
+  assert.match(component, /Add to draft PO/);
+  assert.match(component, /Manually recorded/);
+});
