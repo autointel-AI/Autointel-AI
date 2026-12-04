@@ -282,6 +282,7 @@ test("all primary, owner, and shared navigation tabs have rendered sections", as
     ["inspections", "Vehicle Inspections"],
     ["service_schedule", "Service Scheduling"],
     ["vehicles", "Vehicles"],
+    ["auctions", "Auction Center"],
     ["vehicle_lifecycle", "Vehicle Lifecycle"],
     ["parts", "Parts & Purchasing"],
     ["branch_reports", "Branch Reports"],
@@ -313,7 +314,7 @@ test("all primary, owner, and shared navigation tabs have rendered sections", as
     ["platform_admin", "Platform Admin"],
   ];
 
-  assert.equal(primaryTabs.length, 20);
+  assert.equal(primaryTabs.length, 21);
   assert.equal(additionalTabs.length, 14);
   for (const [id, label] of [...primaryTabs, ...additionalTabs]) {
     assert.ok(
