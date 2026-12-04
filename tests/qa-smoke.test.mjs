@@ -646,7 +646,7 @@ test("parts explorer searches inventory and recorded supplier alternatives acros
   assert.match(explorer, /const quoteMatches=useMemo/);
   assert.match(explorer, /search\?true:groupMatch/);
   assert.match(explorer, /vehicleProfile\.vin/);
-  assert.match(explorer, /does not prove vehicle fitment/);
+  assert.match(explorer, /do not prove vehicle fitment/);
   assert.match(explorer, /not live catalog results/);
   assert.match(explorer, /OEM\/dealer #, SKU, vendor/);
   assert.match(center, /permissions\.collision===true\?supabase\.from\("parts_supplier_quotes"\)/);
