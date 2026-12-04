@@ -16,7 +16,7 @@ export default function WorkspaceDashboard({org,data={},orgType="dealer",role="s
  const isFleet=["rental_company","fleet","towing_company"].includes(orgType);
  const metrics=isShop?[["Open estimates",(data.estimates||[]).filter(x=>x.status!=="closed").length,"estimates"],["Repair orders",(data.repairs||[]).length,"repairs"],["Parts in use","Open parts & purchasing","parts"]]:isFleet?[["Vehicles",(data.vehicles||[]).length,"vehicles"],["Rental contracts",(data.rentals||[]).length,"rentals"],["Tow jobs",(data.towJobs||[]).length,"tow"]]:[["Vehicles in inventory",(data.vehicles||[]).length,"vehicles"],["Repair orders",(data.repairs||[]).length,"repairs"],["Estimates",(data.estimates||[]).length,"estimates"],["Rental contracts",(data.rentals||[]).length,"rentals"]];
  const shortcuts=orgType==="body_shop"?actions.filter(x=>["collision","parts","repairs","customers"].includes(x.section)):orgType==="mechanic_shop"?actions.filter(x=>["parts","repairs","customers"].includes(x.section)):isFleet?actions.filter(x=>["vehicles","repairs","customers"].includes(x.section)):actions;
- const showCollision=["dealer","body_shop","fleet"].includes(orgType);
+ const showCollision=["dealer","body_shop"].includes(orgType);
  return <section style={{color:"#fff"}}>
   <div style={{...panel,background:"linear-gradient(120deg,#17130a,#101010 60%,#241c0c)",borderColor:"#72591f",padding:22,marginBottom:16}}>
    <div style={{color:"#f0d477",fontSize:10,fontWeight:800,letterSpacing:1.6}}>AUTOINTEL AI · COMMAND CENTER</div>
