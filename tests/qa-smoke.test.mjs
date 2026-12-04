@@ -344,7 +344,6 @@ test("Auction Center is available to dealers and requests provider-authorized ac
     assert.match(component, new RegExp('key:\\s*"' + provider + '"'));
   }
   assert.ok(component.includes('from("vehicles").insert'));
-  assert.ok(component.includes('from("vehicles").insert'));
   assert.match(component, /Connect my account/);
   assert.match(component, /does not ask dealers to paste auction passwords/);
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
