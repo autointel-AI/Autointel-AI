@@ -11,10 +11,10 @@ const groups = [
 
 const roleSections = {
   dealer: null,
-  body_shop: new Set(["dashboard","tasks","customers","service_schedule","repairs","estimates","collision","parts","visual_repair","network","subscriptions","settings"]),
-  mechanic_shop: new Set(["dashboard","tasks","customers","service_schedule","repairs","estimates","parts","visual_repair","subscriptions","settings"]),
-  rental_company: new Set(["dashboard","tasks","vehicles","vehicle_lifecycle","inspections","customers","rentals","tow","network","subscriptions","settings"]),
-  fleet: new Set(["dashboard","tasks","vehicles","vehicle_lifecycle","inspections","service_schedule","repairs","parts","customers","rentals","tow","network","subscriptions","settings"]),
+  body_shop: new Set(["dashboard","tasks","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","collision","parts","visual_repair","network","subscriptions","settings"]),
+  mechanic_shop: new Set(["dashboard","tasks","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","parts","visual_repair","subscriptions","settings"]),
+  rental_company: new Set(["dashboard","tasks","vehicles","vin","vehicle_lifecycle","inspections","customers","rentals","tow","network","subscriptions","settings"]),
+  fleet: new Set(["dashboard","tasks","vehicles","vin","vehicle_intel","vehicle_lifecycle","inspections","service_schedule","repairs","parts","customers","rentals","tow","network","subscriptions","settings"]),
   towing_company: new Set(["dashboard","tasks","tow","network","customers","subscriptions","settings"]),
 };
 
@@ -26,7 +26,8 @@ export default function WorkspaceNavigation({ section, onNavigate, orgType="deal
     items: group.items.filter(([id]) => {
       if (group.label === "OWNER TOOLS" && !owner) return false;
       if (["finance","accounts","collections"].includes(id) && !owner) return false;
-      if (allowed && !allowed.has(id) && !owner) return false;
+      const ownerExtras = ["executive","profit_leaks","finance","accounts","collections","team","data_import","ai_studio"];
+      if (allowed && !allowed.has(id) && !(owner && ownerExtras.includes(id))) return false;
       return true;
     }),
   })).filter(group => group.items.length);
