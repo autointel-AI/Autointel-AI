@@ -85,7 +85,7 @@ export default function App(){
    if(allowed("service")||allowed("collision"))tables.push(["estimates","repair_estimates"]);
    if(allowed("rentals"))tables.push(["rentals","rental_contracts"]);
    if(allowed("tow"))tables.push(["towJobs","tow_jobs"],["towDrivers","tow_drivers"],["towTrucks","tow_trucks"],["towProfiles","tow_company_profiles"]);
-   if(ownerOrAdmin||allowed("tasks")||allowed("reports")||allowed("manage_team")||allowed("financials"))tables.push(["branches","organization_branches"]);
+   if(ownerOrAdmin||allowed("tasks")||allowed("reports")||allowed("manage_team")||allowed("financials")||allowed("parts"))tables.push(["branches","organization_branches"]);
    const fetchAll=async table=>{
     const rows=[];let offset=0;const pageSize=1000;
     while(true){
@@ -261,7 +261,7 @@ export default function App(){
    if(section==="data_import")return <DataImportCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
   if(section==="copilot")return <AICopilot org={org} data={data} user={user} supabase={supabase} role={orgRole} permissions={orgPermissions}/>;
   if(section==="visual_repair")return <VisualRepairCenter org={org} user={user} supabase={supabase} role={orgRole} onNavigate={setSection}/>;
-  if(section==="parts")return <PartsInventoryCenter supabase={supabase} org={org} user={user} role={orgRole} data={data}/>;
+  if(section==="parts")return <PartsInventoryCenter supabase={supabase} org={org} user={user} role={orgRole} data={data} permissions={orgPermissions}/>;
    if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user} role={orgRole} initialCustomerId={selectedCustomerId}/>;
   if(section==="vehicle_intel")return <VehicleIntelligence supabase={supabase} org={org} user={user} role={orgRole} initialSearch={vehicleIntelSearch}/>;
   if(section==="vehicle_lifecycle")return <VehicleLifecycleCenter supabase={supabase} org={org} role={orgRole} onNavigate={setSection}/>;
