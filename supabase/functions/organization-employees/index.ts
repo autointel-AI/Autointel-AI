@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
         .gt("expires_at", new Date().toISOString())
         .order("created_at", { ascending: false }).limit(1);
       if (metadataInviteId) inviteQuery = admin.from("organization_employee_invites")
-        .select("id,organization_id,email,role,status,expires_at")
+        .select("id,organization_id,email,role,job_title,status,expires_at")
         .eq("id", metadataInviteId).eq("email", String(user.email || "").trim().toLowerCase())
         .eq("status", "pending").gt("expires_at", new Date().toISOString()).limit(1);
       const { data: invites, error: inviteError } = await inviteQuery;
