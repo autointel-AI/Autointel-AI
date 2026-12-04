@@ -1,8 +1,21 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
 const allowedOrigins=new Set(["https://autointel-ai.online","https://www.autointel-ai.online"]);
+const isAllowedOrigin = (origin: string | null) => {
+  if (!origin) return false;
+  try {
+    const parsed = new URL(origin);
+    const host = parsed.hostname.toLowerCase();
+    return parsed.protocol === "https:" && (
+      allowedOrigins.has(parsed.origin) ||
+      host.endsWith("-auto-29e4.vercel.app")
+    );
+  } catch {
+    return false;
+  }
+};
 const cors=(origin:string|null)=>({
-  "Access-Control-Allow-Origin":origin&&allowedOrigins.has(origin)?origin:"https://autointel-ai.online",
+  "Access-Control-Allow-Origin":isAllowedOrigin(origin)?origin!:"https://autointel-ai.online",
   "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods":"POST, OPTIONS",
   "Vary":"Origin","Content-Type":"application/json",
@@ -40,7 +53,7 @@ Deno.serve(async request=>{
   if(request.method==="OPTIONS") return new Response("ok",{headers:cors(origin)});
   if(request.method!=="POST") return reply({error:"Method not allowed"},405,origin);
   try {
-    if(origin&&!allowedOrigins.has(origin)) return reply({error:"Origin not allowed"},403,origin);
+    if(origin&&!isAllowedOrigin(origin)) return reply({error:"Origin not allowed"},403,origin);
     const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if(!url||!service) return reply({error:"Notification service configuration is incomplete."},503,origin);
     const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
