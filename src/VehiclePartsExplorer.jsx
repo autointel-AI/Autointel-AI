@@ -31,7 +31,7 @@ function VehicleFitmentPanel({onVehicleChange=()=>{}}){
    if(!response.ok)throw new Error("NHTSA VIN decoder is temporarily unavailable.");
    const payload=await response.json(),r=payload?.Results?.[0];
    if(!r)throw new Error("No vehicle details were returned for this VIN.");
-   const next={year:r.ModelYear||vehicle.year,make:r.Make||"",model:r.Model||"",trim:r.Trim||"",engine:[r.DisplacementL&&r.DisplacementL+"L",r.EngineModel].filter(Boolean).join(" ")};
+   const next={year:r.ModelYear||vehicle.year,make:r.Make||"",model:r.Model||"",trim:r.Trim||"",engine:[r.DisplacementL&&r.DisplacementL+"L",r.EngineModel].filter(Boolean).join(" "),vin};
    setVehicle(v=>{const updated={...v,...next};onVehicleChange(updated);return updated;});setDecoded({vin,details:next,body:r.BodyClass||"",drive:r.DriveType||"",transmission:r.TransmissionStyle||""});
    setNotice("Basic vehicle details decoded from NHTSA vPIC. This does not verify parts fitment.");
   }catch(err){setError(err.message||"VIN decoding failed.");}
@@ -86,17 +86,29 @@ function RepairLinkHandoff({vehicle={},organizationType=""}){
   <p style={{color:"#888",fontSize:11,marginBottom:0,marginTop:10}}>You will sign in with your own dealer-issued RepairLink credentials on the official OEConnection website. AutoIntel never asks for or stores that password. The copy button is a manual handoff only; live diagrams, dealer pricing, availability and ordering inside AutoIntel require OEConnection partner approval.</p>
  </section>;
 }
-export default function VehiclePartsExplorer({items=[],onAddToPurchaseOrder,organizationType=""}){
+export default function VehiclePartsExplorer({items=[],supplierQuotes=[],onAddToPurchaseOrder,organizationType=""}){
  const [selected,setSelected]=useState("front"),[search,setSearch]=useState("");
  const [vehicleProfile,setVehicleProfile]=useState({year:String(currentYear),make:"",model:"",trim:"",engine:"",vin:""});
  const group=groups.find(x=>x.id===selected)||groups[0];
- const matches=useMemo(()=>items.filter(item=>{const text=[item.description,item.category,item.part_number,item.sku].filter(Boolean).join(" ").toLowerCase();const groupMatch=group.keywords.some(k=>text.includes(k));return groupMatch&&(!search||text.includes(search.toLowerCase()));}),[items,group,search]);
+ const matches=useMemo(()=>items.filter(item=>{
+  const text=[item.description,item.category,item.part_number,item.sku].filter(Boolean).join(" ").toLowerCase();
+  const groupMatch=group.keywords.some(k=>text.includes(k));
+  return (search?true:groupMatch)&&(!search||text.includes(search.toLowerCase()));
+ }),[items,group,search]);
+ const itemById=useMemo(()=>new Map(items.map(item=>[item.id,item])),[items]);
+ const quoteMatches=useMemo(()=>supplierQuotes.filter(quote=>{
+  const item=itemById.get(quote.inventory_item_id);
+  if(!item)return false;
+  const text=[item.description,item.category,item.part_number,item.sku,quote.vendor_name,quote.vendor_part_number,quote.part_type].filter(Boolean).join(" ").toLowerCase();
+  const groupMatch=group.keywords.some(k=>text.includes(k));
+  return (search?true:groupMatch)&&(!search||text.includes(search.toLowerCase()));
+ }).sort((a,b)=>Number(a.unit_price)-Number(b.unit_price)),[supplierQuotes,itemById,group,search]);
  const hot=(id,x,y)=> <g key={id} role="button" tabIndex="0" aria-label={groups.find(g=>g.id===id)?.label} onClick={()=>setSelected(id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(id);}}} style={{cursor:"pointer"}}><circle cx={x} cy={y} r="17" fill={selected===id?"#d4af37":"#171717"} stroke={selected===id?"#fff":"#d4af37"} strokeWidth="2"/><circle cx={x} cy={y} r="5" fill={selected===id?"#111":"#d4af37"}/></g>;
  return <section style={{color:"#fff"}}>
   <VehicleFitmentPanel onVehicleChange={setVehicleProfile}/>
   {organizationType==="dealer"&&<RepairLinkHandoff vehicle={vehicleProfile}/>}
   <section style={{...panel,marginTop:14}}>
-   <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",alignItems:"center"}}><div><h2 style={{color:gold,margin:"0 0 5px"}}>Interactive vehicle parts diagram</h2><p style={{color:"#aaa",fontSize:12,margin:0}}>Choose a vehicle area to explore related inventory categories.</p></div><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Filter matching stock…" style={{...field,minWidth:190,width:"auto"}}/></div>
+   <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",alignItems:"center"}}><div><h2 style={{color:gold,margin:"0 0 5px"}}>Interactive vehicle parts diagram</h2><p style={{color:"#aaa",fontSize:12,margin:0}}>Choose a vehicle area or search by part name, part number, SKU or supplier. Search results span all categories when you enter a query.</p></div><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search part, OEM/dealer #, SKU, vendor…" style={{...field,minWidth:190,width:"auto"}}/></div>
    <div style={{display:"grid",gridTemplateColumns:"minmax(0,1.25fr) minmax(220px,.75fr)",gap:14,marginTop:12}}>
     <div style={{background:"radial-gradient(ellipse at center,#252525,#090909)",border:"1px solid #3d321a",borderRadius:10,padding:8,alignSelf:"start"}}>
      <svg viewBox="0 0 760 330" role="img" aria-label="Illustrated side view of a car with selectable parts zones" style={{width:"100%",height:"auto",display:"block"}}>
@@ -115,8 +127,25 @@ export default function VehiclePartsExplorer({items=[],onAddToPurchaseOrder,orga
     </div>
     <div><div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>{groups.map(g=><button key={g.id} onClick={()=>setSelected(g.id)} style={{padding:"9px 8px",borderRadius:8,border:selected===g.id?"1px solid #f0d477":"1px solid #40351f",background:selected===g.id?"#3a2d0e":"#101010",color:selected===g.id?"#f0d477":"#ddd",fontSize:12,textAlign:"left",cursor:"pointer"}}>{g.label}</button>)}</div></div>
    </div>
-   <div style={{borderTop:"1px solid #40351f",paddingTop:12,marginTop:12}}><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center"}}><strong style={{color:gold}}>{group.label}</strong><span style={{color:"#aaa",fontSize:12}}>{matches.length} matching inventory item(s)</span></div>
+   <div style={{borderTop:"1px solid #40351f",paddingTop:12,marginTop:12}}><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center"}}><strong style={{color:gold}}>{group.label}</strong><span style={{color:"#aaa",fontSize:12}}>{matches.length} inventory · {quoteMatches.length} recorded quotes</span></div>
     {matches.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:8,marginTop:10}}>{matches.slice(0,12).map(item=><div key={item.id} style={{background:"#0d0d0d",border:"1px solid #39301c",borderRadius:8,padding:10}}><strong>{item.description}</strong><div style={{color:"#aaa",fontSize:12,marginTop:4}}>{item.part_number||item.sku||"No part number"}</div><div style={{color:"#d4af37",fontSize:12,marginTop:4}}>On hand: {Number(item.on_hand||0)} · {item.location||"No location"}</div>{onAddToPurchaseOrder&&<button type="button" onClick={()=>onAddToPurchaseOrder(item)} style={{marginTop:9,width:"100%",padding:"8px 10px",border:0,borderRadius:7,background:"#d4af37",color:"#111",fontWeight:800,cursor:"pointer"}}>Add to draft purchase order</button>}</div>)}</div>:<p style={{color:"#aaa",fontSize:13,marginBottom:0}}>No matching parts are currently listed in your inventory. You can add parts in the inventory section.</p>}
+   </div>
+   {quoteMatches.length>0&&<div style={{marginTop:14,borderTop:"1px solid #40351f",paddingTop:12}}>
+    <strong style={{color:gold}}>Supplier alternatives · recorded quotes</strong>
+    <p style={{color:"#aaa",fontSize:11,margin:"5px 0 10px"}}>Quotes entered by your team. They are not live catalog results; verify exact vehicle fitment, current price, stock and return terms with the supplier.</p>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:8}}>
+     {quoteMatches.slice(0,20).map(q=>{const item=itemById.get(q.inventory_item_id);return <div key={q.id} style={{background:"#0d0d0d",border:"1px solid #39301c",borderRadius:8,padding:10}}>
+      <strong>{item?.description||"Part quote"}</strong>
+      <div style={{color:"#aaa",fontSize:11,marginTop:4}}>Supplier: {q.vendor_name} · {String(q.part_type||"unknown").replace("_"," ")}</div>
+      <div style={{color:"#ddd",fontSize:11}}>Part #: {q.vendor_part_number||item?.part_number||"Not recorded"}</div>
+      <div style={{color:gold,fontSize:13,fontWeight:800,marginTop:5}}>{Number(q.unit_price||0).toLocaleString("en-US",{style:"currency",currency:"USD"})}</div>
+      <div style={{color:"#aaa",fontSize:11}}>Availability: {String(q.availability||"unknown").replace("_"," ")}{q.delivery_days!=null?" · "+q.delivery_days+" day(s)":""}{q.expires_at?" · Quote expires "+q.expires_at:""}</div>
+      {onAddToPurchaseOrder&&item?.part_number&&<button type="button" onClick={()=>onAddToPurchaseOrder(item)} style={{marginTop:8,width:"100%",padding:"8px 10px",border:0,borderRadius:7,background:"#d4af37",color:"#111",fontWeight:800,cursor:"pointer"}}>Add inventory part to draft PO</button>}
+     </div>})}
+    </div>
+   </div>}
+   <div style={{marginTop:12,padding:10,background:"#0d0d0d",borderRadius:8,color:"#aaa",fontSize:11}}>
+    <strong style={{color:gold}}>Search context:</strong> {[vehicleProfile.year,vehicleProfile.make,vehicleProfile.model,vehicleProfile.trim].filter(Boolean).join(" ")||"Vehicle not selected"}{vehicleProfile.engine?" · "+vehicleProfile.engine:""}{vehicleProfile.vin?" · VIN "+vehicleProfile.vin:""}. Vehicle details are carried into the search workspace, but local inventory and recorded quotes do not prove vehicle fitment.
    </div>
    <p style={{color:"#888",fontSize:11,marginBottom:0}}>This is a visual category navigator, not an OEM exploded-parts diagram or a fitment confirmation. Exact year/make/model/VIN fitment, OEM illustrations and superseded part numbers require a licensed catalog data source.</p>
   </section>
