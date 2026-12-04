@@ -420,6 +420,18 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   assert.match(intake, /preparePhoto/);
   assert.match(intake, /photoConsent/);
   assert.match(intake, /permission to submit these vehicle photos for AI review/);
+  assert.match(intake, /requiredViews=\["Front","Rear","Driver side","Passenger side","Damaged area"\]/);
+  assert.match(intake, /view_label:photoLabels\[index\]/);
+  assert.match(intake, /Vehicle component map/);
+  assert.match(intake, /vehicleComponents\.map/);
+  assert.match(intake, /costPreview\.materials/);
+  assert.match(edge, /Photo view:/);
+  assert.match(suite, /printEstimate = async record/);
+  assert.match(suite, /createSignedUrl\(photo\.storage_path,300\)/);
+  assert.match(suite, /PRELIMINARY · FOR REVIEW/);
+  assert.match(suite, /Print \/ Save as PDF/);
+  assert.match(suite, /PDF \/ Print/);
+  assert.match(suite, /materials:form\.materials_total/);
 });
 
 
