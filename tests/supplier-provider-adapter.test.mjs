@@ -22,8 +22,10 @@ test("unified provider search fans out independently and preserves successful pr
   assert.match(registry, /Promise\.all\(/);
   assert.match(registry, /outcomes\.flatMap\(\(outcome\) => outcome\.results\)/);
   assert.match(registry, /Provider search failed\. Other supplier results remain available/);
+  assert.match(registry, /providerEntitlements\.includes\(provider\)/);
   assert.match(registry, /not_entitled/);
   assert.match(registry, /not_connected/);
+  assert.match(registry, /message: "Provider connection is not active\."/);
 });
 
 test("provider search cannot override the authenticated branch context", async () => {
