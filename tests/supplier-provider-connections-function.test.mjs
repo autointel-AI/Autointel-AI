@@ -9,6 +9,7 @@ const source = await readFile(
 
 test("supplier connection endpoint authenticates and requires organization owner/admin", () => {
   assert.ok(source.includes("admin.auth.getUser(token)"));
+  assert.ok(source.includes("authorization.replace(/^Bearer\\\\s+/i, \"\" )") || source.includes("authorization.replace(/^Bearer\\\\s+/i, \"\" )".replace(" \"", "\"")));
   assert.ok(source.includes('["owner", "admin"].includes(membership.role)'));
   assert.ok(source.includes("organization_branches"));
   assert.ok(source.includes('eq("organization_id", organizationId)'));
