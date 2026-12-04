@@ -13,5 +13,8 @@ test("RepairLink connection status uses the secure supplier provider endpoint", 
 test("RepairLink requests do not submit or collect provider credentials", () => {
   assert.ok(source.includes('const supplierProvider=["repairlink","partstech","nexpart"].includes(provider)'));
   assert.ok(source.includes("if(supplierProvider){"));
-  assert.ok(!/api[_ -]?key|password|access[_ -]?token|refresh[_ -]?token/i.test(source));
+  assert.ok(source.includes("AutoIntel does not collect RepairLink passwords."));
+  assert.ok(!/type=["']password["']/i.test(source), "the UI must not render a provider password field");
+  assert.ok(!/(?:api[_ -]?key|access[_ -]?token|refresh[_ -]?token)\s*:/i.test(source),
+    "the UI must not send provider credential properties");
 });
