@@ -156,7 +156,7 @@ test("service scheduling is branch-scoped, conflict-aware, and connected to the 
   assert.match(app, /<ServiceSchedulingCenter\s+supabase=\{supabase\}/);
   assert.match(app, /service_schedule:\["service_management","mechanical_suite"\]/);
   assert.match(component, /from\("organization_branch_memberships"\)/);
-  assert.match(component, /from\("organization_branch_memberships"\)/);
+  assert.match(component, /from\("service_appointments"\)/);
   assert.match(component, /Technician and bay conflicts are enforced in the database/);
   assert.match(migration, /FOREIGN KEY \(branch_id, organization_id\)/i);
   assert.match(migration, /assigned_technician_id\)/);
