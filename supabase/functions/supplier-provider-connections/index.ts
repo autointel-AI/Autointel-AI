@@ -61,13 +61,77 @@ Deno.serve(async (request) => {
     const action = String(body.action || "");
     const organizationId = String(body.organization_id || "");
     if (!uuidPattern.test(organizationId)) return respond({ error: "A valid organization is required" }, 400, origin);
-    if (!["list", "request"].includes(action)) return respond({ error: "Unsupported action" }, 400, origin);
+    if (!["list", "request", "transition"].includes(action)) return respond({ error: "Unsupported action" }, 400, origin);
 
     const allowedKeys = action === "list"
       ? new Set(["action", "organization_id", "branch_id"])
-      : new Set(["action", "organization_id", "branch_id", "provider_key", "connection_label"]);
+      : action === "request"
+      ? new Set(["action", "organization_id", "branch_id", "provider_key", "connection_label"])
+      : new Set(["action", "organization_id", "connection_id", "target_status", "event_note"]);
     if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
       return respond({ error: "Unsupported fields. Credentials and activation fields are never accepted here." }, 400, origin);
+    }
+
+    if (action === "transition") {
+      const platformAdmins = (Deno.env.get("SUPPLIER_PLATFORM_ADMIN_USER_IDS") || "")
+        .split(",").map((value) => value.trim()).filter(Boolean);
+      if (!platformAdmins.includes(user.id)) {
+        return respond({ error: "AutoIntel platform administrator access is required" }, 403, origin);
+      }
+      const connectionId = String(body.connection_id || "");
+      const targetStatus = String(body.target_status || "");
+      const eventNote = typeof body.event_note === "string" ? body.event_note.trim() : "";
+      if (!uuidPattern.test(connectionId)) return respond({ error: "A valid connection is required" }, 400, origin);
+      if (eventNote.length > 500) return respond({ error: "Event note is too long" }, 400, origin);
+
+      const { data: existing, error: readError } = await admin
+        .from("supplier_provider_connections")
+        .select(publicColumns)
+        .eq("id", connectionId)
+        .eq("organization_id", organizationId)
+        .maybeSingle();
+      if (readError) throw readError;
+      if (!existing) return respond({ error: "Supplier connection was not found" }, 404, origin);
+
+      const transitions: Record<string, { event: string; from: string[] }> = {
+        contract_review: { event: "contract_review_started", from: ["requested", "paused"] },
+        approved_for_build: { event: "approved_for_build", from: ["contract_review"] },
+        sandbox_testing: { event: "sandbox_started", from: ["approved_for_build"] },
+        paused: { event: "paused", from: ["requested", "contract_review", "approved_for_build", "sandbox_testing", "connected"] },
+        revoked: { event: "revoked", from: ["requested", "contract_review", "approved_for_build", "sandbox_testing", "connected", "paused"] },
+      };
+      const transition = transitions[targetStatus];
+      if (!transition || !transition.from.includes(existing.status)) {
+        return respond({ error: "This supplier connection status transition is not allowed" }, 409, origin);
+      }
+
+      const { data: updated, error: updateError } = await admin
+        .from("supplier_provider_connections")
+        .update({ status: targetStatus, updated_by: user.id, updated_at: new Date().toISOString() })
+        .eq("id", connectionId)
+        .eq("organization_id", organizationId)
+        .eq("status", existing.status)
+        .select(publicColumns)
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) return respond({ error: "Supplier connection changed; refresh and retry" }, 409, origin);
+
+      const { error: eventError } = await admin.from("supplier_provider_connection_events").insert({
+        organization_id: organizationId,
+        connection_id: connectionId,
+        actor_user_id: user.id,
+        event_type: transition.event,
+        previous_status: existing.status,
+        new_status: targetStatus,
+        event_note: eventNote || null,
+      });
+      if (eventError) {
+        await admin.from("supplier_provider_connections").update({
+          status: existing.status, updated_by: user.id, updated_at: new Date().toISOString(),
+        }).eq("id", connectionId).eq("organization_id", organizationId).eq("status", targetStatus);
+        throw eventError;
+      }
+      return respond({ connection: updated }, 200, origin);
     }
 
     const { data: membership, error: membershipError } = await admin
