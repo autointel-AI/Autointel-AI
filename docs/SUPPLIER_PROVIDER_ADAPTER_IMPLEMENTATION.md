@@ -7,6 +7,7 @@ The server-side shared layer now has a provider-neutral adapter contract and reg
 - Provider keys are explicit: RepairLink, PartsTech and Nexpart.
 - The default registry creates disabled adapters for every provider.
 - A provider can only be supplied to the registry through server-side dependency injection after the operator has completed its contract, credentials, entitlement, sandbox and security checks.
+- Entitlements are tracked independently per provider, so a tenant can subscribe to one catalog without implicitly receiving access to another.
 - Search fans out independently across requested providers. A disconnected, unentitled or failing provider does not prevent other provider results from returning.
 - Returned quotes are checked for provider identity, supplier and part identifiers, valid price, timestamp and available quantity before they are exposed to the caller.
 - Error messages are deliberately sanitized; provider response bodies and secrets are not returned.
