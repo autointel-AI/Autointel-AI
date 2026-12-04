@@ -59,7 +59,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   return assessment.damage_areas.flatMap(area=>(area.parts_to_check||[]).map(candidate=>{
    const query=typeof candidate==="string"?candidate:candidate.description||"";
    const tokens=words(query);
-   const matches=partsInventory.map(item=>{
+   const matches=partsInventory.filter(item=>(details.branch_id?(!item.branch_id||item.branch_id===details.branch_id):!item.branch_id)).map(item=>{
     const hay=words([item.description,item.category,item.part_number,item.sku].join(" "));
     const score=tokens.filter(token=>hay.some(word=>word.includes(token)||token.includes(word))).length;
     return {item,score};
@@ -70,7 +70,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
     const hay=words([linkedItem?.description,linkedItem?.part_number,quote.vendor_part_number,quote.vendor_name,quote.notes].filter(Boolean).join(" "));
     const score=tokens.filter(token=>hay.some(word=>word.includes(token)||token.includes(word))).length;
     return {...quote,linkedItem,score};
-   }).filter(quote=>(!details.branch_id||!quote.branch_id||quote.branch_id===details.branch_id)
+   }) .filter(quote=>(details.branch_id?(!quote.branch_id||quote.branch_id===details.branch_id):!quote.branch_id)
       &&(!quote.expires_at||quote.expires_at>=new Date().toISOString().slice(0,10))
       &&quote.availability!=="unavailable"
       &&quote.score>=Math.min(2,tokens.length))
