@@ -27,7 +27,7 @@ export default function WorkspaceNavigation({ section, onNavigate, orgType="deal
     ...group,
     items: group.items.filter(([id]) => {
       if (group.label === "OWNER TOOLS" && !ownerOrAdmin && permissions?.manage_team !== true && permissions?.financials !== true && permissions?.reports !== true) return false;
-      if (["settings","ai_studio"].includes(id) && !ownerOrAdmin) return false;
+      if (["settings","ai_studio","acquisition_sales","appraisal_pricing"].includes(id) && !ownerOrAdmin) return false;
       if (["finance","accounts","collections"].includes(id) && !owner) return false;
       const ownerExtras = ["executive","profit_leaks","finance","accounts","collections","team","data_import","ai_studio"];
       if (allowed && !allowed.has(id) && !(owner && ownerExtras.includes(id)) && !(id === "team" && (ownerOrAdmin || permissions?.manage_team === true))) return false;
