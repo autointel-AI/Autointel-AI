@@ -87,6 +87,14 @@ create table if not exists public.dealer_auction_inventory (
   provider_payload jsonb not null default '{}'::jsonb,
   last_seen_at timestamptz not null default now(),
   imported_vehicle_id uuid,
+  purchase_status text not null default 'listing'
+    check (purchase_status in ('listing','won','paid','transporting','received','imported','cancelled')),
+  purchase_price numeric(12,2),
+  auction_fees numeric(12,2),
+  transport_cost numeric(12,2),
+  purchased_at timestamptz,
+  title_status text,
+  purchase_reference text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (organization_id, auction_key, external_listing_id)
@@ -96,6 +104,8 @@ create index if not exists dealer_auction_inventory_search_idx
   on public.dealer_auction_inventory (organization_id, year desc, make, model);
 create index if not exists dealer_auction_inventory_vin_idx
   on public.dealer_auction_inventory (organization_id, vin);
+create index if not exists dealer_auction_inventory_imported_vehicle_idx
+  on public.dealer_auction_inventory (organization_id, imported_vehicle_id);
 
 alter table public.dealer_auction_inventory enable row level security;
 revoke all on public.dealer_auction_inventory from anon;
