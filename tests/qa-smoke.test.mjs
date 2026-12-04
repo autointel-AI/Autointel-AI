@@ -495,6 +495,6 @@ test("AutoIntel AI assistant only loads modules granted to the signed-in employe
   assert.match(assistant, /employeePermissions\.collision === true/);
   assert.match(assistant, /employeePermissions\.parts === true/);
   assert.match(assistant, /employeePermissions\.tasks === true/);
-  assert.match(copilot, /permissions\.financials===true/);
-  assert.match(copilot, /permissions\.parts===true/);
+  assert.match(copilot, /hasPermission\("financials"\)/);
+  assert.match(copilot, /hasPermission\("parts"\)/);
 });
