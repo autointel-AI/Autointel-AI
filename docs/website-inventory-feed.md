@@ -11,7 +11,7 @@ The dealer inventory workflow publishes a standardized, read-only inventory feed
 5. Create the dealership website feed and give the one-time URL to the website provider.
 6. The provider imports the feed on its schedule and downloads the approved image files into its own media library.
 
-Only vehicles approved in `vehicle_listing_profiles` are included. Sold, wholesale-sold, disposed and deleted inventory is excluded. The feed includes current inventory status so the receiving website can unpublish or mark a vehicle unavailable when inventory changes.
+Only vehicles approved in `vehicle_listing_profiles` are included. Sold and wholesale-sold vehicles remain in the feed with their current status so the receiving website can display a sold/unavailable state. Disposed and deleted inventory is excluded.
 
 ## Endpoint
 `GET /functions/v1/vehicle-website-feed?token=<one-time-secret>`
