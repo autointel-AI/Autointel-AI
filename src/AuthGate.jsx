@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 
+// Never send production users to a developer's local machine after email verification.
+const getAuthRedirectUrl = () => {
+  const { origin, hostname } = window.location;
+  return hostname === "localhost" || hostname === "127.0.0.1"
+    ? "https://autointel-ai.online"
+    : origin;
+};
+
 const accountTypes = [
   { value: "dealer", label: "Car dealership" },
   { value: "body_shop", label: "Collision / body shop" },
@@ -66,7 +74,7 @@ export default function AuthGate({ children }) {
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: getAuthRedirectUrl(),
             data: {
               full_name: fullName.trim(),
               company_name: company.trim(),
@@ -84,7 +92,7 @@ export default function AuthGate({ children }) {
         if (authError) throw authError;
       } else if (mode === "forgot") {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: window.location.origin,
+          redirectTo: getAuthRedirectUrl(),
         });
         if (authError) throw authError;
         setMessage("If this email belongs to an account, a password-reset link will be sent.");
@@ -112,7 +120,7 @@ export default function AuthGate({ children }) {
     const { error: resendError } = await supabase.auth.resend({
       type: "signup",
       email: email.trim(),
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: getAuthRedirectUrl() },
     });
     setBusy(false);
     if (resendError) setError(resendError.message);
