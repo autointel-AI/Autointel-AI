@@ -56,7 +56,7 @@ Deno.serve(async (request) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organizationId)) {
       return respond({ error: "A valid organization is required" }, 400, origin);
     }
-    if (!["manager_inventory", "manager_movements"].includes(action)) {
+    if (!["manager_inventory", "manager_movements", "submit_purchase_order"].includes(action)) {
       return respond({ error: "Unsupported action" }, 400, origin);
     }
 
@@ -89,6 +89,30 @@ Deno.serve(async (request) => {
       .select("id").eq("organization_id", organizationId).limit(1);
     if (branchRowsError) throw branchRowsError;
     const hasBranches = (branchRows || []).length > 0;
+    if (action === "submit_purchase_order") {
+      const purchaseOrderId = String(body?.purchase_order_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(purchaseOrderId)) {
+        return respond({ error: "A valid purchase request is required" }, 400, origin);
+      }
+      const { data: purchaseOrder, error: purchaseOrderError } = await admin.from("purchase_orders")
+        .select("id,branch_id,status,requested_by").eq("id", purchaseOrderId)
+        .eq("organization_id", organizationId).maybeSingle();
+      if (purchaseOrderError) throw purchaseOrderError;
+      if (!purchaseOrder) return respond({ error: "Purchase request not found" }, 404, origin);
+      if (!canManageAll) {
+        if (purchaseOrder.requested_by !== user.id) return respond({ error: "You can submit only purchase requests you created." }, 403, origin);
+        const branchAllowed = purchaseOrder.branch_id
+          ? allowedBranchIds.includes(purchaseOrder.branch_id)
+          : !hasBranches;
+        if (!branchAllowed) return respond({ error: "This purchase request is outside your assigned parts branches." }, 403, origin);
+      }
+      if (purchaseOrder.status !== "draft") return respond({ error: "Only a draft purchase request can be submitted." }, 409, origin);
+      const { error: updateError } = await admin.from("purchase_orders")
+        .update({ status: "pending_approval", updated_at: new Date().toISOString() })
+        .eq("id", purchaseOrderId).eq("organization_id", organizationId).eq("status", "draft");
+      if (updateError) throw updateError;
+      return respond({ ok: true, status: "pending_approval" }, 200, origin);
+    }
     const { data: inventory, error: inventoryError } = await admin.from("parts_inventory")
       .select("*").eq("organization_id", organizationId)
       .order("description", { ascending: true }).limit(500);
