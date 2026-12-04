@@ -67,20 +67,40 @@ Deno.serve(async (request) => {
       .eq("user_id", user.id)
       .maybeSingle();
     if (membershipError) throw membershipError;
-    if (!membership || !["owner", "admin"].includes(membership.role)) {
-      return respond({ error: "Workspace owner or admin access required" }, 403, origin);
+    if (!membership) return respond({ error: "Workspace membership required" }, 403, origin);
+    const canManageAll = ["owner", "admin"].includes(membership.role);
+    let allowedBranchIds: string[] = [];
+    if (!canManageAll) {
+      const { data: permissionProfile, error: permissionError } = await admin.from("organization_member_permissions")
+        .select("permissions").eq("organization_id", organizationId).eq("user_id", user.id).maybeSingle();
+      if (permissionError) throw permissionError;
+      if (permissionProfile?.permissions?.parts !== true) {
+        return respond({ error: "Your employee profile does not include parts inventory access" }, 403, origin);
+      }
+      const { data: assignments, error: assignmentError } = await admin.from("organization_branch_memberships")
+        .select("branch_id,department").eq("organization_id", organizationId).eq("user_id", user.id);
+      if (assignmentError) throw assignmentError;
+      allowedBranchIds = (assignments || [])
+        .filter((item: any) => ["general","parts"].includes(String(item.department || "general")))
+        .map((item: any) => item.branch_id);
     }
+
+    const { data: inventory, error: inventoryError } = await admin.from("parts_inventory")
+      .select("*").eq("organization_id", organizationId)
+      .order("description", { ascending: true }).limit(500);
+    if (inventoryError) throw inventoryError;
+    const visibleInventory = canManageAll ? (inventory || []) : (inventory || []).filter((item: any) =>
+      item.branch_id == null || allowedBranchIds.includes(item.branch_id)
+    );
 
     if (action === "manager_inventory") {
-      const { data, error } = await admin.from("parts_inventory")
-        .select("*").eq("organization_id", organizationId)
-        .order("description", { ascending: true }).limit(500);
-      if (error) throw error;
-      return respond({ items: data || [] }, 200, origin);
+      return respond({ items: visibleInventory }, 200, origin);
     }
 
+    const visibleItemIds = visibleInventory.map((item: any) => item.id);
+    if (!visibleItemIds.length) return respond({ movements: [] }, 200, origin);
     const { data, error } = await admin.from("parts_inventory_movements")
-      .select("*").eq("organization_id", organizationId)
+      .select("*").eq("organization_id", organizationId).in("inventory_item_id", visibleItemIds)
       .order("created_at", { ascending: false }).limit(100);
     if (error) throw error;
     return respond({ movements: data || [] }, 200, origin);
