@@ -62,7 +62,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
    return {area:area.panel||area.area||"Vehicle",candidate:typeof candidate==="string"?{description:candidate}:candidate,matches};
   }));
  },[assessment,partsInventory]);
- const costPreview=useMemo(()=>{
+ const costPreview=(()=>{
   const areas=assessment?.damage_areas||[];
   const body=areas.reduce((sum,area)=>sum+Number(area.body_labor_hours||0),0)*Number(laborRates.body??75);
   const paint=areas.reduce((sum,area)=>sum+Number(area.paint_labor_hours||0),0)*Number(laborRates.paint??75);
@@ -71,7 +71,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   const unpriced=partMatches.filter(entry=>!entry.matches.length).length;
   const tax=parts*(Number(laborRates.tax??10)/100);
   return {body,paint,mechanical,parts,tax,total:body+paint+mechanical+parts+tax,unpriced};
- },[assessment,partMatches,laborRates]);
+ })();
  const analyzeCase=async damageCase=>{
   const result=await supabase.functions.invoke("collision-damage-assessment",{body:{organizationId:org.id,damageCaseId:damageCase.id}});
   if(result.error){
