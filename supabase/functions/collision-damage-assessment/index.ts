@@ -60,15 +60,27 @@ Deno.serve(async (req: Request) => {
     if (photoError || !photos?.length) return json({ error: "Upload at least one damage photo before requesting an assessment." }, 400);
 
     const imageParts: { type: string; image_url: { url: string; detail: string } }[] = [];
-    for (const photo of photos) {
-      const { data: signed, error } = await db.storage.from("collision-damage").createSignedUrl(photo.storage_path, 300);
-      if (error || !signed?.signedUrl) return json({ error: "Could not securely open one of the uploaded damage photos." }, 403);
-      imageParts.push({ type: "image_url", image_url: { url: signed.signedUrl, detail: "high" } });
+    let totalImageBytes = 0;
+    for (const photo of photos.slice(0, 8)) {
+      const { data: imageBlob, error } = await db.storage.from("collision-damage").download(photo.storage_path);
+      if (error || !imageBlob) return json({ error: "Could not securely read one of the uploaded damage photos." }, 403);
+      totalImageBytes += imageBlob.size;
+      if (totalImageBytes > 18 * 1024 * 1024) return json({ error: "These photos are too large for one AI assessment. Upload smaller or fewer photos." }, 413);
+      const bytes = new Uint8Array(await imageBlob.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+      }
+      const base64 = btoa(binary);
+      imageParts.push({
+        type: "image_url",
+        image_url: { url: `data:${photo.content_type};base64,${base64}`, detail: "high" },
+      });
     }
 
     const vehicle = [damageCase.vehicle_year, damageCase.vehicle_make, damageCase.vehicle_model, damageCase.vehicle_trim].filter(Boolean).join(" ");
     const instructions = `Review these vehicle damage photos for a collision repair shop. Vehicle: ${vehicle || "not supplied"}. VIN: ${damageCase.vin || "not supplied"}. Mileage: ${damageCase.mileage ?? "not supplied"}.
-Return ONLY a JSON object with this shape:
+Review up to eight uploaded photos. Return ONLY a JSON object with this shape:
 {
  "summary":"short plain-language visual summary",
  "overall_severity":"minor|moderate|severe|undetermined",
@@ -89,7 +101,7 @@ Return ONLY a JSON object with this shape:
 }
 Use conservative labor-hour ranges expressed as single numeric planning values, not a final quote. Return only components visibly damaged or reasonably implicated by the photos. Never infer a precise part number, OEM fitment, supplier price, hidden structural condition, frame measurement, airbag status, ADAS calibration requirement, or insurer approval from photos. If uncertain, state that inspection is required. Do not invent unseen damage. If photos are poor or no damage is visible, return undetermined severity, low confidence, and a request for better photos.`;
 
-    const model = Deno.env.get("AUTOINTEL_DAMAGE_MODEL") || Deno.env.get("AUTOINTEL_AI_MODEL") || "openai/gpt-5.6";
+    const model = Deno.env.get("AUTOINTEL_DAMAGE_MODEL") || "meta/muse-ember";
     const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${gatewayKey}`, "Content-Type": "application/json", "X-Vercel-AI-App-Name": "AutoIntel AI Collision" },
