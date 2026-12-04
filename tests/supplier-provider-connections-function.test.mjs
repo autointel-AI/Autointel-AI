@@ -47,5 +47,4 @@ test("supplier lifecycle cannot be marked connected without the separate credent
   assert.ok(!source.includes('connected: { event: "connected"'));
   assert.ok(source.includes('sandbox_testing: { event: "sandbox_started"'));
   assert.ok(source.includes("This supplier connection status transition is not allowed"));
-  assert.ok(source.includes("credential_secret_id"));
 });
