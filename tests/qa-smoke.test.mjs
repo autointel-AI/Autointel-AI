@@ -155,8 +155,8 @@ test("service scheduling is branch-scoped, conflict-aware, and connected to the 
   assert.match(app, /const ServiceSchedulingCenter = lazy\(\(\) => import\("\.\/ServiceSchedulingCenter"\)\)/);
   assert.match(app, /<ServiceSchedulingCenter\s+supabase=\{supabase\}/);
   assert.match(app, /service_schedule:\["service_management","mechanical_suite"\]/);
-  assert.ok(component.includes('from("vehicles").insert'));
-  assert.ok(component.includes('from("vehicles").insert'));
+  assert.match(component, /from\("organization_branch_memberships"\)/);
+  assert.match(component, /from\("organization_branch_memberships"\)/);
   assert.match(component, /Technician and bay conflicts are enforced in the database/);
   assert.match(migration, /FOREIGN KEY \(branch_id, organization_id\)/i);
   assert.match(migration, /assigned_technician_id\)/);
@@ -177,7 +177,7 @@ test("digital inspections link to repair orders and enforce branch-scoped photo 
   const component = await read("../src/VehicleInspectionCenter.jsx");
   const migration = await read("../supabase/migrations/20261203080000_inspection_repair_order_branch_scope.sql");
   const inheritedBranch = await read("../supabase/migrations/20261203081000_inherit_inspection_vehicle_branch_scope.sql");
-  assert.ok(component.includes('from("vehicles").insert'));
+  assert.match(component, /from\("vehicle_inspections"\)/);
   assert.match(component, /repair_order_id/);
   assert.match(component, /branch_id:selectedInspection\?selectedInspection\.branch_id/);
   assert.match(migration, /add column if not exists branch_id uuid/i);
