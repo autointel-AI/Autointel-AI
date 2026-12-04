@@ -11,14 +11,21 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const moduleRoleAccess: Record<string, string[]> = {
-  owner: ["dealer_management","service_management","parts_inventory","loaner_management","collision_suite","mechanical_suite","rental_fleet","transportation","tow_center","tow_network","ai_copilot"],
-  admin: ["dealer_management","service_management","parts_inventory","loaner_management","collision_suite","mechanical_suite","rental_fleet","transportation","tow_center","tow_network","ai_copilot"],
-  dealer: ["dealer_management","service_management","parts_inventory","loaner_management"],
-  body_shop: ["collision_suite","service_management","parts_inventory","mechanical_suite"],
-  fleet: ["rental_fleet","loaner_management","tow_center","transportation"],
-  staff: ["dealer_management","service_management"],
+const modulePermissionMap: Record<string, string[]> = {
+  dealer_management: ["vehicles","customers","sales"],
+  service_management: ["service"],
+  parts_inventory: ["parts"],
+  loaner_management: ["rentals"],
+  collision_suite: ["collision"],
+  mechanical_suite: ["service"],
+  rental_fleet: ["rentals"],
+  transportation: ["tow"],
+  tow_center: ["tow"],
+  tow_network: ["tow"],
+  finance_management: ["financials"],
+  ai_copilot: ["dashboard","tasks"],
 };
+const allAssistantModules = Object.keys(modulePermissionMap);
 
 const safeRows = (rows: any[], fields: string[]) =>
   (rows || []).map((row) => Object.fromEntries(fields.filter((key) => row[key] !== undefined).map((key) => [key, row[key]])));
@@ -66,8 +73,17 @@ Deno.serve(async (req: Request) => {
 
     const role = String(membership.role || "staff");
     const orgName = (membership.organizations as any)?.name || "your dealership";
-    const roleModules = moduleRoleAccess[role] || [];
-    if (!roleModules.length) return json({ error: "Your workspace role does not have access to the AI assistant." }, 403);
+    const { data: employeeProfile, error: employeePermissionError } = await db
+      .from("organization_member_permissions").select("permissions")
+      .eq("organization_id", organizationId).eq("user_id", user.id).maybeSingle();
+    if (employeePermissionError) return json({ error: "Could not verify your employee module permissions." }, 500);
+    const employeePermissions: Record<string, boolean> = employeeProfile?.permissions || {};
+    if (role === "owner") Object.assign(employeePermissions, Object.fromEntries(Object.keys(modulePermissionMap).flatMap(module => modulePermissionMap[module]).map(key => [key,true])));
+    if (role === "admin") employeePermissions.financials = false;
+    const roleModules = ["owner","admin"].includes(role)
+      ? allAssistantModules.filter(module => module !== "finance_management" || role === "owner")
+      : Object.entries(modulePermissionMap).filter(([module, keys]) => keys.some(key => employeePermissions[key] === true)).map(([module]) => module);
+    if (!roleModules.length) return json({ error: "Your employee profile does not include AI assistant access." }, 403);
 
     const { data: profile, error: profileError } = await db
       .from("ai_agent_profiles").select("*").eq("organization_id", organizationId).maybeSingle();
@@ -110,26 +126,31 @@ Deno.serve(async (req: Request) => {
       snapshots[key] = safeRows(data || [], fields);
     };
 
-    if (allowed.includes("dealer_management")) {
+    if (allowed.includes("dealer_management") && employeePermissions.vehicles === true) {
       jobs.push(load("inventory", "vehicles", ["year","make","model","trim","stock_number","status","mileage","created_at"]));
     }
-    if (["dealer_management","service_management","collision_suite","rental_fleet","tow_center"].some((module) => allowed.includes(module))) {
+    if (employeePermissions.customers === true && ["dealer_management","service_management","collision_suite","rental_fleet","tow_center"].some((module) => allowed.includes(module))) {
       jobs.push(load("customers", "customers", ["display_name","customer_type","city","state","status","created_at"]));
     }
-    if (allowed.includes("service_management") || allowed.includes("mechanical_suite")) {
+    if (employeePermissions.service === true && (allowed.includes("service_management") || allowed.includes("mechanical_suite"))) {
       jobs.push(load("repair_orders", "repair_orders", ["repair_order_number","customer_name","complaint","diagnosis","status","opened_at","completed_at","created_at"]));
       jobs.push(load("service_estimates", "repair_estimates", ["estimate_number","labor_total","parts_total","materials_total","tax_total","grand_total","status","created_at"]));
     }
-    if (allowed.includes("collision_suite")) {
+    if (employeePermissions.collision === true && allowed.includes("collision_suite")) {
       jobs.push(load("collision_estimates", "collision_estimates", ["estimate_number","estimate_type","customer_name","insurer_name","vehicle_year","vehicle_make","vehicle_model","labor_total","parts_total","materials_total","other_charges","tax_total","grand_total","status","created_at"]));
     }
-    if (allowed.includes("rental_fleet") || allowed.includes("loaner_management")) {
+    if (employeePermissions.rentals === true && (allowed.includes("rental_fleet") || allowed.includes("loaner_management"))) {
       jobs.push(load("rentals", "rental_contracts", ["customer_name","start_at","due_at","daily_rate","total_amount","status","created_at"]));
     }
-    if (allowed.includes("tow_center") || allowed.includes("tow_network")) {
+    if (employeePermissions.tow === true && (allowed.includes("tow_center") || allowed.includes("tow_network"))) {
       jobs.push(load("tow_jobs", "tow_jobs", ["job_number","customer_name","vehicle_year","vehicle_make","vehicle_model","tow_type","job_status","quoted_price","scheduled_at","created_at"]));
     }
-    jobs.push(load("tasks", "business_tasks", ["title","department","priority","status","due_at","created_at"]));
+    if (employeePermissions.tasks === true) jobs.push(load("tasks", "business_tasks", ["title","department","priority","status","due_at","created_at"]));
+    if (employeePermissions.parts === true && allowed.includes("parts_inventory")) jobs.push(load("parts", "parts_inventory", ["sku","part_number","description","category","on_hand","reorder_point","unit_cost","location","created_at"]));
+    if (employeePermissions.financials === true && allowed.includes("finance_management")) {
+      jobs.push(load("receivables_payables", "ar_ap_documents", ["direction","document_number","party_name","due_date","total_amount","document_status","department","created_at"]));
+      jobs.push(load("recorded_payments", "ar_ap_payments", ["document_id","payment_date","amount","payment_method","created_at"]));
+    }
     await Promise.all(jobs);
 
     const { data: previous } = await db.from("ai_messages").select("role,content")
