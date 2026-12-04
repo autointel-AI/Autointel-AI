@@ -238,7 +238,7 @@ export default function App(){
  const sectionPermissions={
   dashboard:"dashboard",tasks:"tasks",opportunities:"sales",dealer_tools:"sales",auctions:"sales",acquisition_sales:"sales",appraisal_pricing:"sales",
   vehicles:"vehicles",vin:"vehicles",vehicle_intel:"vehicles",vehicle_lifecycle:"vehicles",inspections:"vehicles",data_import:"vehicles",
-  customers:"customers",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",visual_repair:"collision",
+  customers:"customers",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",visual_repair:["service","collision","parts"],
   parts:"parts",rentals:"rentals",tow:"tow",branch_reports:"reports",executive:"reports",profit_leaks:"financials",
   team:"manage_team",settings:"manage_team",time_clock:"tasks",finance:"financials",accounts:"financials",collections:"financials",subscriptions:"subscriptions"
  };
