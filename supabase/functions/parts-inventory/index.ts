@@ -85,12 +85,16 @@ Deno.serve(async (request) => {
         .map((item: any) => item.branch_id);
     }
 
+    const { data: branchRows, error: branchRowsError } = await admin.from("organization_branches")
+      .select("id").eq("organization_id", organizationId).limit(1);
+    if (branchRowsError) throw branchRowsError;
+    const hasBranches = (branchRows || []).length > 0;
     const { data: inventory, error: inventoryError } = await admin.from("parts_inventory")
       .select("*").eq("organization_id", organizationId)
       .order("description", { ascending: true }).limit(500);
     if (inventoryError) throw inventoryError;
     const visibleInventory = canManageAll ? (inventory || []) : (inventory || []).filter((item: any) =>
-      item.branch_id == null || allowedBranchIds.includes(item.branch_id)
+      item.branch_id ? allowedBranchIds.includes(item.branch_id) : !hasBranches
     );
 
     if (action === "manager_inventory") {
