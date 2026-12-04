@@ -91,6 +91,7 @@ alter table public.dealer_auction_inventory enable row level security;
 revoke all on public.dealer_auction_inventory from anon;
 revoke all on public.dealer_auction_inventory from authenticated;
 grant select on public.dealer_auction_inventory to authenticated;
+grant select, insert, update on public.dealer_auction_inventory to service_role;
 
 drop policy if exists "Members view own auction inventory" on public.dealer_auction_inventory;
 create policy "Members view own auction inventory"
