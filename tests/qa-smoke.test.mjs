@@ -613,12 +613,15 @@ test("parts inventory Edge Function enforces employee parts permissions and bran
 test("parts sourcing tracks RepairLink partner approval without implying a live API", async () => {
   const partsUi = await read("../src/PartsInventoryCenter.jsx");
   const providerMigration = await read("../supabase/migrations/20261202241000_supplier_provider_onboarding.sql");
+  const providerKeyMigration = await read("../supabase/migrations/20261204180000_supplier_provider_keys.sql");
   assert.match(providerMigration, /provider_key in \('partstech','nexpart','other'\)/);
+  assert.match(providerKeyMigration, /'repairlink','partstech','nexpart','other'/);
   assert.match(partsUi, /RepairLink \/ OEConnection/);
-  assert.match(partsUi, /Managed integration partnership; no public self-serve API confirmed/);
-  assert.match(partsUi, /embedded VIN-based OEM catalog, illustrations, dealer pricing, availability/);
-  assert.match(partsUi, /Its API agreement includes parts-catalog exclusivity language/);
-  assert.match(partsUi, /providerForm\.provider_key==="partstech"\?"PartsTech":providerForm\.provider_key==="nexpart"\?"Nexpart \/ WHI":"RepairLink \/ OEConnection"/);
+  assert.match(partsUi, /OEM catalog and dealer network; integration subject to OEC partnership approval/);
+  assert.match(partsUi, /PartsTech \+ RepairLink marketplace/);
+  assert.match(partsUi, /exclusive parts-catalog\/procurement provider/);
+  assert.match(partsUi, /NEXLINK punchout and ACES catalog SDK options/);
+  assert.match(partsUi, /providerForm\.provider_key==="repairlink"\?"RepairLink \/ OEConnection"/);
   assert.match(partsUi, /This does not contact the provider or activate an integration/);
 });
 
