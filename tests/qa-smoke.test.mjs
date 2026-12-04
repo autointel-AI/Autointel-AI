@@ -460,6 +460,7 @@ test("employee module permissions are enforced in navigation, database and Edge 
   const vehicleBranchMigration = await read("../supabase/migrations/20261204155000_employee_branch_scope_vehicle_children.sql");
   const financeBoundaryMigration = await read("../supabase/migrations/20261204160000_employee_finance_write_boundaries.sql");
   const branchManagerFlagMigration = await read("../supabase/migrations/20261204161000_keep_branch_manager_flag_time_only.sql");
+  const departmentBranchMigration = await read("../supabase/migrations/20261204162000_branch_department_access_alignment.sql");
   const employeeUi = await read("../src/EmployeeManagement.jsx");
   const employeeFunction = await read("../supabase/functions/organization-employees/index.ts");
   const navigation = await read("../src/WorkspaceNavigation.jsx");
@@ -485,6 +486,10 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(branchScopeMigration, /Workspace members view organization branches/);
   assert.match(branchManagerFlagMigration, /has_org_branch_access/);
   assert.doesNotMatch(branchManagerFlagMigration, /is_branch_manager/);
+  assert.match(departmentBranchMigration, /\(\x27repair_orders\x27,\x27service\x27\)/);
+  assert.match(departmentBranchMigration, /\(\x27purchase_orders\x27,\x27parts\x27\)/);
+  assert.match(departmentBranchMigration, /has_org_branch_access\(v\.organization_id,v\.branch_id,\x27sales\x27\)/);
+  assert.match(departmentBranchMigration, /has_org_branch_access\(d\.organization_id,d\.branch_id,\x27finance\x27\)/);
   assert.match(vehicleBranchMigration, /employee_branch_scope_vehicle_parent_/);
   assert.match(vehicleBranchMigration, /v\.id=%I\.vehicle_id/);
   assert.match(financeBoundaryMigration, /drop policy if exists employee_permission_ar_documents_update/);
