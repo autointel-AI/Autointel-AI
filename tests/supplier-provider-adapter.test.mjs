@@ -39,6 +39,9 @@ test("provider quote normalization validates identity, price, timestamp and quan
   assert.match(registry, /Number\.isFinite\(quote\.unitPrice\)/);
   assert.match(registry, /Date\.parse\(quote\.checkedAt\)/);
   assert.match(registry, /Number\.isInteger\(quote\.availableQuantity\)/);
+  assert.match(registry, /priceComponents\.some\(/);
+  assert.match(registry, /quote\.fitmentStatus === "verified" && !isNonEmptyString\(quote\.fitmentEvidence\)/);
+  assert.match(registry, /estimatedDeliveryAt, quote\.expiresAt/);
   assert.match(registry, /providerQuoteId/);
   assert.match(registry, /supplierName/);
 });
