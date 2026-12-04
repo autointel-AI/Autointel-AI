@@ -81,7 +81,8 @@ export default function App(){
    const tables=[];
    if(allowed("customers"))tables.push(["customers","customers"]);
    if(allowed("vehicles"))tables.push(["vehicles","vehicles"]);
-   if(allowed("service")||allowed("collision")){tables.push(["repairs","repair_orders"]);tables.push(["estimates","repair_estimates"]);}
+   if(allowed("service"))tables.push(["repairs","repair_orders"]);
+   if(allowed("service")||allowed("collision"))tables.push(["estimates","repair_estimates"]);
    if(allowed("rentals"))tables.push(["rentals","rental_contracts"]);
    if(allowed("tow"))tables.push(["towJobs","tow_jobs"],["towDrivers","tow_drivers"],["towTrucks","tow_trucks"],["towProfiles","tow_company_profiles"]);
    if(ownerOrAdmin||allowed("tasks")||allowed("reports")||allowed("manage_team"))tables.push(["branches","organization_branches"]);
