@@ -21,8 +21,8 @@ begin
        and exists(select 1 from information_schema.columns c where c.table_schema='public' and c.table_name=item.table_name and c.column_name='vehicle_id') then
       execute format('drop policy if exists employee_branch_scope_vehicle_parent_%I on public.%I',item.table_name,item.table_name);
       execute format(
-        'create policy %I on public.%I as restrictive for all to authenticated using (exists (select 1 from public.vehicles v where v.id=vehicle_id and v.organization_id=organization_id and private.has_org_branch_access(v.organization_id,v.branch_id,null))) with check (exists (select 1 from public.vehicles v where v.id=vehicle_id and v.organization_id=organization_id and private.has_org_branch_access(v.organization_id,v.branch_id,null)))',
-        'employee_branch_scope_vehicle_parent_'||item.table_name,item.table_name
+        'create policy %I on public.%I as restrictive for all to authenticated using (exists (select 1 from public.vehicles v where v.id=%I.vehicle_id and v.organization_id=%I.organization_id and private.has_org_branch_access(v.organization_id,v.branch_id,null))) with check (exists (select 1 from public.vehicles v where v.id=vehicle_id and v.organization_id=organization_id and private.has_org_branch_access(v.organization_id,v.branch_id,null)))',
+        'employee_branch_scope_vehicle_parent_'||item.table_name,item.table_name,item.table_name,item.table_name,item.table_name
       );
     end if;
   end loop;
