@@ -26,6 +26,13 @@ test("unified provider search fans out independently and preserves successful pr
   assert.match(registry, /not_connected/);
 });
 
+test("provider search cannot override the authenticated branch context", async () => {
+  const registry = await read("../supabase/functions/_shared/supplier-provider-registry.ts");
+  assert.match(registry, /query\.branchId !== context\.branchId/);
+  assert.match(registry, /const scopedQuery = \{ \.\.\.query, branchId: context\.branchId \}/);
+  assert.match(registry, /searchParts\(context, scopedQuery\)/);
+});
+
 test("provider quote normalization validates identity, price, timestamp and quantity", async () => {
   const registry = await read("../supabase/functions/_shared/supplier-provider-registry.ts");
   assert.match(registry, /quote\.provider !== expectedProvider/);
