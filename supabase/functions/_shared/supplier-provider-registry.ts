@@ -21,6 +21,20 @@ export type ProviderSearchOutcome = {
   message?: string;
 };
 
+export type SupplierOrderApproval = {
+  organizationId: string;
+  userId: string;
+  branchId?: string;
+  provider: SupplierProviderKey;
+  draftReference: string;
+  approvalId: string;
+  idempotencyKey: string;
+};
+
+export type SupplierOrderApprovalVerifier = (
+  approval: SupplierOrderApproval,
+) => Promise<boolean>;
+
 export type UnifiedSupplierSearchResult = {
   results: SupplierQuote[];
   providers: ProviderSearchOutcome[];
@@ -34,7 +48,10 @@ export type UnifiedSupplierSearchResult = {
 export class SupplierProviderRegistry {
   private readonly adapters: Map<SupplierProviderKey, SupplierProviderAdapter>;
 
-  constructor(adapters: SupplierProviderAdapter[] = []) {
+  constructor(
+    adapters: SupplierProviderAdapter[] = [],
+    private readonly verifyOrderApproval: SupplierOrderApprovalVerifier = async () => false,
+  ) {
     this.adapters = new Map(
       SUPPLIER_PROVIDERS.map((provider) => [
         provider,
@@ -127,6 +144,17 @@ export class SupplierProviderRegistry {
     if (!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
       throw new Error("A valid idempotency key is required.");
     }
+
+    const approved = await this.verifyOrderApproval({
+      organizationId: context.organizationId,
+      userId: context.userId,
+      branchId: context.branchId,
+      provider,
+      draftReference,
+      approvalId: explicitApprovalId,
+      idempotencyKey,
+    });
+    if (!approved) throw new Error("A verified, authorized order approval is required.");
 
     const adapter = this.getAdapter(provider);
     const connection = await adapter.getConnectionStatus(context);
