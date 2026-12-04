@@ -432,6 +432,18 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   assert.match(suite, /Print \/ Save as PDF/);
   assert.match(suite, /PDF \/ Print/);
   assert.match(suite, /materials:form\.materials_total/);
+  const partsCenter = await read("../src/PartsInventoryCenter.jsx");
+  const quoteAlternatives = await read("../supabase/migrations/20261204170000_collision_supplier_quote_alternatives.sql");
+  assert.match(suite, /parts_supplier_quotes/);
+  assert.match(suite, /supplierQuotes=\{supplierQuotes\}/);
+  assert.match(suite, /quoteMatches\?\.\[0\]/);
+  assert.match(intake, /quoteMatches/);
+  assert.match(intake, /Aftermarket/);
+  assert.match(intake, /Recycled/);
+  assert.match(partsCenter, /part_type:quoteForm\.part_type/);
+  assert.match(partsCenter, /OEM \/ original/);
+  assert.match(quoteAlternatives, /has_org_permission\(organization_id,'collision'\)/);
+  assert.match(quoteAlternatives, /employee_permission_parts_quotes_select/);
 });
 
 
