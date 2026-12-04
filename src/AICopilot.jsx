@@ -64,7 +64,7 @@ export default function AICopilot({org,user,supabase,role}){
   const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
   if(sessionError||!sessionData.session?.access_token){setError("Your login session expired. Please sign in again.");setMessages(items=>items.filter(x=>!String(x.id).startsWith("pending-")));setLoading(false);return;}
   let response,data;
-  try{response=await fetch("/api/autointel-ai-assistant",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionData.session.access_token},body:JSON.stringify({organizationId:org.id,conversationId,question:text})});data=await response.json();}catch(e){data={error:e.message||"Could not reach AutoIntel AI."};}
+  try{const result=await supabase.functions.invoke("autointel-ai-assistant",{body:{organizationId:org.id,conversationId,question:text}});if(result.error)throw result.error;data=result.data;response={ok:!data?.error};}catch(e){data={error:e.message||"Could not reach AutoIntel AI."};response={ok:false};}
   if(!response?.ok||data?.error){
    if(data?.conversationId){setConversationId(data.conversationId);await loadConversations();}
    setError(data?.error||"The AI assistant could not respond.");
