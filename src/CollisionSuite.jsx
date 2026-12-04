@@ -145,11 +145,12 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
       };
       const {data:createdEstimate,error:writeError} = await supabase.from("collision_estimates").insert(payload).select("id").single();
       if (writeError) throw writeError;
+      let savedNotice="Collision estimate saved.";
       if(form.damage_case_id&&createdEstimate?.id){
         const linked=await supabase.from("collision_damage_cases").update({collision_estimate_id:createdEstimate.id,status:"estimate_created",updated_at:new Date().toISOString()}).eq("id",form.damage_case_id).eq("organization_id",org.id);
-        if(linked.error)setNotice("Collision estimate saved. The damage case link needs a retry: "+linked.error.message);
+        if(linked.error)savedNotice="Collision estimate saved. The damage case link needs a retry: "+linked.error.message;
       }
-      if(!notice.startsWith("Collision estimate saved."))setNotice("Collision estimate saved.");
+      setNotice(savedNotice);
       setShowForm(false);
       setLines([{...blankLine(),rate:Number(form.body_labor_rate||75)}]);
       await load();
