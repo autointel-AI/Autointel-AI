@@ -434,6 +434,7 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   assert.match(suite, /materials:form\.materials_total/);
   const partsCenter = await read("../src/PartsInventoryCenter.jsx");
   const quoteAlternatives = await read("../supabase/migrations/20261204170000_collision_supplier_quote_alternatives.sql");
+  const collisionPartsRead = await read("../supabase/migrations/20261204171000_collision_estimators_read_branch_parts.sql");
   assert.match(suite, /parts_supplier_quotes/);
   assert.match(suite, /supplierQuotes=\{supplierQuotes\}/);
   assert.match(suite, /quoteMatches\?\.\[0\]/);
@@ -444,6 +445,8 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   assert.match(partsCenter, /OEM \/ original/);
   assert.match(quoteAlternatives, /has_org_permission\(organization_id,'collision'\)/);
   assert.match(quoteAlternatives, /employee_permission_parts_quotes_select/);
+  assert.match(collisionPartsRead, /employee_permission_collision_inventory_select/);
+  assert.match(collisionPartsRead, /has_org_branch_access\(organization_id,branch_id,\x27collision\x27\)/);
 });
 
 
