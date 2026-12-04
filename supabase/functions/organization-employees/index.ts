@@ -11,6 +11,20 @@ const json = (body: unknown, status = 200) =>
 const allowedRoles = new Set(["admin", "dealer", "body_shop", "fleet", "technician", "staff", "dispatcher", "driver"]);
 const allowedPermissions = new Set(["dashboard","tasks","vehicles","customers","sales","service","collision","parts","rentals","tow","reports","manage_team","financials"]);
 const ownerOnlyPermissions = new Set(["financials","subscriptions","manage_roles","delete_records"]);
+const defaultPermissionsFor = (role: string, title: string): Record<string, boolean> => {
+  if (role === "owner") return {dashboard:true,tasks:true,vehicles:true,customers:true,sales:true,service:true,collision:true,parts:true,rentals:true,tow:true,reports:true,manage_team:true,financials:true,subscriptions:true};
+  if (role === "admin" || title === "General Manager") return {dashboard:true,tasks:true,vehicles:true,customers:true,sales:true,service:true,collision:true,parts:true,rentals:true,tow:true,reports:true,manage_team:true};
+  if (["Sales Manager","Sales Representative"].includes(title)) return {dashboard:true,tasks:true,vehicles:true,customers:true,sales:true,reports:true};
+  if (["Finance Manager","Finance Specialist"].includes(title)) return {dashboard:true,tasks:true,customers:true,sales:true,financials:true,reports:true};
+  if (["Service Manager","Service Advisor"].includes(title)) return {dashboard:true,tasks:true,vehicles:true,customers:true,service:true,parts:true,reports:true};
+  if (title === "Technician") return {dashboard:true,tasks:true,vehicles:true,service:true};
+  if (["Parts Manager","Parts Specialist"].includes(title)) return {dashboard:true,tasks:true,vehicles:true,parts:true,reports:true};
+  if (["Collision Manager","Estimator","Collision Technician"].includes(title)) return {dashboard:true,tasks:true,vehicles:true,customers:true,collision:true,parts:true,reports:true};
+  if (["Rental Manager","Rental Agent"].includes(title)) return {dashboard:true,tasks:true,vehicles:true,customers:true,rentals:true,reports:true};
+  if (["Dispatcher","Tow Operator"].includes(title)) return {dashboard:true,tasks:true,tow:true};
+  if (title === "Branch Manager") return {dashboard:true,tasks:true,vehicles:true,customers:true,service:true,collision:true,parts:true,rentals:true,tow:true,reports:true};
+  return {dashboard:true,tasks:true};
+};
 const allowedJobTitles = new Set(["General Manager","Sales Manager","Sales Representative","Finance Manager","Finance Specialist","Service Manager","Service Advisor","Technician","Parts Manager","Parts Specialist","Collision Manager","Estimator","Collision Technician","Rental Manager","Rental Agent","Dispatcher","Tow Operator","Branch Manager","Employee"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -60,6 +74,16 @@ Deno.serve(async (req: Request) => {
           organization_id: invite.organization_id, user_id: user.id, role: invite.role, job_title: invite.job_title || "Employee",
         });
         if (insertError) return json({ error: "Your invitation was verified, but membership could not be completed. Contact the workspace owner." }, 500);
+      }
+      const { data: permissionProfile, error: permissionReadError } = await admin.from("organization_member_permissions")
+        .select("user_id").eq("organization_id", invite.organization_id).eq("user_id", user.id).maybeSingle();
+      if (permissionReadError) return json({ error: "Membership was added, but employee permissions could not be checked." }, 500);
+      if (!permissionProfile) {
+        const { error: permissionCreateError } = await admin.from("organization_member_permissions").insert({
+          organization_id: invite.organization_id, user_id: user.id,
+          permissions: defaultPermissionsFor(invite.role, invite.job_title || "Employee"),
+        });
+        if (permissionCreateError) return json({ error: "Membership was added, but its default permissions could not be created. Contact the workspace owner." }, 500);
       }
       const { error: updateError } = await admin.from("organization_employee_invites")
         .update({ status: "accepted", accepted_at: new Date().toISOString() }).eq("id", invite.id).eq("status", "pending");
