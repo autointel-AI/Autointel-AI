@@ -47,9 +47,12 @@ create table if not exists public.parts_catalog_fitments (
     check (source_rights_status in ('open_commercial','customer_owned','permission_granted','restricted','unknown')),
   commercial_reuse_allowed boolean not null default false,
   created_at timestamptz not null default now(),
-  check (year_to >= year_from),
-  unique (catalog_entry_id, year_from, year_to, make, model, coalesce(trim_name, ''), coalesce(engine, ''), coalesce(submodel, ''), coalesce(position, ''))
+  check (year_to >= year_from)
 );
+create unique index if not exists parts_catalog_fitments_identity_idx
+  on public.parts_catalog_fitments
+  (catalog_entry_id, year_from, year_to, make, model,
+   coalesce(trim_name, ''), coalesce(engine, ''), coalesce(submodel, ''), coalesce(position, ''));
 
 create table if not exists public.parts_catalog_diagrams (
   id uuid primary key default gen_random_uuid(),
