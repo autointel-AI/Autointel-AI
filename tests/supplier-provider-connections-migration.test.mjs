@@ -8,32 +8,32 @@ const migration = await readFile(
 );
 
 test("supplier connection metadata is organization and branch scoped", () => {
-  assert.match(migration, /organization_id uuid not null references public\\.organizations/);
-  assert.match(migration, /foreign key \\(branch_id, organization_id\\)/);
-  assert.match(migration, /supplier_provider_connections_admin_read/);
-  assert.match(migration, /m\\.role in \\('owner','admin'\\)/);
+  assert.ok(migration.includes("organization_id uuid not null references public.organizations"));
+  assert.ok(migration.includes("foreign key (branch_id, organization_id)"));
+  assert.ok(migration.includes("supplier_provider_connections_admin_read"));
+  assert.ok(migration.includes("m.role in ('owner','admin')"));
 });
 
 test("supplier connection records never accept credentials from authenticated clients", () => {
-  assert.match(migration, /credential_secret_id uuid/);
-  assert.match(migration, /Credentials are stored separately in Supabase Vault/);
-  assert.match(migration, /revoke all on public\\.supplier_provider_connections from public, anon, authenticated/);
-  assert.doesNotMatch(migration, /grant (insert|update|delete|all) on public\\.supplier_provider_connections to authenticated/i);
-  assert.doesNotMatch(migration, /decrypted_secret|access_token text|refresh_token text|client_secret text|password text/i);
+  assert.ok(migration.includes("credential_secret_id uuid"));
+  assert.ok(migration.includes("Credentials are stored separately in Supabase Vault"));
+  assert.ok(migration.includes("revoke all on public.supplier_provider_connections from public, anon, authenticated"));
+  assert.ok(!migration.includes("grant insert, update, delete on public.supplier_provider_connections to authenticated"));
+  assert.ok(!/decrypted_secret|access_token text|refresh_token text|client_secret text|password text/i.test(migration));
 });
 
 test("connected status requires a Vault reference and a successful verification timestamp", () => {
-  assert.match(migration, /status <> 'connected' or \\(credential_secret_id is not null and last_verified_at is not null\\)/);
+  assert.ok(migration.includes("status <> 'connected' or (credential_secret_id is not null and last_verified_at is not null)"));
 });
 
 test("connection lifecycle audit is readable only by organization admins and writable by service role", () => {
-  assert.match(migration, /supplier_provider_connection_events_admin_read/);
-  assert.match(migration, /grant insert, select on public\\.supplier_provider_connection_events to service_role/);
-  assert.doesNotMatch(migration, /grant insert on public\\.supplier_provider_connection_events to authenticated/i);
-  assert.match(migration, /Never include credentials, tokens, or provider response bodies/);
+  assert.ok(migration.includes("supplier_provider_connection_events_admin_read"));
+  assert.ok(migration.includes("grant insert, select on public.supplier_provider_connection_events to service_role"));
+  assert.ok(!migration.includes("grant insert on public.supplier_provider_connection_events to authenticated"));
+  assert.ok(migration.includes("Never include credentials, tokens, or provider response bodies"));
 });
 
 test("provider keys and lifecycle states are constrained", () => {
-  assert.match(migration, /provider_key in \\('repairlink','partstech','nexpart'\\)/);
-  assert.match(migration, /'requested','contract_review','approved_for_build','sandbox_testing','connected','paused','revoked'/);
+  assert.ok(migration.includes("provider_key in ('repairlink','partstech','nexpart')"));
+  assert.ok(migration.includes("'requested','contract_review','approved_for_build','sandbox_testing','connected','paused','revoked'"));
 });
