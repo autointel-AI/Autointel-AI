@@ -8,6 +8,9 @@ alter table public.dealer_auction_inventory
   add column if not exists title_status text,
   add column if not exists purchase_reference text;
 
+create unique index if not exists vehicles_id_organization_id_uidx
+  on public.vehicles (id, organization_id);
+
 create index if not exists dealer_auction_inventory_imported_vehicle_idx
   on public.dealer_auction_inventory (organization_id, imported_vehicle_id);
 
