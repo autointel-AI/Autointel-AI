@@ -87,7 +87,8 @@ function RepairLinkHandoff({vehicle={},organizationType=""}){
  </section>;
 }
 export default function VehiclePartsExplorer({items=[],onAddToPurchaseOrder,organizationType=""}){
- const [selected,setSelected]=useState("front"),[search,setSearch]=useState("");\n const [vehicleProfile,setVehicleProfile]=useState({year:String(currentYear),make:"",model:"",trim:"",engine:"",vin:""});
+ const [selected,setSelected]=useState("front"),[search,setSearch]=useState("");
+ const [vehicleProfile,setVehicleProfile]=useState({year:String(currentYear),make:"",model:"",trim:"",engine:"",vin:""});
  const group=groups.find(x=>x.id===selected)||groups[0];
  const matches=useMemo(()=>items.filter(item=>{const text=[item.description,item.category,item.part_number,item.sku].filter(Boolean).join(" ").toLowerCase();const groupMatch=group.keywords.some(k=>text.includes(k));return groupMatch&&(!search||text.includes(search.toLowerCase()));}),[items,group,search]);
  const hot=(id,x,y)=> <g key={id} role="button" tabIndex="0" aria-label={groups.find(g=>g.id===id)?.label} onClick={()=>setSelected(id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(id);}}} style={{cursor:"pointer"}}><circle cx={x} cy={y} r="17" fill={selected===id?"#d4af37":"#171717"} stroke={selected===id?"#fff":"#d4af37"} strokeWidth="2"/><circle cx={x} cy={y} r="5" fill={selected===id?"#111":"#d4af37"}/></g>;
