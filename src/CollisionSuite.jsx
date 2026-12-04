@@ -172,7 +172,10 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     }
     for(const entry of partMatches||[]){
       const item=entry.matches?.[0]||null;
-      suggested.push({id:crypto.randomUUID(),operation:"part",description:item?.description||("Quote required: "+(entry.candidate.description||"Suggested component")),quantity:Number(entry.candidate.quantity||1),rate:Number(item?.unit_cost||0),inventory_item_id:item?.id||"",part_number:item?.part_number||"",fitment_check:"not_verified"});
+      const quote=entry.quoteMatches?.[0]||null;
+      const description=item?.description||quote?.linkedItem?.description||entry.candidate.description||"Suggested component";
+      const quoteLabel=quote?" — "+({oem:"OEM",aftermarket:"aftermarket",recycled:"recycled",unknown:"unclassified"}[quote.part_type||"unknown"])+" quote from "+quote.vendor_name:"";
+      suggested.push({id:crypto.randomUUID(),operation:"part",description:description+quoteLabel,quantity:Number(entry.candidate.quantity||1),rate:Number(item?.unit_cost??quote?.unit_price??0),inventory_item_id:item?.id||"",part_number:item?.part_number||quote?.vendor_part_number||"",supplier_quote_id:quote?.id||null,supplier_part_type:quote?.part_type||null,supplier_name:quote?.vendor_name||null,fitment_check:"not_verified"});
     }
     setForm(old=>({...old,estimate_type:"initial",parent_estimate_id:"",damage_case_id:damageCase.id,branch_id:damageCase.branch_id||"",customer_id:damageCase.customer_id||"",customer_name:damageCase.customer_name||"",customer_phone:damageCase.customer_phone||"",vehicle_id:damageCase.vehicle_id||"",vin:damageCase.vin||"",vehicle_year:damageCase.vehicle_year||"",vehicle_make:damageCase.vehicle_make||"",vehicle_model:damageCase.vehicle_model||"",vehicle_trim:damageCase.vehicle_trim||"",mileage:damageCase.mileage||"",notes:"Drafted from AI visual damage review. Verify all visible and hidden damage, OEM fitment, labor operations, supplier pricing, calibrations and insurer requirements before submitting."}));
     setLines(suggested.length?suggested:[blankLine()]);
