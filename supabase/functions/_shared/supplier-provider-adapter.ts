@@ -1,4 +1,4 @@
-export type SupplierProviderKey = "partstech" | "nexpart";
+export type SupplierProviderKey = "repairlink" | "partstech" | "nexpart";
 
 export type SupplierAvailability =
   | "in_stock"
