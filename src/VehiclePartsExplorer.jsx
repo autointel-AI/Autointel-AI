@@ -62,7 +62,7 @@ function RepairLinkHandoff({vehicle={}}){
  const [partSearch,setPartSearch]=useState("");
  const [notice,setNotice]=useState("");
  const details=[vehicle.year,vehicle.make,vehicle.model,vehicle.trim].filter(Boolean).join(" ");
- const handoff=[ "AutoIntel AI parts search handoff", "Vehicle: "+(details||"Not specified"), "Engine: "+(vehicle.engine||"Not specified"), "VIN: "+(vehicle.vin||"Not provided"), "Part / concern: "+(partSearch.trim()||"Not specified") ].join("\\n");
+ const handoff=[ "AutoIntel AI parts search handoff", "Vehicle: "+(details||"Not specified"), "Engine: "+(vehicle.engine||"Not specified"), "VIN: "+(vehicle.vin||"Not provided"), "Part / concern: "+(partSearch.trim()||"Not specified") ].join("\n");
  const copy=async()=>{
   try{await navigator.clipboard.writeText(handoff);setNotice("Vehicle and part-search details copied. Paste them into RepairLink Shop.");}
   catch{setNotice("Clipboard access was blocked. Select and copy the search details below.");}
