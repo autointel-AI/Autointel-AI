@@ -26,7 +26,7 @@ const preparePhoto=async file=>{
  }finally{URL.revokeObjectURL(url);}
 };
 
-export default function CollisionDamageIntake({supabase,org,user,vehicles=[],customers=[],branches=[],partsInventory=[],role,onBuildEstimate=()=>{}}){
+export default function CollisionDamageIntake({supabase,org,user,vehicles=[],customers=[],branches=[],partsInventory=[],laborRates={},role,onBuildEstimate=()=>{}}){
  const [details,setDetails]=useState({branch_id:"",customer_id:"",customer_name:"",customer_phone:"",vehicle_id:"",vin:"",vehicle_year:"",vehicle_make:"",vehicle_model:"",vehicle_trim:"",mileage:""});
  const [files,setFiles]=useState([]);
  const [previews,setPreviews]=useState([]);
@@ -64,14 +64,14 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
  },[assessment,partsInventory]);
  const costPreview=useMemo(()=>{
   const areas=assessment?.damage_areas||[];
-  const body=areas.reduce((sum,area)=>sum+Number(area.body_labor_hours||0),0)*75;
-  const paint=areas.reduce((sum,area)=>sum+Number(area.paint_labor_hours||0),0)*75;
-  const mechanical=areas.reduce((sum,area)=>sum+Number(area.mechanical_labor_hours||0),0)*95;
+  const body=areas.reduce((sum,area)=>sum+Number(area.body_labor_hours||0),0)*Number(laborRates.body??75);
+  const paint=areas.reduce((sum,area)=>sum+Number(area.paint_labor_hours||0),0)*Number(laborRates.paint??75);
+  const mechanical=areas.reduce((sum,area)=>sum+Number(area.mechanical_labor_hours||0),0)*Number(laborRates.mechanical??95);
   const parts=partMatches.reduce((sum,entry)=>sum+Number(entry.matches[0]?.unit_cost||0)*Number(entry.candidate.quantity||1),0);
   const unpriced=partMatches.filter(entry=>!entry.matches.length).length;
-  const tax=parts*0.10;
+  const tax=parts*(Number(laborRates.tax??10)/100);
   return {body,paint,mechanical,parts,tax,total:body+paint+mechanical+parts+tax,unpriced};
- },[assessment,partMatches]);
+ },[assessment,partMatches,laborRates]);
  const analyzeCase=async damageCase=>{
   const result=await supabase.functions.invoke("collision-damage-assessment",{body:{organizationId:org.id,damageCaseId:damageCase.id}});
   if(result.error){
@@ -187,7 +187,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
     </div>)}
    </div>
    {partMatches.length>0&&<div style={{marginTop:12}}><strong style={{color:gold,fontSize:13}}>Parts locator · dealership inventory</strong>{partMatches.map((entry,index)=><div key={index} style={{padding:"9px 0",borderBottom:"1px solid #2b261c"}}><div style={{fontSize:12,color:"#ddd"}}>{entry.area}: {entry.candidate.description}</div>{entry.matches.length?entry.matches.map(item=><div key={item.id} style={{fontSize:11,color:"#9fdaa7",marginTop:4}}>{item.description} · {item.part_number||item.sku||"No part number"} · {money(item.unit_cost)} · Stock {item.on_hand}</div>):<div style={{fontSize:11,color:"#e0bd72",marginTop:4}}>No matching item in this shop's stock. Get an authorized supplier quote and verify OEM fitment.</div>}</div>)}</div>}
-   <p style={{fontSize:11,color:"#888",marginBottom:0}}>This is a preliminary planning total using default body/paint rates of $75/hr, mechanical rate of $95/hr, matched on-hand inventory cost, and 10% parts tax. It is not a customer quote or insurer estimate. Photo review cannot confirm hidden structural damage, calibration needs, airbag condition, repair procedures, exact part fitment, or insurer-approved pricing. A qualified estimator must inspect and approve the final estimate.</p>
+   <p style={{fontSize:11,color:"#888",marginBottom:0}}>This is a preliminary planning total using the shop rates currently entered in Collision Suite, matched inventory cost, and the shop tax rate on matched parts only. It is not a customer quote or insurer estimate. Photo review cannot confirm hidden structural damage, calibration needs, airbag condition, repair procedures, exact part fitment, or insurer-approved pricing. A qualified estimator must inspect and approve the final estimate.</p>
   </div>}
  </section>;
 }
