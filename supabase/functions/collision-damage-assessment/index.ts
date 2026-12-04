@@ -73,7 +73,7 @@ Deno.serve(async (req: Request) => {
       .eq("organization_id", organizationId).order("created_at", { ascending: true }).limit(12);
     if (photoError || !photos?.length) return json({ error: "Upload at least one damage photo before requesting an assessment." }, 400);
 
-    const imageParts: { type: string; image_url: { url: string; detail: string } }[] = [];
+    const imageParts: any[] = [];
     let totalImageBytes = 0;
     for (const photo of photos.slice(0, 8)) {
       const { data: imageBlob, error } = await db.storage.from("collision-damage").download(photo.storage_path);
@@ -86,6 +86,7 @@ Deno.serve(async (req: Request) => {
         binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
       }
       const base64 = btoa(binary);
+      imageParts.push({ type: "text", text: `Photo view: ${cleanText(photo.view_label, 80) || "Unlabeled view"}. Use this orientation when identifying front/rear and driver/passenger-side components.` });
       imageParts.push({
         type: "image_url",
         image_url: { url: `data:${photo.content_type};base64,${base64}`, detail: "high" },
@@ -94,7 +95,7 @@ Deno.serve(async (req: Request) => {
 
     const vehicle = [damageCase.vehicle_year, damageCase.vehicle_make, damageCase.vehicle_model, damageCase.vehicle_trim].filter(Boolean).join(" ");
     const instructions = `Review these vehicle damage photos for a collision repair shop. Vehicle: ${vehicle || "not supplied"}. VIN: ${damageCase.vin || "not supplied"}. Mileage: ${damageCase.mileage ?? "not supplied"}.
-Review up to eight uploaded photos. Return ONLY a JSON object with this shape:
+Review up to eight uploaded photos. Each image is preceded by its labeled camera view (front, rear, driver side, passenger side, or damaged area). Use those labels to orient vehicle components consistently; do not guess driver/passenger orientation when it is unclear. Return ONLY a JSON object with this shape:
 {
  "summary":"short plain-language visual summary",
  "overall_severity":"minor|moderate|severe|undetermined",
