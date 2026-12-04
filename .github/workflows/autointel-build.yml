@@ -41,6 +41,8 @@ jobs:
         run: deno check --config supabase/functions/autointel-ai-assistant/deno.json supabase/functions/autointel-ai-assistant/index.ts
       - name: Type-check shared supplier provider adapter and registry
         run: deno check supabase/functions/_shared/supplier-provider-registry.ts
+      - name: Type-check supplier provider connection management Edge Function
+        run: deno check supabase/functions/supplier-provider-connections/index.ts
       - name: Type-check parts inventory Edge Function
         run: deno check supabase/functions/parts-inventory/index.ts
       - name: Type-check Stripe payments Edge Function
