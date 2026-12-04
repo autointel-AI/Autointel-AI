@@ -76,7 +76,7 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
        listing.purchase_price!=null?"Purchase price: "+money(listing.purchase_price):null,
        listing.auction_fees!=null?"Auction fees: "+money(listing.auction_fees):null,
        listing.transport_cost!=null?"Transport: "+money(listing.transport_cost):null,
-       listing.title_status?"Title status: "+listing.title_status:null].filter(Boolean).join("\\n")
+       listing.title_status?"Title status: "+listing.title_status:null].filter(Boolean).join("\n")
     }).select("id").single();
     if(inserted.error)throw inserted.error;
     vehicleId=inserted.data.id;
@@ -97,7 +97,7 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
   <h1 style={{color:gold,fontSize:28,margin:"0 0 6px"}}>Auction Center</h1>
   <p style={{color:"#aaa",marginTop:0}}>Connect the auctions your dealership already uses. Search authorized auction inventory from one AutoIntel workspace and bring purchased vehicles into your dealership inventory.</p>
   <div style={{display:"flex",gap:10,flexWrap:"wrap",margin:"16px 0"}}>
-   {[["Auction connections",connections.length],["Connected auctions",connectedCount],["Selected for search",selectedCount],["Imported listings",inventory.length]].map(([label,value])=><div key={label} style={{...panel,flex:"1 1 150px",margin:0}}><div style={{color:"#aaa",fontSize:12}}>{label}</div><strong style={{display:"block",fontSize:26,color:gold,marginTop:5}}>{value}</strong></div>)}
+   {[["Auction connections",connections.length],["Connected auctions",connectedCount],["Selected for search",selectedCount],["Imported into inventory",inventory.filter(v=>v.imported_vehicle_id).length]].map(([label,value])=><div key={label} style={{...panel,flex:"1 1 150px",margin:0}}><div style={{color:"#aaa",fontSize:12}}>{label}</div><strong style={{display:"block",fontSize:26,color:gold,marginTop:5}}>{value}</strong></div>)}
   </div>
   {message&&<div role="status" style={{...panel,color:"#b8e5bd"}}>{message}</div>}
   {error&&<div role="alert" style={{...panel,color:"#ff9999"}}>{error}</div>}
