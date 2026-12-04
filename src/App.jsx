@@ -229,13 +229,13 @@ export default function App(){
   dashboard:"dashboard",tasks:"tasks",opportunities:"sales",dealer_tools:"sales",auctions:"sales",acquisition_sales:"sales",appraisal_pricing:"sales",
   vehicles:"vehicles",vin:"vehicles",vehicle_intel:"vehicles",vehicle_lifecycle:"vehicles",inspections:"vehicles",data_import:"vehicles",
   customers:"customers",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",visual_repair:"collision",
-  parts:"parts",rentals:"rentals",tow:"tow",branch_reports:"reports",executive:"reports",profit_leaks:"reports",
+  parts:"parts",rentals:"rentals",tow:"tow",branch_reports:"reports",executive:"reports",profit_leaks:"financials",
   team:"manage_team",settings:"manage_team",time_clock:"tasks",finance:"financials",accounts:"financials",collections:"financials",subscriptions:"subscriptions"
  };
  const canAccessSection=id=>{
   if(orgRole==="owner")return true;
   if(id==="platform_admin")return isPlatformAdmin;
-  if(["ai_studio","settings","acquisition_sales","appraisal_pricing"].includes(id))return ["owner","admin"].includes(orgRole);
+  if(["ai_studio","settings","executive","acquisition_sales","appraisal_pricing"].includes(id))return ["owner","admin"].includes(orgRole);
   if(["finance","accounts","collections","subscriptions"].includes(id)&&orgRole==="admin")return false;
   const required=sectionPermissions[id];
   if(!required)return true;
