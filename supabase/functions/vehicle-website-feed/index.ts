@@ -21,7 +21,7 @@ Deno.serve(async req=>{
  ]);
  if(ve||me)return json({error:"Could not load listing details"},500);
  const active=(vehicles||[]).filter(v=>!["sold","wholesale_sold","disposed","deleted"].includes(String(v.status||"").toLowerCase()));
- const photosByVehicle=new Map();for(const p of media||[]){const {data:signed}=await admin.storage.from("dealer-vehicle-media").createSignedUrl(p.storage_path,3600);if(signed?.signedUrl){const a=photosByVehicle.get(p.vehicle_id)||[];a.push({url:signed.signedUrl,category:p.photo_category});photosByVehicle.set(p.vehicle_id,a);}}
+ const photosByVehicle=new Map();for(const p of media||[]){const {data:signed}=await admin.storage.from("dealer-vehicle-media").createSignedUrl(p.storage_path,86400);if(signed?.signedUrl){const a=photosByVehicle.get(p.vehicle_id)||[];a.push({url:signed.signedUrl,category:p.photo_category});photosByVehicle.set(p.vehicle_id,a);}}
  const profileById=new Map((listings||[]).map(x=>[x.vehicle_id,x]));
  const payload=active.map(v=>{const p=profileById.get(v.id);return {id:v.id,vin:v.vin,stock_number:v.stock_number,year:v.year,make:v.make,model:v.model,trim:v.trim,mileage:v.mileage,exterior_color:v.exterior_color,interior_color:v.interior_color,body_style:v.body_style,drivetrain:v.drivetrain,engine:v.engine,transmission:v.transmission,inventory_status:v.status,asking_price:p?.asking_price??null,description:p?.listing_description||"",photos:photosByVehicle.get(v.id)||[],updated_at:p?.updated_at||v.updated_at||null};});
  await admin.from("vehicle_website_connections").update({last_accessed_at:new Date().toISOString()}).eq("id",connection.id);
