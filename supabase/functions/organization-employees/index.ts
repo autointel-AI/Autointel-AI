@@ -9,6 +9,7 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const allowedRoles = new Set(["admin", "dealer", "body_shop", "fleet", "technician", "staff", "dispatcher", "driver"]);
+const allowedJobTitles = new Set(["General Manager","Sales Manager","Sales Representative","Finance Manager","Finance Specialist","Service Manager","Service Advisor","Technician","Parts Manager","Parts Specialist","Collision Manager","Estimator","Collision Technician","Rental Manager","Rental Agent","Dispatcher","Tow Operator","Branch Manager","Employee"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 Deno.serve(async (req: Request) => {
@@ -35,7 +36,7 @@ Deno.serve(async (req: Request) => {
       const metadataInviteId = typeof user.user_metadata?.autointel_invitation_id === "string"
         ? user.user_metadata.autointel_invitation_id : "";
       let inviteQuery = admin.from("organization_employee_invites")
-        .select("id,organization_id,email,role,status,expires_at")
+        .select("id,organization_id,email,role,job_title,status,expires_at")
         .eq("email", String(user.email || "").trim().toLowerCase())
         .eq("status", "pending")
         .gt("expires_at", new Date().toISOString())
@@ -54,7 +55,7 @@ Deno.serve(async (req: Request) => {
       if (membershipError) return json({ error: "Could not verify your company membership." }, 500);
       if (!existing) {
         const { error: insertError } = await admin.from("organization_memberships").insert({
-          organization_id: invite.organization_id, user_id: user.id, role: invite.role,
+          organization_id: invite.organization_id, user_id: user.id, role: invite.role, job_title: invite.job_title || "Employee",
         });
         if (insertError) return json({ error: "Your invitation was verified, but membership could not be completed. Contact the workspace owner." }, 500);
       }
@@ -72,7 +73,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "list") {
       const { data: memberships, error: listError } = await admin.from("organization_memberships")
-        .select("id,user_id,role").eq("organization_id", organizationId).order("created_at", { ascending: true });
+        .select("id,user_id,role,job_title").eq("organization_id", organizationId).order("created_at", { ascending: true });
       if (listError) return json({ error: "Could not load company members." }, 500);
       const userIds = new Set((memberships || []).map((m: any) => m.user_id));
       const userById = new Map<string, any>();
@@ -83,12 +84,12 @@ Deno.serve(async (req: Request) => {
         if (data.users.length < 1000 || userById.size === userIds.size) break;
       }
       const members = (memberships || []).map((m: any) => ({
-        id: m.id, user_id: m.user_id, role: m.role, email: userById.get(m.user_id)?.email || "Email unavailable",
+        id: m.id, user_id: m.user_id, role: m.role, job_title: m.job_title || "Employee", email: userById.get(m.user_id)?.email || "Email unavailable",
       }));
       let invites: any[] = [];
       if (["owner", "admin"].includes(membership.role)) {
         const { data, error } = await admin.from("organization_employee_invites")
-          .select("id,email,role,status,expires_at,created_at")
+          .select("id,email,role,job_title,status,expires_at,created_at")
           .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(100);
         if (error) return json({ error: "Could not load company invitations." }, 500);
         invites = data || [];
@@ -96,12 +97,30 @@ Deno.serve(async (req: Request) => {
       return json({ members, invites });
     }
 
+    if (action === "change_title") {
+      if (!["owner", "admin"].includes(membership.role)) return json({ error: "Only the workspace owner or admin can change employee job titles." }, 403);
+      const membershipId = typeof body.membership_id === "string" ? body.membership_id : "";
+      const jobTitle = typeof body.job_title === "string" ? body.job_title : "";
+      if (!membershipId || !allowedJobTitles.has(jobTitle)) return json({ error: "A valid employee and job title are required." }, 400);
+      const { data: target, error: targetError } = await admin.from("organization_memberships")
+        .select("id,role,user_id").eq("id", membershipId).eq("organization_id", organizationId).maybeSingle();
+      if (targetError || !target) return json({ error: "Employee membership was not found." }, 404);
+      if (target.role === "owner" || target.user_id === user.id) return json({ error: "The owner's account title cannot be changed here." }, 403);
+      if (membership.role === "admin" && target.role === "admin") return json({ error: "Only the owner can change another admin's profile." }, 403);
+      const { error: updateError } = await admin.from("organization_memberships")
+        .update({ job_title: jobTitle }).eq("id", membershipId).eq("organization_id", organizationId);
+      if (updateError) return json({ error: "Could not update this employee's job title." }, 500);
+      return json({ updated: true, job_title: jobTitle });
+    }
+
     if (action === "invite") {
       if (!["owner", "admin"].includes(membership.role)) return json({ error: "Only workspace owners and admins can invite employees." }, 403);
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       const role = typeof body.role === "string" ? body.role : "";
+      const jobTitle = typeof body.job_title === "string" ? body.job_title : "Employee";
       if (!emailPattern.test(email)) return json({ error: "Enter a valid employee email address." }, 400);
-      if (!allowedRoles.has(role)) return json({ error: "That employee role is not allowed." }, 400);
+      if (!allowedRoles.has(role)) return json({ error: "That employee access role is not allowed." }, 400);
+      if (!allowedJobTitles.has(jobTitle)) return json({ error: "That employee job title is not allowed." }, 400);
       if (membership.role === "admin" && role === "admin") return json({ error: "Only the workspace owner can invite another admin." }, 403);
       if (email === String(user.email || "").toLowerCase()) return json({ error: "You are already a member of this workspace." }, 409);
 
@@ -114,11 +133,11 @@ Deno.serve(async (req: Request) => {
 
       const { data: invite, error: createError } = pending
         ? await admin.from("organization_employee_invites").update({
-            role, status: "pending", invited_by: user.id, auth_invite_id: null,
+            role, job_title: jobTitle, status: "pending", invited_by: user.id, auth_invite_id: null,
             expires_at: new Date(Date.now() + 7 * 86400000).toISOString(), accepted_at: null,
           }).eq("id", pending.id).select("id").single()
         : await admin.from("organization_employee_invites").insert({
-            organization_id: organizationId, email, role, invited_by: user.id,
+            organization_id: organizationId, email, role, job_title: jobTitle, invited_by: user.id,
           }).select("id").single();
       if (createError || !invite) return json({ error: "Could not create the employee invitation." }, 500);
 
