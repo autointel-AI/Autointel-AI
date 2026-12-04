@@ -230,7 +230,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     <h1 style={{fontSize:28,color:gold,margin:"0 0 6px"}}>AutoIntel AI Collision Suite</h1>
     <p style={{color:"#aaa",marginTop:0}}>Collision estimating, insurance claims, supplements and repair documentation.</p>
     <RepairLinkAccess vehicle={{vin:form.vin,year:form.vehicle_year,make:form.vehicle_make,model:form.vehicle_model,trim:form.vehicle_trim}} supabase={supabase} org={org} canManage={["owner","admin"].includes(role)}/>
-    <CollisionDamageIntake supabase={supabase} org={org} user={user} vehicles={vehicles} customers={customers} branches={branches} partsInventory={partsInventory} role={role} onBuildEstimate={buildFromDamageCase}/>
+    <CollisionDamageIntake supabase={supabase} org={org} user={user} vehicles={vehicles} customers={customers} branches={branches} partsInventory={partsInventory} laborRates={{body:form.body_labor_rate,paint:form.paint_labor_rate,mechanical:form.mechanical_labor_rate,tax:form.tax_rate}} role={role} onBuildEstimate={buildFromDamageCase}/>
     <div style={{display:"flex",gap:12,flexWrap:"wrap",margin:"18px 0"}}>
       {[[ "Estimates",visibleRecords.length ],["Drafts",visibleRecords.filter(x=>x.status==="draft").length],["Submitted",visibleRecords.filter(x=>x.status==="submitted").length],["Total estimated",money(visibleRecords.reduce((s,x)=>s+Number(x.grand_total||0),0))]].map(([k,v])=><div key={k} style={{...panel,flex:"1 1 145px",margin:0}}><div style={{color:"#aaa",fontSize:12}}>{k}</div><strong style={{display:"block",fontSize:25,color:gold,marginTop:8}}>{v}</strong></div>)}
     </div>
