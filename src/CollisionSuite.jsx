@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { RepairLinkAccess } from "./ProviderAccessPanels";
+import CollisionDamageIntake from "./CollisionDamageIntake";
 
 const gold = "#d4af37";
 const panel = { background:"#151515", border:"1px solid #57451d", borderRadius:12, padding:18, marginBottom:16 };
@@ -59,7 +60,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
   const [showForm,setShowForm] = useState(false);
   const [branchFilter,setBranchFilter] = useState("all");
   const [form,setForm] = useState({
-    estimate_number:"", estimate_type:"initial", parent_estimate_id:"", branch_id:"", customer_id:"", customer_name:"",
+    estimate_number:"", estimate_type:"initial", parent_estimate_id:"", damage_case_id:"", branch_id:"", customer_id:"", customer_name:"",
     customer_phone:"", insurer_name:"", claim_number:"", claim_status:"intake", date_of_loss:"", adjuster_name:"", adjuster_email:"", adjuster_phone:"", deductible:0, authorization_status:"pending", vehicle_id:"", vin:"",
     vehicle_year:"", vehicle_make:"", vehicle_model:"", vehicle_trim:"", mileage:"",
     supplement_status:"draft", insurer_approved_amount:"", insurer_response_date:"", insurer_response_notes:"",
@@ -114,7 +115,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     setSaving(true); setError(""); setNotice("");
     try {
       const payload = {
-        organization_id:org.id, created_by:user.id, branch_id:form.branch_id||null,
+        organization_id:org.id, created_by:user.id, branch_id:form.branch_id||null, damage_case_id:form.damage_case_id||null,
         customer_id:form.estimate_type==="supplement"?(records.find(x=>x.id===form.parent_estimate_id)?.customer_id||form.customer_id||null):(form.customer_id||null),
         vehicle_id:form.vehicle_id||null,
         parent_estimate_id:form.estimate_type==="supplement"?(form.parent_estimate_id||null):null,
@@ -142,14 +143,36 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
         line_items:lines.filter(x=>x.description.trim()).map(x=>({...x,quantity:Number(x.quantity||0),rate:Number(x.rate||0),amount:Number(lineTotal(x).toFixed(2)),inventory_item_id:x.operation==="part"?(x.inventory_item_id||null):null,part_number:x.operation==="part"?(x.part_number||null):null,inventory_branch_id:x.operation==="part"?(partsInventory.find(p=>p.id===x.inventory_item_id)?.branch_id||null):null,fitment_check:x.operation==="part"?"not_verified":null})),
         notes:form.notes||null, status:"draft"
       };
-      const {error:writeError} = await supabase.from("collision_estimates").insert(payload);
+      const {data:createdEstimate,error:writeError} = await supabase.from("collision_estimates").insert(payload).select("id").single();
       if (writeError) throw writeError;
-      setNotice("Collision estimate saved.");
+      if(form.damage_case_id&&createdEstimate?.id){
+        const linked=await supabase.from("collision_damage_cases").update({collision_estimate_id:createdEstimate.id,status:"estimate_created",updated_at:new Date().toISOString()}).eq("id",form.damage_case_id).eq("organization_id",org.id);
+        if(linked.error)setNotice("Collision estimate saved. The damage case link needs a retry: "+linked.error.message);
+      }
+      if(!notice.startsWith("Collision estimate saved."))setNotice("Collision estimate saved.");
       setShowForm(false);
       setLines([{...blankLine(),rate:Number(form.body_labor_rate||75)}]);
       await load();
     } catch (e) { setError(e.message||"Could not save estimate."); }
     finally { setSaving(false); }
+  };
+
+  const buildFromDamageCase = ({damageCase,assessment,partMatches}) => {
+    const suggested=[];
+    for(const area of assessment.damage_areas||[]){
+      const panelName=area.panel||area.area||"Vehicle";
+      const addLabor=(operation,hours,rate)=>{const quantity=Number(hours||0);if(quantity>0)suggested.push({id:crypto.randomUUID(),operation,description:panelName+" — "+(area.repair_action||area.damage_type||"inspect and repair"),quantity,rate:Number(rate),inventory_item_id:"",part_number:""});};
+      addLabor("body",area.body_labor_hours,form.body_labor_rate||75);
+      addLabor("paint",area.paint_labor_hours,form.paint_labor_rate||75);
+      addLabor("mechanical",area.mechanical_labor_hours,form.mechanical_labor_rate||95);
+    }
+    for(const entry of partMatches||[]){
+      const item=entry.matches?.[0]||null;
+      suggested.push({id:crypto.randomUUID(),operation:"part",description:item?.description||("Quote required: "+(entry.candidate.description||"Suggested component")),quantity:Number(entry.candidate.quantity||1),rate:Number(item?.unit_cost||0),inventory_item_id:item?.id||"",part_number:item?.part_number||"",fitment_check:"not_verified"});
+    }
+    setForm(old=>({...old,estimate_type:"initial",parent_estimate_id:"",damage_case_id:damageCase.id,branch_id:damageCase.branch_id||"",customer_id:damageCase.customer_id||"",customer_name:damageCase.customer_name||"",customer_phone:damageCase.customer_phone||"",vehicle_id:damageCase.vehicle_id||"",vin:damageCase.vin||"",vehicle_year:damageCase.vehicle_year||"",vehicle_make:damageCase.vehicle_make||"",vehicle_model:damageCase.vehicle_model||"",vehicle_trim:damageCase.vehicle_trim||"",mileage:damageCase.mileage||"",notes:"Drafted from AI visual damage review. Verify all visible and hidden damage, OEM fitment, labor operations, supplier pricing, calibrations and insurer requirements before submitting."}));
+    setLines(suggested.length?suggested:[blankLine()]);
+    setShowForm(true);setNotice("Draft estimate prepared from the damage photos. Review every operation, part and rate before saving.");
   };
 
   const visibleRecords = records.filter(x=>branchFilter==="all" ? true : branchFilter==="" ? !x.branch_id : x.branch_id===branchFilter);
@@ -206,6 +229,7 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
     <h1 style={{fontSize:28,color:gold,margin:"0 0 6px"}}>AutoIntel AI Collision Suite</h1>
     <p style={{color:"#aaa",marginTop:0}}>Collision estimating, insurance claims, supplements and repair documentation.</p>
     <RepairLinkAccess vehicle={{vin:form.vin,year:form.vehicle_year,make:form.vehicle_make,model:form.vehicle_model,trim:form.vehicle_trim}} supabase={supabase} org={org} canManage={["owner","admin"].includes(role)}/>
+    <CollisionDamageIntake supabase={supabase} org={org} user={user} vehicles={vehicles} customers={customers} branches={branches} partsInventory={partsInventory} role={role} onBuildEstimate={buildFromDamageCase}/>
     <div style={{display:"flex",gap:12,flexWrap:"wrap",margin:"18px 0"}}>
       {[[ "Estimates",visibleRecords.length ],["Drafts",visibleRecords.filter(x=>x.status==="draft").length],["Submitted",visibleRecords.filter(x=>x.status==="submitted").length],["Total estimated",money(visibleRecords.reduce((s,x)=>s+Number(x.grand_total||0),0))]].map(([k,v])=><div key={k} style={{...panel,flex:"1 1 145px",margin:0}}><div style={{color:"#aaa",fontSize:12}}>{k}</div><strong style={{display:"block",fontSize:25,color:gold,marginTop:8}}>{v}</strong></div>)}
     </div>
