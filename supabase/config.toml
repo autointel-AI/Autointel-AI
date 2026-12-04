@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.vehicle-website-feed]
 verify_jwt = false
+
+[functions.collision-damage-assessment]
+verify_jwt = true
