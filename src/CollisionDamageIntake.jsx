@@ -59,23 +59,24 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   return assessment.damage_areas.flatMap(area=>(area.parts_to_check||[]).map(candidate=>{
    const query=typeof candidate==="string"?candidate:candidate.description||"";
    const tokens=words(query);
-   const matches=partsInventory.filter(item=>(details.branch_id?(!item.branch_id||item.branch_id===details.branch_id):!item.branch_id)).map(item=>{
+   const matches=tokens.length?partsInventory.filter(item=>(details.branch_id?(!item.branch_id||item.branch_id===details.branch_id):!item.branch_id)).map(item=>{
     const hay=words([item.description,item.category,item.part_number,item.sku].join(" "));
     const score=tokens.filter(token=>hay.some(word=>word.includes(token)||token.includes(word))).length;
-    return {item,score};
+    return {item,score,matchReason:"description / category / part number"};
    }).filter(match=>match.item.is_active!==false&&match.score>=Math.min(2,tokens.length))
-    .sort((a,b)=>b.score-a.score).slice(0,4).map(match=>match.item);
-   const quoteMatches=supplierQuotes.map(quote=>{
+    .sort((a,b)=>b.score-a.score).slice(0,4).map(match=>match.item):[];
+   const quoteMatches=tokens.length?supplierQuotes.map(quote=>{
     const linkedItem=partsInventory.find(item=>item.id===quote.inventory_item_id);
-    const hay=words([linkedItem?.description,linkedItem?.part_number,quote.vendor_part_number,quote.vendor_name,quote.notes].filter(Boolean).join(" "));
+    const hay=words([linkedItem?.description,linkedItem?.part_number,quote.vendor_part_number,quote.notes].filter(Boolean).join(" "));
     const score=tokens.filter(token=>hay.some(word=>word.includes(token)||token.includes(word))).length;
-    return {...quote,linkedItem,score};
-   }) .filter(quote=>(details.branch_id?(!quote.branch_id||quote.branch_id===details.branch_id):!quote.branch_id)
+    const effectiveBranch=quote.branch_id||linkedItem?.branch_id||null;
+    return {...quote,linkedItem,score,effectiveBranch,fitmentStatus:"not_verified"};
+   }).filter(quote=>(details.branch_id?(!quote.effectiveBranch||quote.effectiveBranch===details.branch_id):!quote.effectiveBranch)
       &&(!quote.expires_at||quote.expires_at>=new Date().toISOString().slice(0,10))
       &&quote.availability!=="unavailable"
       &&quote.score>=Math.min(2,tokens.length))
-    .sort((a,b)=>b.score-a.score||Number(a.unit_price)-Number(b.unit_price)).slice(0,5);
-   return {area:area.panel||area.area||"Vehicle",candidate:typeof candidate==="string"?{description:candidate}:candidate,matches,quoteMatches};
+    .sort((a,b)=>b.score-a.score||Number(a.unit_price)-Number(b.unit_price)).slice(0,5):[];
+   return {area:area.panel||area.area||"Vehicle",candidate:typeof candidate==="string"?{description:candidate}:candidate,matches,quoteMatches,fitmentStatus:"not_verified"};
   }));
  },[assessment,partsInventory,supplierQuotes,details.branch_id]);
  const costPreview=(()=>{
