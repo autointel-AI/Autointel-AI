@@ -470,7 +470,7 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(writeMigration, /employee_permission_ar_documents_select/);
   assert.match(vehicleWriteMigration, /employee_permission_vehicle_recalls_insert/);
   assert.match(vehicleWriteMigration, /employee_permission_vehicle_reminders_update/);
-  assert.match(serviceFinancePartsMigration, /member_permission_gate_service_appointments/);
+  assert.match(serviceFinancePartsMigration, /\(\x27service_appointments\x27,\x27service\x27\)/);
   assert.match(serviceFinancePartsMigration, /employee_permission_ar_ap_recurring_bills_update/);
   assert.match(serviceFinancePartsMigration, /employee_permission_purchase_orders_insert/);
   assert.match(serviceFinancePartsMigration, /po.requested_by=\(select auth.uid\(\)\)/);
