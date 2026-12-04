@@ -20,7 +20,7 @@ test("supplier connection endpoint only exposes safe metadata", () => {
   assert.ok(source.includes("const publicColumns"));
   assert.ok(!source.includes("credential_secret_id"));
   assert.ok(source.includes("Credentials and activation fields are never accepted here."));
-  assert.ok(source.includes('["list", "request"].includes(action)'));
+  assert.ok(source.includes('["list", "request", "transition"].includes(action)'));
 });
 
 test("supplier connection requests are always created in requested state and audited", () => {
@@ -33,4 +33,19 @@ test("supplier connection endpoint never calls supplier adapters or provider API
   assert.ok(!source.includes("fetch("));
   assert.ok(!source.includes("submitOrder"));
   assert.ok(!source.includes("searchParts"));
+});
+
+
+test("supplier lifecycle approvals are restricted to configured AutoIntel platform administrators", () => {
+  assert.ok(source.includes("SUPPLIER_PLATFORM_ADMIN_USER_IDS"));
+  assert.ok(source.includes("platformAdmins.includes(user.id)"));
+  assert.ok(source.includes("AutoIntel platform administrator access is required"));
+  assert.ok(source.includes("const transitions: Record<string, { event: string; from: string[] }>"));
+});
+
+test("supplier lifecycle cannot be marked connected without the separate credential verification flow", () => {
+  assert.ok(!source.includes('connected: { event: "connected"'));
+  assert.ok(source.includes('sandbox_testing: { event: "sandbox_started"'));
+  assert.ok(source.includes("This supplier connection status transition is not allowed"));
+  assert.ok(source.includes("credential_secret_id"));
 });
