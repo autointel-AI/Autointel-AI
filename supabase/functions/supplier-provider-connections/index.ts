@@ -40,7 +40,7 @@ Deno.serve(async (request) => {
   try {
     if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed" }, 403, origin);
     const authorization = request.headers.get("authorization") || "";
-    const token = authorization.replace(/^Bearer\\s+/i, "");
+    const token = authorization.replace(/^Bearer\s+/i, "");
     if (!token) return respond({ error: "Authentication required" }, 401, origin);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
