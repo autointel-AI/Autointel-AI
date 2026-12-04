@@ -43,3 +43,5 @@ jobs:
         run: deno check supabase/functions/customer-notifications/index.ts
       - name: Type-check organization employees Edge Function
         run: deno check supabase/functions/organization-employees/index.ts
+      - name: Type-check dealer website inventory feed Edge Function
+        run: deno check supabase/functions/vehicle-website-feed/index.ts
