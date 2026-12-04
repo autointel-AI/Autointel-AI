@@ -79,7 +79,10 @@ Deno.serve(async (req: Request) => {
     if (employeePermissionError) return json({ error: "Could not verify your employee module permissions." }, 500);
     const employeePermissions: Record<string, boolean> = employeeProfile?.permissions || {};
     if (role === "owner") Object.assign(employeePermissions, Object.fromEntries(Object.keys(modulePermissionMap).flatMap(module => modulePermissionMap[module]).map(key => [key,true])));
-    if (role === "admin") employeePermissions.financials = false;
+    if (role === "admin") {
+      Object.assign(employeePermissions, Object.fromEntries(Object.keys(modulePermissionMap).flatMap(module => modulePermissionMap[module]).map(key => [key,true])));
+      employeePermissions.financials = false;
+    }
     const roleModules = ["owner","admin"].includes(role)
       ? allAssistantModules.filter(module => module !== "finance_management" || role === "owner")
       : Object.entries(modulePermissionMap).filter(([module, keys]) => keys.some(key => employeePermissions[key] === true)).map(([module]) => module);
