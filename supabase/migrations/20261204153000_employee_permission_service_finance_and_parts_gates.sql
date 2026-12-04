@@ -89,24 +89,6 @@ for insert to authenticated with check (
       and bm.branch_id=financial_transactions.branch_id and bm.user_id=(select auth.uid())
   )))
 );
-drop policy if exists employee_permission_financial_transactions_update on public.financial_transactions;
-create policy employee_permission_financial_transactions_update on public.financial_transactions
-for update to authenticated using (
-  private.has_org_permission(organization_id,'financials')
-  and (private.is_org_owner(organization_id) or private.is_org_admin(organization_id) or (branch_id is not null and exists (
-    select 1 from public.organization_branch_memberships bm
-    where bm.organization_id=financial_transactions.organization_id
-      and bm.branch_id=financial_transactions.branch_id and bm.user_id=(select auth.uid())
-  )))
-) with check (
-  private.has_org_permission(organization_id,'financials')
-  and (private.is_org_owner(organization_id) or private.is_org_admin(organization_id) or (branch_id is not null and exists (
-    select 1 from public.organization_branch_memberships bm
-    where bm.organization_id=financial_transactions.organization_id
-      and bm.branch_id=financial_transactions.branch_id and bm.user_id=(select auth.uid())
-  )))
-);
-
 -- Parts managers can request purchase orders and maintain their own order lines.
 drop policy if exists employee_permission_purchase_orders_select on public.purchase_orders;
 create policy employee_permission_purchase_orders_select on public.purchase_orders
@@ -130,23 +112,6 @@ for insert to authenticated with check (
       and bm.branch_id=purchase_orders.branch_id and bm.user_id=(select auth.uid())
   )))
 );
-drop policy if exists employee_permission_purchase_orders_update on public.purchase_orders;
-create policy employee_permission_purchase_orders_update on public.purchase_orders
-for update to authenticated using (
-  private.has_org_permission(organization_id,'parts')
-  and (private.is_org_owner(organization_id) or private.is_org_admin(organization_id) or (branch_id is not null and exists (
-    select 1 from public.organization_branch_memberships bm
-    where bm.organization_id=purchase_orders.organization_id
-      and bm.branch_id=purchase_orders.branch_id and bm.user_id=(select auth.uid())
-  )))
-) with check (
-  private.has_org_permission(organization_id,'parts')
-  and (private.is_org_owner(organization_id) or private.is_org_admin(organization_id) or (branch_id is not null and exists (
-    select 1 from public.organization_branch_memberships bm
-    where bm.organization_id=purchase_orders.organization_id
-      and bm.branch_id=purchase_orders.branch_id and bm.user_id=(select auth.uid())
-  )))
-);
 drop policy if exists employee_permission_purchase_order_lines_select on public.purchase_order_lines;
 create policy employee_permission_purchase_order_lines_select on public.purchase_order_lines
 for select to authenticated using (
@@ -155,10 +120,10 @@ for select to authenticated using (
     select 1 from public.purchase_orders po
     where po.id=purchase_order_lines.purchase_order_id
       and po.organization_id=purchase_order_lines.organization_id
-      and (po.branch_id is null or private.is_org_admin(po.organization_id) or exists (
+      and (private.is_org_owner(po.organization_id) or private.is_org_admin(po.organization_id) or (po.branch_id is not null and exists (
         select 1 from public.organization_branch_memberships bm
         where bm.organization_id=po.organization_id and bm.branch_id=po.branch_id and bm.user_id=(select auth.uid())
-      ))
+      )))
   )
 );
 drop policy if exists employee_permission_purchase_order_lines_insert on public.purchase_order_lines;
@@ -171,9 +136,9 @@ for insert to authenticated with check (
     where po.id=purchase_order_lines.purchase_order_id
       and po.organization_id=purchase_order_lines.organization_id
       and po.requested_by=(select auth.uid())
-      and (po.branch_id is null or private.is_org_admin(po.organization_id) or exists (
+      and (private.is_org_owner(po.organization_id) or private.is_org_admin(po.organization_id) or (po.branch_id is not null and exists (
         select 1 from public.organization_branch_memberships bm
         where bm.organization_id=po.organization_id and bm.branch_id=po.branch_id and bm.user_id=(select auth.uid())
-      ))
+      )))
   )
 );
