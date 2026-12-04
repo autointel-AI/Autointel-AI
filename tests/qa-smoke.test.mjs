@@ -455,6 +455,7 @@ test("employee module permissions are enforced in navigation, database and Edge 
   const mediaFinanceMigration = await read("../supabase/migrations/20261204144500_employee_permission_media_and_finance_gates.sql");
   const writeMigration = await read("../supabase/migrations/20261204150000_employee_permission_department_writes.sql");
   const vehicleWriteMigration = await read("../supabase/migrations/20261204151500_employee_vehicle_module_writes.sql");
+  const serviceFinancePartsMigration = await read("../supabase/migrations/20261204153000_employee_permission_service_finance_and_parts_gates.sql");
   const employeeUi = await read("../src/EmployeeManagement.jsx");
   const employeeFunction = await read("../supabase/functions/organization-employees/index.ts");
   const navigation = await read("../src/WorkspaceNavigation.jsx");
@@ -469,6 +470,12 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(writeMigration, /employee_permission_ar_documents_select/);
   assert.match(vehicleWriteMigration, /employee_permission_vehicle_recalls_insert/);
   assert.match(vehicleWriteMigration, /employee_permission_vehicle_reminders_update/);
+  assert.match(serviceFinancePartsMigration, /member_permission_gate_service_appointments/);
+  assert.match(serviceFinancePartsMigration, /employee_permission_ar_ap_recurring_bills_update/);
+  assert.match(serviceFinancePartsMigration, /employee_permission_purchase_orders_insert/);
+  assert.match(serviceFinancePartsMigration, /po.requested_by=\(select auth.uid\(\)\)/);
+  assert.doesNotMatch(serviceFinancePartsMigration, /employee_permission_purchase_orders_update/);
+  assert.doesNotMatch(serviceFinancePartsMigration, /employee_permission_financial_transactions_update/);
   assert.match(employeeUi, /Department & module permissions/);
   assert.match(employeeUi, /savePermissions/);
   assert.match(employeeUi, /canManageTeam/);
@@ -481,6 +488,9 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(navigation, /permissions\?\.\[required\]/);
   assert.match(navigation, /permissions\?\.manage_team/);
   assert.match(navigation, /"executive","acquisition_sales","appraisal_pricing"/);
+  assert.match(navigation, /permissions\?\.financials !== true/);
+  assert.match(app, /id==="subscriptions"&&orgRole!=="owner"/);
+  assert.match(app, /\["finance","accounts","collections","profit_leaks"\].includes\(id\)&&orgRole==="admin"/);
   assert.match(app, /profit_leaks:"financials"/);
   assert.match(app, /permissions=\{orgPermissions\}/);
   assert.match(collisionFunction, /profile\?\.permissions\?\.collision/);
@@ -499,6 +509,9 @@ test("AutoIntel AI assistant only loads modules granted to the signed-in employe
   assert.match(assistant, /employeePermissions\.tasks === true/);
   assert.match(copilot, /hasPermission\("financials"\)/);
   assert.match(copilot, /hasPermission\("parts"\)/);
+  const app = await read("../src/App.jsx");
+  assert.match(app, /const allowed=key=>memberRole==="owner"\|\|memberRole==="admin"\|\|permissions\?\.\[key\]===true/);
+  assert.match(app, /if\(allowed\("tow"\)\)tables.push/);
 });
 
 
