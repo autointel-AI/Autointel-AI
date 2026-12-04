@@ -500,3 +500,13 @@ test("AutoIntel AI assistant only loads modules granted to the signed-in employe
   assert.match(copilot, /hasPermission\("financials"\)/);
   assert.match(copilot, /hasPermission\("parts"\)/);
 });
+
+
+test("parts inventory Edge Function enforces employee parts permissions and branch assignments", async () => {
+  const partsFunction = await read("../supabase/functions/parts-inventory/index.ts");
+  assert.match(partsFunction, /organization_member_permissions/);
+  assert.match(partsFunction, /permissions\?\.parts !== true/);
+  assert.match(partsFunction, /organization_branch_memberships/);
+  assert.match(partsFunction, /allowedBranchIds\.includes/);
+  assert.match(partsFunction, /inventory_item_id.*visibleItemIds/);
+});
