@@ -418,6 +418,8 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   assert.match(tenantGuards, /collision_damage_cases_customer_org_fk/);
   assert.match(tenantGuards, /collision_estimates_damage_case_org_fk/);
   assert.match(intake, /preparePhoto/);
+  assert.match(intake, /photoConsent/);
+  assert.match(intake, /permission to submit these vehicle photos for AI review/);
 });
 
 
