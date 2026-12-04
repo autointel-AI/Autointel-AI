@@ -125,9 +125,17 @@ Deno.serve(async request=>{
     if(!uuid(orgId)) return reply({error:"A valid organization is required."},400,origin);
     const {data:member,error:memberError}=await admin.from("organization_memberships").select("role").eq("organization_id",orgId).eq("user_id",user.id).maybeSingle();
     if(memberError) throw memberError;
-    if(!member||!["owner","admin"].includes(member.role)) return reply({error:"Workspace owner or admin access required."},403,origin);
+    if(!member) return reply({error:"Workspace membership required."},403,origin);
+    const isOwnerAdmin=["owner","admin"].includes(member.role);
+    let hasFinancialPermission=member.role==="owner";
+    if(member.role!=="owner"){
+      const {data:permissionProfile,error:permissionError}=await admin.from("organization_member_permissions").select("permissions").eq("organization_id",orgId).eq("user_id",user.id).maybeSingle();
+      if(permissionError) throw permissionError;
+      hasFinancialPermission=member.role!=="admin"&&permissionProfile?.permissions?.financials===true;
+    }
 
     if(action==="set_email_consent") {
+      if(!isOwnerAdmin) return reply({error:"Only a workspace owner or admin can change customer billing-email consent."},403,origin);
       const customerId=String(body.customer_id||"");
       if(!uuid(customerId)||typeof body.enabled!=="boolean") return reply({error:"Choose a customer and consent setting."},400,origin);
       const source=String(body.source||"");
@@ -140,13 +148,21 @@ Deno.serve(async request=>{
     }
 
     if(action==="send_reminder") {
+      if(!hasFinancialPermission) return reply({error:"Your employee profile does not include financial and payment access."},403,origin);
       const reminderId=String(body.reminder_id||"");
       if(!uuid(reminderId)) return reply({error:"A valid reminder is required."},400,origin);
       const {data:rem,error:remError}=await admin.from("ar_ap_reminder_events").select("*").eq("id",reminderId).eq("organization_id",orgId).maybeSingle();
       if(remError||!rem) return reply({error:"Reminder not found."},404,origin);
       if(rem.status!=="queued"||rem.channel!=="email") return reply({error:"Only queued email reminders can be sent."},409,origin);
-      const {data:doc,error:docError}=await admin.from("ar_ap_documents").select("id,customer_id,party_name,document_number,total_amount,due_date,organization_id").eq("id",rem.document_id).eq("organization_id",orgId).maybeSingle();
+      const {data:doc,error:docError}=await admin.from("ar_ap_documents").select("id,customer_id,party_name,document_number,total_amount,due_date,organization_id,branch_id").eq("id",rem.document_id).eq("organization_id",orgId).maybeSingle();
       if(docError||!doc||!doc.customer_id) return reply({error:"Invoice must be linked to a customer profile."},409,origin);
+      if(doc.branch_id && !isOwnerAdmin) {
+        const {data:branchAccess,error:branchError}=await admin.from("organization_branch_memberships")
+          .select("id,department").eq("organization_id",orgId).eq("branch_id",doc.branch_id).eq("user_id",user.id).maybeSingle();
+        if(branchError||!branchAccess||!["general","finance","management"].includes(String(branchAccess.department||"general"))) {
+          return reply({error:"This invoice belongs to a branch you are not assigned to."},403,origin);
+        }
+      }
       const {data:customer,error:customerError}=await admin.from("customers").select("display_name,email,email_notifications_enabled,status").eq("id",doc.customer_id).eq("organization_id",orgId).maybeSingle();
       if(customerError||!customer||customer.status!=="active"||!customer.email||!customer.email_notifications_enabled) return reply({error:"Customer has not opted in to billing emails or has no valid email address."},409,origin);
       const balance=await getBalance(admin,doc);
