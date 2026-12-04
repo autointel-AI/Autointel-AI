@@ -79,11 +79,14 @@ export class SupplierProviderRegistry {
   ): Promise<UnifiedSupplierSearchResult> {
     assertConnectionContext(context);
     assertSearchQuery(query);
+    if (query.branchId !== undefined && query.branchId !== context.branchId) {
+      throw new Error("Requested branch does not match the authenticated branch context.");
+    }
+    const scopedQuery = { ...query, branchId: context.branchId };
 
     const uniqueProviders = [...new Set(providers)];
     const outcomes = await Promise.all(
       uniqueProviders.map(async (provider): Promise<ProviderSearchOutcome> => {
-        const adapter = this.getAdapter(provider);
         if (!context.providerEntitled) {
           return {
             provider,
@@ -94,6 +97,7 @@ export class SupplierProviderRegistry {
         }
 
         try {
+          const adapter = this.getAdapter(provider);
           const connection = await adapter.getConnectionStatus(context);
           if (!connection.connected) {
             return {
@@ -103,7 +107,7 @@ export class SupplierProviderRegistry {
               message: connection.reason ?? "Provider connection is not active.",
             };
           }
-          const quotes = await adapter.searchParts(context, query);
+          const quotes = await adapter.searchParts(context, scopedQuery);
           return {
             provider,
             status: "connected",
