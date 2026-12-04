@@ -20,7 +20,7 @@ export default function PartsInventoryCenter({supabase,org,user,role,data}){
  const [receiveQty,setReceiveQty]=useState({});
  const [showPurchasingAssistant,setShowPurchasingAssistant]=useState(true);
  const canManage=["owner","admin"].includes(role);
- const canManageStock=canManage||myBranchAssignments.some(x=>x.department==="parts");
+ const canManageStock=canManage||myBranchAssignments.some(x=>["general","parts"].includes(x.department||"general"));
  const load=useCallback(async()=>{
   if(!org?.id)return;setLoading(true);setError("");
   try{
