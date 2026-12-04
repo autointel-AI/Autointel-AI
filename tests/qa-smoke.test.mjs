@@ -52,6 +52,7 @@ test("database migrations required by the expanded workflows are present in sour
     "../supabase/migrations/20261204110000_collision_damage_photo_intake.sql",
     "../supabase/migrations/20261204111500_collision_damage_storage_module_gate.sql",
     "../supabase/migrations/20261204113000_collision_damage_tenant_link_guards.sql",
+    "../supabase/migrations/20261204114500_collision_damage_storage_branch_scope.sql",
     "../supabase/migrations/20261202241000_supplier_provider_onboarding.sql",
     "../supabase/migrations/20261203040000_collision_estimate_branch_rls_scope.sql",
     "../supabase/migrations/20261203041000_new_feature_fk_indexes_and_policy_cleanup.sql",
@@ -391,6 +392,7 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   const migration = await read("../supabase/migrations/20261204110000_collision_damage_photo_intake.sql");
   const storageGate = await read("../supabase/migrations/20261204111500_collision_damage_storage_module_gate.sql");
   const tenantGuards = await read("../supabase/migrations/20261204113000_collision_damage_tenant_link_guards.sql");
+  const branchStorage = await read("../supabase/migrations/20261204114500_collision_damage_storage_branch_scope.sql");
   assert.match(intake, /storage\.from\("collision-damage"\)\.upload/);
   assert.match(intake, /functions\.invoke\("collision-damage-assessment"/);
   assert.match(intake, /Create estimate from analysis/);
@@ -410,6 +412,8 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   assert.match(migration, /values \('collision-damage','collision-damage',false/);
   assert.match(storageGate, /has_org_module_access/);
   assert.match(storageGate, /Collision members upload damage photos/);
+  assert.match(branchStorage, /collision_damage_cases c/);
+  assert.match(branchStorage, /organization_branch_memberships bm/);
   assert.match(tenantGuards, /collision_damage_cases_vehicle_org_fk/);
   assert.match(tenantGuards, /collision_damage_cases_customer_org_fk/);
   assert.match(tenantGuards, /collision_estimates_damage_case_org_fk/);
