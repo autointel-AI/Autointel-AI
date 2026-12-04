@@ -71,11 +71,20 @@ export default function App(){
  const [vehicleMakes,setVehicleMakes]=useState([]);
  const [vehicleModels,setVehicleModels]=useState([]);
 
- const load=useCallback(async organization=>{
-  if(!organization){setData({customers:[],vehicles:[],repairs:[],estimates:[],rentals:[],towJobs:[],towDrivers:[],towTrucks:[],towProfiles:[],branches:[]});return;}
+ const load=useCallback(async (organization,memberRole="",permissions={})=>{
+  const empty={customers:[],vehicles:[],repairs:[],estimates:[],rentals:[],towJobs:[],towDrivers:[],towTrucks:[],towProfiles:[],branches:[]};
+  if(!organization){setData(empty);return;}
   setLoading(true);
   try{
-   const tables=[["customers","customers"],["vehicles","vehicles"],["repairs","repair_orders"],["estimates","repair_estimates"],["rentals","rental_contracts"],["towJobs","tow_jobs"],["towDrivers","tow_drivers"],["towTrucks","tow_trucks"],["towProfiles","tow_company_profiles"],["branches","organization_branches"]];
+   const ownerOrAdmin=["owner","admin"].includes(memberRole);
+   const allowed=key=>memberRole==="owner"||memberRole==="admin"||permissions?.[key]===true;
+   const tables=[];
+   if(allowed("customers"))tables.push(["customers","customers"]);
+   if(allowed("vehicles"))tables.push(["vehicles","vehicles"]);
+   if(allowed("service")||allowed("collision")){tables.push(["repairs","repair_orders"]);tables.push(["estimates","repair_estimates"]);}
+   if(allowed("rentals"))tables.push(["rentals","rental_contracts"]);
+   if(allowed("tow"))tables.push(["towJobs","tow_jobs"],["towDrivers","tow_drivers"],["towTrucks","tow_trucks"],["towProfiles","tow_company_profiles"]);
+   if(ownerOrAdmin||allowed("tasks")||allowed("reports")||allowed("manage_team"))tables.push(["branches","organization_branches"]);
    const fetchAll=async table=>{
     const rows=[];let offset=0;const pageSize=1000;
     while(true){
@@ -87,9 +96,9 @@ export default function App(){
     }
    };
    const pairs=await Promise.all(tables.map(async ([key,table])=>[key,await fetchAll(table)]));
-   setData(Object.fromEntries(pairs));setError("");
+   setData({...empty,...Object.fromEntries(pairs)});setError("");
   }catch(e){setError(e.message||"Could not load records.");}finally{setLoading(false);}
- },[]);
+ },[orgRole,orgPermissions]);;
  useEffect(()=>{(async()=>{
   try{
    const {data:a,error:e}=await supabase.auth.getUser();if(e)throw e;setUser(a.user);
@@ -105,7 +114,7 @@ export default function App(){
    if(me)throw me;const firstMembership=m?.find(x=>x.organizations);const first=firstMembership?.organizations||null;setOrg(first);setOrgRole(firstMembership?.role||"");setOrgJobTitle(firstMembership?.job_title||(firstMembership?.role==="owner"?"Owner":firstMembership?.role==="admin"?"General Manager":"Employee"));if(first){const {data:permissionProfile,error:permissionError}=await supabase.from("organization_member_permissions").select("permissions").eq("organization_id",first.id).eq("user_id",a.user.id).maybeSingle();if(permissionError)throw permissionError;setOrgPermissions(permissionProfile?.permissions||{});}else setOrgPermissions({});
   }catch(e){setError(e.message);}finally{setLoading(false);}
  })();},[]);
- useEffect(()=>{if(org)load(org);},[org,load]);
+ useEffect(()=>{if(org)load(org,orgRole,orgPermissions);},[org,orgRole,orgPermissions,load]);
  useEffect(()=>{if(!user?.id)return;let live=true;supabase.from("platform_admins").select("user_id").eq("user_id",user.id).maybeSingle().then(({data})=>{if(live)setIsPlatformAdmin(!!data);});return()=>{live=false;};},[user?.id]);
  useEffect(()=>{if(!org?.id||!org.subscription_enforcement_enabled){setAccess({loading:false,modules:[],hasPlan:false,error:""});return;}let cancelled=false;(async()=>{setAccess(s=>({...s,loading:true,error:""}));try{const [p,m]=await Promise.all([supabase.from("organization_plan_subscriptions").select("status,ends_at").eq("organization_id",org.id).in("status",["active","trialing"]),supabase.from("organization_subscriptions").select("status,ends_at,subscription_catalog(product_code)").eq("organization_id",org.id).in("status",["active","trialing"])]);if(p.error)throw p.error;if(m.error)throw m.error;const now=Date.now();const valid=x=>!x.ends_at||new Date(x.ends_at).getTime()>now;const plans=(p.data||[]).filter(valid);const modules=(m.data||[]).filter(valid).map(x=>x.subscription_catalog?.product_code).filter(Boolean);if(!cancelled)setAccess({loading:false,modules,hasPlan:plans.length>0,error:""});}catch(e){if(!cancelled)setAccess({loading:false,modules:[],hasPlan:false,error:e.message||"Could not verify subscription access."});}})();return()=>{cancelled=true;};},[org?.id,org?.subscription_enforcement_enabled]);
  useEffect(()=>{if(form!=="vehicle")return;let active=true;(async()=>{try{const r=await fetch("https://vpic.nhtsa.dot.gov/api/vehicles/GetMakesForVehicleType/car?format=json");const j=await r.json();if(active)setVehicleMakes((j.Results||[]).map(x=>x.MakeName).filter(Boolean).sort());}catch{if(active)setVehicleMakes([]);}})();return()=>{active=false;};},[form]);
