@@ -185,7 +185,7 @@ export default function App(){
  const moduleRequirements={service_schedule:["service_management","mechanical_suite"],repairs:["service_management","mechanical_suite"],estimates:["service_management","collision_suite"],rentals:["rental_fleet","loaner_management"],collision:["collision_suite"],tow:["tow_center"]};
  const moduleAllowed=section=>!org?.subscription_enforcement_enabled||!moduleRequirements[section]||(access.hasPlan&&moduleRequirements[section].some(code=>access.modules.includes(code)));
  const content=()=>{
-  if(section==="dealer_tools")return org?.organization_type==="dealer"?<DealerToolsCenter/>:<div style={panel}><h2 style={heading}>Dealer workspace only</h2><p style={{color:"#aaa"}}>Dealer Tools are available to dealership workspaces.</p></div>;
+  if(section==="dealer_tools")return org?.organization_type==="dealer"?<DealerToolsCenter supabase={supabase} org={org} user={user}/>:<div style={panel}><h2 style={heading}>Dealer workspace only</h2><p style={{color:"#aaa"}}>Dealer Tools are available to dealership workspaces.</p></div>;
   if(section==="branch_reports")return <BranchPerformanceCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
    if(section==="time_clock")return <EmployeeTimeClock supabase={supabase} org={org} user={user} role={orgRole}/>;
    if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user}/>;
