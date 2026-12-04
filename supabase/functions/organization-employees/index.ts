@@ -9,6 +9,7 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const allowedRoles = new Set(["admin", "dealer", "body_shop", "fleet", "technician", "staff", "dispatcher", "driver"]);
+const allowedInviteRoles = new Set(["admin","technician","staff","dispatcher","driver"]);
 const allowedPermissions = new Set(["dashboard","tasks","vehicles","customers","sales","service","collision","parts","rentals","tow","reports","manage_team","financials"]);
 const ownerOnlyPermissions = new Set(["financials","subscriptions","manage_roles","delete_records","manage_team"]);
 const defaultPermissionsFor = (role: string, title: string): Record<string, boolean> => {
@@ -185,7 +186,7 @@ Deno.serve(async (req: Request) => {
       const role = typeof body.role === "string" ? body.role : "";
       const jobTitle = typeof body.job_title === "string" ? body.job_title : "Employee";
       if (!emailPattern.test(email)) return json({ error: "Enter a valid employee email address." }, 400);
-      if (!allowedRoles.has(role)) return json({ error: "That employee access role is not allowed." }, 400);
+      if (!allowedInviteRoles.has(role)) return json({ error: "Choose a standard employee access level. Business type is set on the company, not on each employee." }, 400);
       if (!allowedJobTitles.has(jobTitle)) return json({ error: "That employee job title is not allowed." }, 400);
       if (role === "admin" && membership.role !== "owner") return json({ error: "Only the workspace owner can invite a company admin." }, 403);
       if (!["owner","admin"].includes(membership.role) && role !== "staff") return json({ error: "Managers can invite employees with standard employee access only." }, 403);
