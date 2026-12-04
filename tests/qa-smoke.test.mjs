@@ -510,3 +510,16 @@ test("parts inventory Edge Function enforces employee parts permissions and bran
   assert.match(partsFunction, /allowedBranchIds\.includes/);
   assert.match(partsFunction, /inventory_item_id.*visibleItemIds/);
 });
+
+
+test("finance module actions require explicit financial permission and branch access", async () => {
+  const payments = await read("../supabase/functions/stripe-payments/index.ts");
+  const notifications = await read("../supabase/functions/customer-notifications/index.ts");
+  assert.match(payments, /organization_member_permissions/);
+  assert.match(payments, /hasFinancialPermission/);
+  assert.match(payments, /Only a workspace owner or admin can connect the payment provider/);
+  assert.match(payments, /organization_branch_memberships/);
+  assert.match(notifications, /organization_member_permissions/);
+  assert.match(notifications, /Your employee profile does not include financial and payment access/);
+  assert.match(notifications, /organization_branch_memberships/);
+});
