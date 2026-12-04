@@ -264,3 +264,10 @@ test("daily workflow RPC validates the JWT service-role claim without deprecated
   assert.match(migration, /revoke all on function public\.run_autointel_daily_workflows\(\)/i);
   assert.match(migration, /grant execute on function public\.run_autointel_daily_workflows\(\) to service_role/i);
 });
+
+
+test("daily workflow SECURITY DEFINER function pins a safe search path", async () => {
+  const migration = await read("../supabase/migrations/20261203150000_harden_daily_workflow_search_path.sql");
+  assert.match(migration, /ALTER FUNCTION public\\.run_autointel_daily_workflows\\(\\)/i);
+  assert.match(migration, /SET search_path = pg_catalog, public, pg_temp/i);
+});
