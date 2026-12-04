@@ -541,6 +541,7 @@ test("employee module permissions are enforced in navigation, database and Edge 
   assert.match(app, /permissions=\{orgPermissions\}/);
   assert.match(app, /<FinancialCenter[^>]*permissions=\{orgPermissions\}/);
   assert.match(app, /<AccountsCenter[^>]*permissions=\{orgPermissions\}/);
+  assert.match(app, /<PartsInventoryCenter[^>]*permissions=\{orgPermissions\}/);
   assert.match(navigation, /\["collections","profit_leaks"\].includes\(id\) && !owner/);
   assert.match(collisionFunction, /profile\?\.permissions\?\.collision/);
   assert.match(collisionFunction, /organization_branch_memberships/);
