@@ -69,6 +69,26 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   const tax=parts*0.10;
   return {body,paint,mechanical,parts,tax,total:body+paint+mechanical+parts+tax,unpriced};
  },[assessment,partMatches]);
+ const analyzeCase=async damageCase=>{
+  const result=await supabase.functions.invoke("collision-damage-assessment",{body:{organizationId:org.id,damageCaseId:damageCase.id}});
+  if(result.error){
+   let detail="";
+   try{detail=(await result.error.context?.json?.())?.error||"";}catch{}
+   throw new Error(detail||result.error.message||"The AI assessment service could not be reached.");
+  }
+  if(result.data?.error)throw new Error(result.data.error);
+  const next=result.data?.assessment;
+  if(!next||!Array.isArray(next.damage_areas))throw new Error("The AI service returned an incomplete damage assessment.");
+  setAssessment(next);
+  setCaseRecord(old=>({...old,...damageCase,status:"analysed",ai_assessment:next}));
+  setNotice("Photos saved securely. AI visual assessment completed. Review every suggested operation and price before presenting the estimate.");
+ };
+ const retryAssessment=async()=>{
+  if(!caseRecord?.id)return;
+  setBusy(true);setError("");setNotice("");
+  try{await analyzeCase(caseRecord);}catch(e){setError(e.message||"Could not retry the AI damage assessment.");}
+  finally{setBusy(false);}
+ };
  const startAssessment=async()=>{
   setError("");setNotice("");setAssessment(null);
   if(!canCreate){setError("Your workspace role cannot create collision damage cases.");return;}
@@ -105,14 +125,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
     if(saved.error)throw saved.error;
    }
    await supabase.from("collision_damage_cases").update({status:"photos_uploaded",updated_at:new Date().toISOString()}).eq("id",createdCase.id).eq("organization_id",org.id);
-   const result=await supabase.functions.invoke("collision-damage-assessment",{body:{organizationId:org.id,damageCaseId:createdCase.id}});
-   if(result.error)throw new Error(result.error.message||"The AI assessment service could not be reached.");
-   if(result.data?.error)throw new Error(result.data.error);
-   const next=result.data?.assessment;
-   if(!next||!Array.isArray(next.damage_areas))throw new Error("The AI service returned an incomplete damage assessment.");
-   setAssessment(next);
-   setCaseRecord(old=>({...old,status:"analysed",ai_assessment:next}));
-   setNotice("Photos saved securely. AI visual assessment completed. Review every suggested operation and price before presenting the estimate.");
+   await analyzeCase(createdCase);
   }catch(e){
    setError((e.message||"Could not complete damage intake.")+(createdCase?" Photos/case may already be saved. You can retry the assessment after checking the case.":""));
   }finally{setBusy(false);}
@@ -149,7 +162,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   </div>
   <div style={{display:"flex",gap:9,flexWrap:"wrap",marginTop:13}}>
    <button type="button" disabled={busy||!canCreate} onClick={startAssessment} style={{...primary,opacity:(busy||!canCreate)?0.55:1}}>{busy?"Uploading & analyzing…":"Save photos & analyze damage"}</button>
-   {assessment&&<button type="button" onClick={buildEstimate} style={secondary}>Create estimate from analysis</button>}
+   {assessment&&<button type="button" onClick={buildEstimate} style={secondary}>Create estimate from analysis</button>}{caseRecord&&!assessment&&<button type="button" disabled={busy} onClick={retryAssessment} style={secondary}>{busy?"Retrying…":"Retry AI assessment"}</button>}
    {assessment&&<button type="button" onClick={()=>{setAssessment(null);setCaseRecord(null);setFiles([]);setNotice("");setError("");}} style={{...secondary,background:"#151515",color:"#ccc",borderColor:"#444"}}>New damage case</button>}
   </div>
   {error&&<p role="alert" style={{color:"#ff9999",fontSize:12}}>{error}</p>}
