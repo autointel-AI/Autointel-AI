@@ -335,6 +335,8 @@ test("Auction Center is available to dealers and requests provider-authorized ac
   const component = await read("../src/AuctionCenter.jsx");
   const migration = await read("../supabase/migrations/20261204070000_dealer_auction_center.sql");
   const policyFix = await read("../supabase/migrations/20261204071000_tighten_auction_connection_policies.sql");
+  const purchaseLink = await read("../supabase/migrations/20261204072000_auction_purchase_inventory_link.sql");
+  const importPolicy = await read("../supabase/migrations/20261204073000_allow_dealer_confirmed_auction_import.sql");
   assert.match(app, /\["auctions","Auction Center"\]/);
   assert.match(app, /<AuctionCenter\s+supabase=\{supabase\}/);
   for (const provider of ["manheim", "openlane_adesa", "acv", "americas_auction", "copart", "iaai", "servnet", "xlerate"]) {
@@ -351,4 +353,11 @@ test("Auction Center is available to dealers and requests provider-authorized ac
   assert.match(migration, /Members view own auction inventory/);
   assert.match(policyFix, /for insert to authenticated/i);
   assert.match(policyFix, /for update to authenticated/i);
+  assert.match(purchaseLink, /purchase_status in \\(\x27listing\x27/);
+  assert.match(purchaseLink, /foreign key \\(imported_vehicle_id, organization_id\\)/i);
+  assert.match(importPolicy, /grant update \\(imported_vehicle_id, purchase_status, purchased_at, updated_at\\)/i);
+  assert.match(importPolicy, /Owners link purchased auction vehicles/);
+  assert.match(component, /const importPurchasedVehicle=async listing/);
+  assert.match(component, /from\\("vehicles"\\)\\.insert/);
+  assert.match(component, /Confirm & add to inventory/);
 });
