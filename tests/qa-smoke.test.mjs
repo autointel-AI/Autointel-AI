@@ -446,3 +446,34 @@ test("employee accounts keep job titles separate from security roles", async () 
   assert.match(migration, /organization_memberships_job_title_check/);
   assert.match(migration, /organization_employee_invites_job_title_check/);
 });
+
+
+test("employee module permissions are enforced in navigation, database and Edge Functions", async () => {
+  const permissionMigration = await read("../supabase/migrations/20261204143000_employee_module_permissions.sql");
+  const mediaFinanceMigration = await read("../supabase/migrations/20261204144500_employee_permission_media_and_finance_gates.sql");
+  const writeMigration = await read("../supabase/migrations/20261204150000_employee_permission_department_writes.sql");
+  const employeeUi = await read("../src/EmployeeManagement.jsx");
+  const employeeFunction = await read("../supabase/functions/organization-employees/index.ts");
+  const navigation = await read("../src/WorkspaceNavigation.jsx");
+  const app = await read("../src/App.jsx");
+  const collisionFunction = await read("../supabase/functions/collision-damage-assessment/index.ts");
+  assert.match(permissionMigration, /organization_member_permissions/);
+  assert.match(permissionMigration, /private\.has_org_permission/);
+  assert.match(permissionMigration, /as restrictive for all/);
+  assert.match(mediaFinanceMigration, /employee_module_gate_private_media/);
+  assert.match(writeMigration, /employee_permission_collision_cases_insert/);
+  assert.match(writeMigration, /employee_permission_parts_inventory_insert/);
+  assert.match(writeMigration, /employee_permission_ar_documents_select/);
+  assert.match(employeeUi, /Department & module permissions/);
+  assert.match(employeeUi, /savePermissions/);
+  assert.match(employeeUi, /canManageTeam/);
+  assert.match(employeeFunction, /action === "set_permissions"/);
+  assert.match(employeeFunction, /defaultPermissionsFor/);
+  assert.match(employeeFunction, /actorPermissions\.manage_team/);
+  assert.match(employeeFunction, /Only the owner can invite a company admin/);
+  assert.match(navigation, /permissions\?\.\[required\]/);
+  assert.match(navigation, /permissions\?\.manage_team/);
+  assert.match(app, /permissions=\{orgPermissions\}/);
+  assert.match(collisionFunction, /profile\?\.permissions\?\.collision/);
+  assert.match(collisionFunction, /organization_branch_memberships/);
+});
