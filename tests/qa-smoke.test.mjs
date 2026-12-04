@@ -327,3 +327,27 @@ test("all primary, owner, and shared navigation tabs have rendered sections", as
     );
   }
 });
+
+
+test("Auction Center is available to dealers and requests provider-authorized account connections", async () => {
+  const app = await read("../src/App.jsx");
+  const component = await read("../src/AuctionCenter.jsx");
+  const migration = await read("../supabase/migrations/20261204070000_dealer_auction_center.sql");
+  const policyFix = await read("../supabase/migrations/20261204071000_tighten_auction_connection_policies.sql");
+  assert.match(app, /\["auctions","Auction Center"\]/);
+  assert.match(app, /<AuctionCenter\s+supabase=\{supabase\}/);
+  for (const provider of ["manheim", "openlane_adesa", "acv", "americas_auction", "copart", "iaai", "servnet", "xlerate"]) {
+    assert.match(component, new RegExp('key: "' + provider + '"'));
+  }
+  assert.match(component, /from\("dealer_auction_connections"\)/);
+  assert.match(component, /from\("dealer_auction_inventory"\)/);
+  assert.match(component, /Connect my account/);
+  assert.match(component, /does not ask dealers to paste auction passwords/);
+  assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
+  assert.match(migration, /grant select, insert, update on public\.dealer_auction_connections to authenticated/i);
+  assert.match(migration, /grant select on public\.dealer_auction_inventory to authenticated/i);
+  assert.match(migration, /grant select, insert, update on public\.dealer_auction_inventory to service_role/i);
+  assert.match(migration, /Members view own auction inventory/);
+  assert.match(policyFix, /for insert to authenticated/i);
+  assert.match(policyFix, /for update to authenticated/i);
+});
