@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useMemo,useState} from "react";
 import { VehicleHistoryAccess } from "./ProviderAccessPanels";
+import MobileVinScanner from "./MobileVinScanner";
 
 const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:16,marginBottom:14},input={width:"100%",boxSizing:"border-box",padding:11,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"},btn={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"10px 14px",fontWeight:800,cursor:"pointer"},muted={color:"#aaa",fontSize:13},money=n=>Number(n||0).toLocaleString("en-US",{style:"currency",currency:"USD"}),date=v=>v?new Date(v+"T12:00:00").toLocaleDateString():"—",vehicleTitle=v=>[v.year,v.make,v.model,v.trim].filter(Boolean).join(" ")||"Vehicle";
 const categories=[
@@ -18,7 +19,7 @@ const categories=[
 ];
 export default function VehicleAcquisitionCenter({supabase,org,user,role,onNavigate}){
  const allowed=["owner","admin"].includes(role);
- const [vehicles,setVehicles]=useState([]),[selectedId,setSelectedId]=useState(""),[search,setSearch]=useState("");
+ const [vehicles,setVehicles]=useState([]),[selectedId,setSelectedId]=useState(""),[search,setSearch]=useState(""),[scannedVehicle,setScannedVehicle]=useState(null);
  const [deal,setDeal]=useState(null),[transactions,setTransactions]=useState([]),[latestAppraisal,setLatestAppraisal]=useState(null);
  const [dealForm,setDealForm]=useState({acquisition_method:"auction",auction_name:"",auction_lot_number:"",seller_name:"",purchased_at:"",purchase_odometer:"",sale_channel:"retail",buyer_name:"",sold_at:"",sale_odometer:"",notes:""});
  const [txForm,setTxForm]=useState({category:"vehicle_purchase_price",transaction_date:new Date().toISOString().slice(0,10),amount:"",counterparty:"",description:"",reference_number:"",payment_method:""});
@@ -46,6 +47,20 @@ export default function VehicleAcquisitionCenter({supabase,org,user,role,onNavig
  },[org?.id,supabase]);
  useEffect(()=>{if(selected)loadDetail(selected);else{setDeal(null);setTransactions([]);setLatestAppraisal(null);}},[selectedId,selected?.id,loadDetail]);
  const filtered=useMemo(()=>{const q=search.trim().toLowerCase();return q?vehicles.filter(v=>[v.vin,v.year,v.make,v.model,v.trim,v.stock_number,v.status].filter(Boolean).join(" ").toLowerCase().includes(q)):vehicles;},[vehicles,search]);
+ const handleVinScan=useCallback(async scannedVin=>{
+  setError("");setNotice("");
+  const match=vehicles.find(v=>(v.vin||"").toUpperCase()===scannedVin);
+  if(match){setSelectedId(match.id);setScannedVehicle(null);setNotice("Vehicle found in this dealership's inventory. History accounts are ready below.");return;}
+  setSaving("vin");
+  try{
+   const response=await fetch("https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/"+encodeURIComponent(scannedVin)+"?format=json");
+   if(!response.ok)throw new Error("VIN was scanned, but vehicle details could not be decoded.");
+   const result=await response.json(),decoded=result.Results?.[0]||{};
+   setScannedVehicle({vin:scannedVin,year:decoded.ModelYear||"",make:decoded.Make||"",model:decoded.Model||"",trim:decoded.Trim||""});
+   setNotice("VIN scanned. This vehicle is not yet in your inventory; provider history access is shown below so you can research it before adding it.");
+  }catch(e){setScannedVehicle({vin:scannedVin});setError(e.message||"VIN scanned. You can still open the provider history accounts below.");}
+  finally{setSaving("");}
+ },[vehicles]);
  const posted=transactions.filter(t=>t.status==="posted");
  const expenses=posted.filter(t=>t.direction==="expense").reduce((n,t)=>n+Number(t.amount||0),0);
  const income=posted.filter(t=>t.direction==="income").reduce((n,t)=>n+Number(t.amount||0),0);
@@ -74,6 +89,8 @@ export default function VehicleAcquisitionCenter({supabase,org,user,role,onNavig
  return <section style={{color:"#fff"}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}><div><h1 style={{color:gold,margin:"0 0 5px"}}>Vehicle Acquisition & Sales</h1><p style={{...muted,marginTop:0}}>Track auction purchases, fees, transportation, reconditioning, parts and final sale proceeds for each VIN.</p></div><button style={btn} onClick={()=>onNavigate?.("vehicle_intel")}>Open Vehicle Intelligence</button></div>
   {error&&<p style={{color:"#ff9999"}}>{error}</p>}{notice&&<p style={{color:"#b8e5bd"}}>{notice}</p>}
+  <MobileVinScanner onScan={handleVinScan}/>
+  {scannedVehicle&&selected?.vin?.toUpperCase()!==scannedVehicle.vin&&<VehicleHistoryAccess vehicle={scannedVehicle} supabase={supabase} org={org} canManage={allowed}/>}
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(270px,1fr))",gap:14,alignItems:"start"}}>
    <section style={panel}><h3 style={{color:gold,marginTop:0}}>Vehicle inventory</h3><input style={input} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search VIN, stock #, make, model…"/>{loading?<p style={muted}>Loading vehicles…</p>:filtered.length?filtered.map(v=><button key={v.id} onClick={()=>setSelectedId(v.id)} style={{display:"block",width:"100%",textAlign:"left",padding:11,marginTop:8,borderRadius:8,border:selectedId===v.id?"1px solid #d4af37":"1px solid #403316",background:selectedId===v.id?"#28200d":"#0c0c0c",color:"#fff",cursor:"pointer"}}><strong>{vehicleTitle(v)}</strong><div style={muted}>{v.vin} · {v.stock_number||"No stock #"} · {v.status}</div></button>):<p style={muted}>No vehicles found.</p>}</section>
    <div>{selected?<><section style={panel}><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><div><h2 style={{color:gold,margin:"0 0 4px"}}>{vehicleTitle(selected)}</h2><div style={muted}>VIN {selected.vin} · {selected.stock_number||"No stock number"}</div></div><span style={{color:gold}}>{selected.status}</span></div>{detailLoading?<p style={muted}>Loading vehicle deal…</p>:<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(125px,1fr))",gap:9,marginTop:14}}>{[["Recorded expenses",money(expenses)],["Recorded income",money(income)],["Recorded net",money(income-expenses)]].map(([k,v])=><div key={k} style={{background:"#0b0b0b",padding:11,borderRadius:8}}><div style={muted}>{k}</div><strong style={{fontSize:20,color:gold}}>{v}</strong></div>)}</div><p style={muted}>Recorded net is based only on posted vehicle-linked transactions. It is not a complete profit figure unless all acquisition, recon, overhead and sale activity has been entered.</p></>}</section>
