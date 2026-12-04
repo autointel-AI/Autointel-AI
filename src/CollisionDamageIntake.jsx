@@ -48,7 +48,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
  };
  const chooseVehicle=id=>{
   const vehicle=vehicles.find(x=>x.id===id);
-  setDetails(old=>({...old,vehicle_id:id,vin:vehicle?.vin||old.vin,vehicle_year:vehicle?.year||"",vehicle_make:vehicle?.make||"",vehicle_model:vehicle?.model||"",vehicle_trim:vehicle?.trim||"",mileage:vehicle?.mileage||""}));
+  setDetails(old=>({...old,vehicle_id:id,branch_id:vehicle?.branch_id||old.branch_id,vin:vehicle?.vin||old.vin,vehicle_year:vehicle?.year||"",vehicle_make:vehicle?.make||"",vehicle_model:vehicle?.model||"",vehicle_trim:vehicle?.trim||"",mileage:vehicle?.mileage||""}));
  };
  const partMatches=useMemo(()=>{
   if(!assessment?.damage_areas)return [];
