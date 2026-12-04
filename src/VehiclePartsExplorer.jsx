@@ -16,10 +16,10 @@ const groups=[
  {id:"exhaust",label:"Exhaust",keywords:["exhaust","muffler","catalytic","pipe","oxygen sensor"]}
 ];
 const field={background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff",padding:10,width:"100%",boxSizing:"border-box"};
-function VehicleFitmentPanel(){
+function VehicleFitmentPanel({onVehicleChange=()=>{}}){
  const [vehicle,setVehicle]=useState({year:String(currentYear),make:"",model:"",trim:"",engine:"",vin:""});
  const [decoded,setDecoded]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const set=(key,value)=>setVehicle(v=>({...v,[key]:value}));
+ const set=(key,value)=>setVehicle(v=>{const next={...v,[key]:value};onVehicleChange(next);return next;});
  const decodeVin=async e=>{
   e.preventDefault();setError("");setNotice("");setDecoded(null);
   const vin=vehicle.vin.trim().toUpperCase();
@@ -32,7 +32,7 @@ function VehicleFitmentPanel(){
    const payload=await response.json(),r=payload?.Results?.[0];
    if(!r)throw new Error("No vehicle details were returned for this VIN.");
    const next={year:r.ModelYear||vehicle.year,make:r.Make||"",model:r.Model||"",trim:r.Trim||"",engine:[r.DisplacementL&&r.DisplacementL+"L",r.EngineModel].filter(Boolean).join(" ")};
-   setVehicle(v=>({...v,...next}));setDecoded({vin,details:next,body:r.BodyClass||"",drive:r.DriveType||"",transmission:r.TransmissionStyle||""});
+   setVehicle(v=>{const updated={...v,...next};onVehicleChange(updated);return updated;});setDecoded({vin,details:next,body:r.BodyClass||"",drive:r.DriveType||"",transmission:r.TransmissionStyle||""});
    setNotice("Basic vehicle details decoded from NHTSA vPIC. This does not verify parts fitment.");
   }catch(err){setError(err.message||"VIN decoding failed.");}
   finally{setBusy(false);}
@@ -58,13 +58,39 @@ function VehicleFitmentPanel(){
   </div>}
  </div>;
 }
+function RepairLinkHandoff({vehicle={}}){
+ const [partSearch,setPartSearch]=useState("");
+ const [notice,setNotice]=useState("");
+ const details=[vehicle.year,vehicle.make,vehicle.model,vehicle.trim].filter(Boolean).join(" ");
+ const handoff=[ "AutoIntel AI parts search handoff", "Vehicle: "+(details||"Not specified"), "Engine: "+(vehicle.engine||"Not specified"), "VIN: "+(vehicle.vin||"Not provided"), "Part / concern: "+(partSearch.trim()||"Not specified") ].join("\\n");
+ const copy=async()=>{
+  try{await navigator.clipboard.writeText(handoff);setNotice("Vehicle and part-search details copied. Paste them into RepairLink Shop.");}
+  catch{setNotice("Clipboard access was blocked. Select and copy the search details below.");}
+ };
+ return <section style={{...panel,marginTop:14}}>
+  <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}>
+   <div><h2 style={{color:gold,margin:"0 0 5px"}}>RepairLink Shop search connection</h2><p style={{color:"#aaa",fontSize:12,margin:0}}>Prepare this vehicle and parts request for your existing RepairLink account.</p></div>
+   <span style={{fontSize:11,color:"#e2c66b",border:"1px solid #57451d",borderRadius:20,padding:"5px 9px"}}>Account handoff · partner API pending</span>
+  </div>
+  <label style={{display:"block",color:gold,fontSize:12,marginTop:12}}>Part name, part number, or customer concern
+   <input value={partSearch} onChange={e=>setPartSearch(e.target.value)} placeholder="e.g. front lower control arm" style={{...field,marginTop:5}}/>
+  </label>
+  <div style={{background:"#0b0b0b",border:"1px solid #40351f",borderRadius:8,padding:10,marginTop:9,color:"#ddd",fontSize:12,whiteSpace:"pre-wrap"}}>{handoff}</div>
+  <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
+   <button type="button" onClick={copy} style={{padding:"10px 13px",border:0,borderRadius:8,background:gold,color:"#111",fontWeight:800,cursor:"pointer"}}>Copy search details</button>
+   <a href="https://www.repairlinkshop.com/Account/Login" target="_blank" rel="noopener noreferrer" style={{display:"inline-block",padding:"10px 13px",border:"1px solid #8a6d25",borderRadius:8,color:"#f0d477",textDecoration:"none",fontWeight:700}}>Open RepairLink Shop</a>
+  </div>
+  {notice&&<p role="status" style={{color:"#b8e5bd",fontSize:12,marginBottom:0}}>{notice}</p>}
+  <p style={{color:"#888",fontSize:11,marginBottom:0,marginTop:10}}>This is a secure manual handoff, not a live account connection. OEConnection controls software-to-software access; AutoIntel must complete its approved partner integration before it can retrieve RepairLink diagrams, dealer pricing, availability, or submit orders inside AutoIntel. Your RepairLink password is never requested or stored here.</p>
+ </section>;
+}
 export default function VehiclePartsExplorer({items=[],onAddToPurchaseOrder}){
- const [selected,setSelected]=useState("front"),[search,setSearch]=useState("");
+ const [selected,setSelected]=useState("front"),[search,setSearch]=useState("");\n const [vehicleProfile,setVehicleProfile]=useState({year:String(currentYear),make:"",model:"",trim:"",engine:"",vin:""});
  const group=groups.find(x=>x.id===selected)||groups[0];
  const matches=useMemo(()=>items.filter(item=>{const text=[item.description,item.category,item.part_number,item.sku].filter(Boolean).join(" ").toLowerCase();const groupMatch=group.keywords.some(k=>text.includes(k));return groupMatch&&(!search||text.includes(search.toLowerCase()));}),[items,group,search]);
  const hot=(id,x,y)=> <g key={id} role="button" tabIndex="0" aria-label={groups.find(g=>g.id===id)?.label} onClick={()=>setSelected(id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(id);}}} style={{cursor:"pointer"}}><circle cx={x} cy={y} r="17" fill={selected===id?"#d4af37":"#171717"} stroke={selected===id?"#fff":"#d4af37"} strokeWidth="2"/><circle cx={x} cy={y} r="5" fill={selected===id?"#111":"#d4af37"}/></g>;
  return <section style={{color:"#fff"}}>
-  <VehicleFitmentPanel/>
+  <VehicleFitmentPanel onVehicleChange={setVehicleProfile}/>\n  <RepairLinkHandoff vehicle={vehicleProfile}/>
   <section style={{...panel,marginTop:14}}>
    <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",alignItems:"center"}}><div><h2 style={{color:gold,margin:"0 0 5px"}}>Interactive vehicle parts diagram</h2><p style={{color:"#aaa",fontSize:12,margin:0}}>Choose a vehicle area to explore related inventory categories.</p></div><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Filter matching stock…" style={{...field,minWidth:190,width:"auto"}}/></div>
    <div style={{display:"grid",gridTemplateColumns:"minmax(0,1.25fr) minmax(220px,.75fr)",gap:14,marginTop:12}}>
