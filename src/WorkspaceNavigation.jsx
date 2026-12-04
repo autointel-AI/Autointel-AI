@@ -31,7 +31,7 @@ export default function WorkspaceNavigation({ section, onNavigate, orgType="deal
       if (["collections","profit_leaks"].includes(id) && !owner) return false;
       if (["finance","accounts"].includes(id) && !owner && permissions?.financials !== true) return false;
       const ownerExtras = ["executive","profit_leaks","finance","accounts","collections","team","data_import","ai_studio"];
-      if (allowed && !allowed.has(id) && !(owner && ownerExtras.includes(id)) && !(id === "team" && (ownerOrAdmin || permissions?.manage_team === true))) return false;
+      if (allowed && !allowed.has(id) && !(owner && ownerExtras.includes(id)) && !(id === "team" && (ownerOrAdmin || permissions?.manage_team === true)) && !(["finance","accounts"].includes(id) && permissions?.financials === true)) return false;
       if (role === "admin" && ["finance","accounts","collections","profit_leaks","subscriptions"].includes(id)) return false;
       if (!owner) {
         const required = permissionFor[id];
