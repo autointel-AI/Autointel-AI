@@ -214,8 +214,14 @@ function validateProviderQuote(
   ) {
     throw new Error("Provider response omitted required quote identity fields.");
   }
-  if (!Number.isFinite(quote.unitPrice) || quote.unitPrice < 0) {
-    throw new Error("Provider response contained an invalid price.");
+  const priceComponents = [
+    quote.unitPrice,
+    quote.coreCharge ?? 0,
+    quote.fees ?? 0,
+    quote.tax ?? 0,
+  ];
+  if (priceComponents.some((value) => !Number.isFinite(value) || value < 0)) {
+    throw new Error("Provider response contained an invalid price component.");
   }
   if (!Number.isFinite(Date.parse(quote.checkedAt))) {
     throw new Error("Provider response contained an invalid quote timestamp.");
@@ -225,6 +231,20 @@ function validateProviderQuote(
     (!Number.isInteger(quote.availableQuantity) || quote.availableQuantity < 0)
   ) {
     throw new Error("Provider response contained an invalid available quantity.");
+  }
+  if (!["in_stock", "limited", "backorder", "unavailable", "unknown"].includes(quote.availability)) {
+    throw new Error("Provider response contained an invalid availability status.");
+  }
+  if (!["verified", "unverified", "not_applicable"].includes(quote.fitmentStatus)) {
+    throw new Error("Provider response contained an invalid fitment status.");
+  }
+  if (quote.fitmentStatus === "verified" && !isNonEmptyString(quote.fitmentEvidence)) {
+    throw new Error("Verified fitment requires provider evidence.");
+  }
+  for (const timestamp of [quote.estimatedDeliveryAt, quote.expiresAt]) {
+    if (timestamp !== undefined && !Number.isFinite(Date.parse(timestamp))) {
+      throw new Error("Provider response contained an invalid optional timestamp.");
+    }
   }
   return quote;
 }
