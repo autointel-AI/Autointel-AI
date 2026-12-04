@@ -23,7 +23,7 @@ export default function VisualRepairCenter({org,user,supabase,role,onNavigate}){
   try{
    const safe=term.replace(/[%,()]/g," ").replace(/\\s+/g," ").trim();
    if(!safe)throw Error("Enter a part name or dealer part number.");
-   const rights=["open_commercial","customer_owned","permission_granted"];
+   const rights=["open_commercial","permission_granted"];
    const base=()=>supabase.from("parts_catalog_entries").select("id,manufacturer_name,dealer_part_number,part_name,category,description,verification_status,source_name,source_reference,source_rights_status,source_license,commercial_reuse_allowed,attribution_text").eq("verification_status","verified").eq("commercial_reuse_allowed",true).in("source_rights_status",rights).limit(30);
    const [byName,byNumber,byDescription]=await Promise.all([
     base().ilike("part_name","%"+safe+"%"),
