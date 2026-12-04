@@ -171,8 +171,9 @@ export default function CollisionSuite({ supabase, org, user, vehicles=[], branc
       addLabor("mechanical",area.mechanical_labor_hours,form.mechanical_labor_rate||95);
     }
     for(const entry of partMatches||[]){
-      const item=entry.matches?.[0]||null;
-      const quote=entry.quoteMatches?.[0]||null;
+      const choice=entry.selectedChoice||null;
+      const item=choice?.type==="inventory"?(entry.matches||[]).find(candidate=>candidate.id===choice.id)||null:(!choice?entry.matches?.[0]||null:null);
+      const quote=choice?.type==="quote"?(entry.quoteMatches||[]).find(candidate=>candidate.id===choice.id)||null:(!choice?entry.quoteMatches?.[0]||null:null);
       const description=item?.description||quote?.linkedItem?.description||entry.candidate.description||"Suggested component";
       const quoteLabel=quote?" — "+({oem:"OEM",aftermarket:"aftermarket",recycled:"recycled",unknown:"unclassified"}[quote.part_type||"unknown"])+" quote from "+quote.vendor_name:"";
       suggested.push({id:crypto.randomUUID(),operation:"part",description:description+quoteLabel,quantity:Number(entry.candidate.quantity||1),rate:Number(item?.unit_cost??quote?.unit_price??0),inventory_item_id:item?.id||"",part_number:item?.part_number||quote?.vendor_part_number||"",supplier_quote_id:quote?.id||null,supplier_part_type:quote?.part_type||null,supplier_name:quote?.vendor_name||null,fitment_check:"not_verified"});
