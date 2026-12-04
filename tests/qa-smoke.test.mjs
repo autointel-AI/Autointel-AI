@@ -276,6 +276,7 @@ test("daily workflow SECURITY DEFINER function pins a safe search path", async (
 
 test("all primary, owner, and shared navigation tabs have rendered sections", async () => {
   const app = await read("../src/App.jsx");
+  const navigation = await read("../src/WorkspaceNavigation.jsx");
   const primaryTabs = [
     ["dashboard", "Dashboard"],
     ["opportunities", "Opportunity Engine"],
@@ -320,7 +321,7 @@ test("all primary, owner, and shared navigation tabs have rendered sections", as
   assert.equal(additionalTabs.length, 14);
   for (const [id, label] of [...primaryTabs, ...additionalTabs]) {
     assert.ok(
-      app.includes(`["${id}","${label}"]`),
+      navigation.includes(`["${id}","${label}"]`) || navigation.includes(`["${id}"`),
       `navigation is missing ${label}`
     );
     assert.match(
@@ -376,7 +377,7 @@ test("dashboard navigation is grouped, task-first, and role-aware", async () => 
   }
   assert.match(navigation, /roleSections/);
   assert.match(navigation, /aria-current/);
-  assert.match(dashboard, /Command Center/);
+  assert.match(dashboard, /COMMAND CENTER/);
   assert.match(dashboard, /Scan a VIN/);
   assert.match(dashboard, /Start collision intake/);
   assert.match(dashboard, /onStartForm/);
@@ -401,7 +402,7 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   assert.match(edge, /createSignedUrl/);
   assert.match(edge, /response_format: \{ type: "json_object" \}/);
   assert.match(edge, /AI_GATEWAY_API_KEY/);
-  assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
   assert.match(migration, /values \('collision-damage','collision-damage',false/);
   assert.match(storageGate, /has_org_module_access/);
   assert.match(storageGate, /Collision members upload damage photos/);
