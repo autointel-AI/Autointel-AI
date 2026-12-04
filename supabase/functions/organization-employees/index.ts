@@ -169,7 +169,7 @@ Deno.serve(async (req: Request) => {
         .select("id,role,user_id").eq("id", membershipId).eq("organization_id", organizationId).maybeSingle();
       if (targetError || !target) return json({ error: "Employee membership was not found." }, 404);
       if (target.role === "owner" || target.user_id === user.id) return json({ error: "The owner's account title cannot be changed here." }, 403);
-      if (membership.role === "admin" && target.role === "admin") return json({ error: "Only the owner can change another admin's profile." }, 403);
+      if (target.role === "admin" && membership.role !== "owner") return json({ error: "Only the owner can change a company admin profile." }, 403);
       const { error: updateError } = await admin.from("organization_memberships")
         .update({ job_title: jobTitle }).eq("id", membershipId).eq("organization_id", organizationId);
       if (updateError) return json({ error: "Could not update this employee's job title." }, 500);
