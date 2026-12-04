@@ -58,7 +58,7 @@ function VehicleFitmentPanel(){
   </div>}
  </div>;
 }
-export default function VehiclePartsExplorer({items=[]}){
+export default function VehiclePartsExplorer({items=[],onAddToPurchaseOrder}){
  const [selected,setSelected]=useState("front"),[search,setSearch]=useState("");
  const group=groups.find(x=>x.id===selected)||groups[0];
  const matches=useMemo(()=>items.filter(item=>{const text=[item.description,item.category,item.part_number,item.sku].filter(Boolean).join(" ").toLowerCase();const groupMatch=group.keywords.some(k=>text.includes(k));return groupMatch&&(!search||text.includes(search.toLowerCase()));}),[items,group,search]);
@@ -86,7 +86,7 @@ export default function VehiclePartsExplorer({items=[]}){
     <div><div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>{groups.map(g=><button key={g.id} onClick={()=>setSelected(g.id)} style={{padding:"9px 8px",borderRadius:8,border:selected===g.id?"1px solid #f0d477":"1px solid #40351f",background:selected===g.id?"#3a2d0e":"#101010",color:selected===g.id?"#f0d477":"#ddd",fontSize:12,textAlign:"left",cursor:"pointer"}}>{g.label}</button>)}</div></div>
    </div>
    <div style={{borderTop:"1px solid #40351f",paddingTop:12,marginTop:12}}><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center"}}><strong style={{color:gold}}>{group.label}</strong><span style={{color:"#aaa",fontSize:12}}>{matches.length} matching inventory item(s)</span></div>
-    {matches.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:8,marginTop:10}}>{matches.slice(0,12).map(item=><div key={item.id} style={{background:"#0d0d0d",border:"1px solid #39301c",borderRadius:8,padding:10}}><strong>{item.description}</strong><div style={{color:"#aaa",fontSize:12,marginTop:4}}>{item.part_number||item.sku||"No part number"}</div><div style={{color:"#d4af37",fontSize:12,marginTop:4}}>On hand: {Number(item.on_hand||0)} · {item.location||"No location"}</div></div>)}</div>:<p style={{color:"#aaa",fontSize:13,marginBottom:0}}>No matching parts are currently listed in your inventory. You can add parts in the inventory section.</p>}
+    {matches.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:8,marginTop:10}}>{matches.slice(0,12).map(item=><div key={item.id} style={{background:"#0d0d0d",border:"1px solid #39301c",borderRadius:8,padding:10}}><strong>{item.description}</strong><div style={{color:"#aaa",fontSize:12,marginTop:4}}>{item.part_number||item.sku||"No part number"}</div><div style={{color:"#d4af37",fontSize:12,marginTop:4}}>On hand: {Number(item.on_hand||0)} · {item.location||"No location"}</div>{onAddToPurchaseOrder&&<button type="button" onClick={()=>onAddToPurchaseOrder(item)} style={{marginTop:9,width:"100%",padding:"8px 10px",border:0,borderRadius:7,background:"#d4af37",color:"#111",fontWeight:800,cursor:"pointer"}}>Add to draft purchase order</button>}</div>)}</div>:<p style={{color:"#aaa",fontSize:13,marginBottom:0}}>No matching parts are currently listed in your inventory. You can add parts in the inventory section.</p>}
    </div>
    <p style={{color:"#888",fontSize:11,marginBottom:0}}>This is a visual category navigator, not an OEM exploded-parts diagram or a fitment confirmation. Exact year/make/model/VIN fitment, OEM illustrations and superseded part numbers require a licensed catalog data source.</p>
   </section>
