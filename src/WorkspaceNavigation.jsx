@@ -18,9 +18,10 @@ const roleSections = {
   towing_company: new Set(["dashboard","tasks","copilot","tow","network","customers","subscriptions","settings"]),
 };
 
-export default function WorkspaceNavigation({ section, onNavigate, orgType="dealer", role="staff", isPlatformAdmin=false }) {
+export default function WorkspaceNavigation({ section, onNavigate, orgType="dealer", role="staff", permissions={}, isPlatformAdmin=false }) {
   const allowed = roleSections[orgType] || null;
-  const owner = ["owner","admin"].includes(role);
+  const owner = role === "owner";
+  const permissionFor = {dashboard:"dashboard",tasks:"tasks",opportunities:"sales",copilot:"dashboard",vehicles:"vehicles",auctions:"sales",vehicle_intel:"vehicles",vehicle_lifecycle:"vehicles",inspections:"vehicles",vin:"vehicles",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",parts:"parts",customers:"customers",rentals:"rentals",tow:"tow",branch_reports:"reports",time_clock:"tasks",settings:"manage_team",subscriptions:"subscriptions",executive:"reports",profit_leaks:"reports",finance:"financials",accounts:"financials",collections:"financials",acquisition_sales:"sales",appraisal_pricing:"sales",team:"manage_team",data_import:"vehicles",ai_studio:"manage_team"};
   const visibleGroups = groups.map(group => ({
     ...group,
     items: group.items.filter(([id]) => {
@@ -28,6 +29,11 @@ export default function WorkspaceNavigation({ section, onNavigate, orgType="deal
       if (["finance","accounts","collections"].includes(id) && !owner) return false;
       const ownerExtras = ["executive","profit_leaks","finance","accounts","collections","team","data_import","ai_studio"];
       if (allowed && !allowed.has(id) && !(owner && ownerExtras.includes(id))) return false;
+      if (role === "admin" && ["finance","accounts","collections","subscriptions"].includes(id)) return false;
+      if (!owner) {
+        const required = permissionFor[id];
+        if (Array.isArray(required) ? !required.some(key => permissions?.[key] === true) : required && permissions?.[required] !== true) return false;
+      }
       return true;
     }),
   })).filter(group => group.items.length);
