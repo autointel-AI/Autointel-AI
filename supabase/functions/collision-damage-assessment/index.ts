@@ -45,14 +45,28 @@ Deno.serve(async (req: Request) => {
 
     const { data: membership, error: membershipError } = await db.from("organization_memberships")
       .select("role").eq("organization_id", organizationId).eq("user_id", authData.user.id).maybeSingle();
-    if (membershipError || !membership || !["owner","admin","body_shop","technician"].includes(String(membership.role))) {
-      return json({ error: "Your workspace role cannot run collision damage assessments." }, 403);
+    if (membershipError || !membership) return json({ error: "You do not have access to this workspace." }, 403);
+    let hasCollisionPermission = ["owner","admin"].includes(String(membership.role));
+    if (!hasCollisionPermission) {
+      const { data: profile, error: profileError } = await db.from("organization_member_permissions")
+        .select("permissions").eq("organization_id", organizationId).eq("user_id", authData.user.id).maybeSingle();
+      if (profileError) return json({ error: "Could not verify your collision permissions." }, 500);
+      hasCollisionPermission = profile?.permissions?.collision === true;
     }
+    if (!hasCollisionPermission) return json({ error: "Your employee profile does not include collision assessment access." }, 403);
 
     const { data: damageCase, error: caseError } = await db.from("collision_damage_cases")
       .select("id,organization_id,customer_name,vin,vehicle_year,vehicle_make,vehicle_model,vehicle_trim,mileage,branch_id")
       .eq("id", damageCaseId).eq("organization_id", organizationId).single();
     if (caseError || !damageCase) return json({ error: "Damage case not found or not accessible." }, 404);
+    if (damageCase.branch_id && !["owner","admin"].includes(String(membership.role))) {
+      const { data: branchAccess, error: branchError } = await db.from("organization_branch_memberships")
+        .select("id,department").eq("organization_id", organizationId)
+        .eq("branch_id", damageCase.branch_id).eq("user_id", authData.user.id).maybeSingle();
+      if (branchError || !branchAccess || !["general","collision","body_shop"].includes(String(branchAccess.department || "general"))) {
+        return json({ error: "This damage case belongs to a branch you are not assigned to." }, 403);
+      }
+    }
 
     const { data: photos, error: photoError } = await db.from("collision_damage_photos")
       .select("storage_path,content_type,view_label").eq("damage_case_id", damageCaseId)
