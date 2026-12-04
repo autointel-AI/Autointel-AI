@@ -1,0 +1,148 @@
+import React, { useEffect, useMemo, useState } from "react";
+
+const gold="#d4af37";
+const panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:16};
+const field={width:"100%",boxSizing:"border-box",padding:11,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"};
+const primary={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:8,padding:"11px 15px",fontWeight:800,cursor:"pointer"};
+const secondary={background:"#211b0d",color:"#f0d477",border:"1px solid #765c20",borderRadius:8,padding:"10px 13px",fontWeight:700,cursor:"pointer"};
+const money=n=>"$"+Number(n||0).toFixed(2);
+const words=value=>String(value||"").toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2);
+
+export default function CollisionDamageIntake({supabase,org,user,vehicles=[],customers=[],branches=[],partsInventory=[],role,onBuildEstimate=()=>{}}){
+ const [details,setDetails]=useState({branch_id:"",customer_id:"",customer_name:"",customer_phone:"",vehicle_id:"",vin:"",vehicle_year:"",vehicle_make:"",vehicle_model:"",vehicle_trim:"",mileage:""});
+ const [files,setFiles]=useState([]);
+ const [previews,setPreviews]=useState([]);
+ const [caseRecord,setCaseRecord]=useState(null);
+ const [assessment,setAssessment]=useState(null);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const canCreate=["owner","admin","body_shop","technician"].includes(role);
+ useEffect(()=>{
+  const urls=files.map(file=>URL.createObjectURL(file));
+  setPreviews(urls);
+  return ()=>urls.forEach(url=>URL.revokeObjectURL(url));
+ },[files]);
+ const set=(key,value)=>setDetails(old=>({...old,[key]:value}));
+ const chooseCustomer=id=>{
+  const customer=customers.find(x=>x.id===id);
+  setDetails(old=>({...old,customer_id:id,customer_name:customer?.display_name||old.customer_name,customer_phone:customer?.phone||old.customer_phone}));
+ };
+ const chooseVehicle=id=>{
+  const vehicle=vehicles.find(x=>x.id===id);
+  setDetails(old=>({...old,vehicle_id:id,vin:vehicle?.vin||old.vin,vehicle_year:vehicle?.year||"",vehicle_make:vehicle?.make||"",vehicle_model:vehicle?.model||"",vehicle_trim:vehicle?.trim||"",mileage:vehicle?.mileage||""}));
+ };
+ const partMatches=useMemo(()=>{
+  if(!assessment?.damage_areas)return [];
+  return assessment.damage_areas.flatMap(area=>(area.parts_to_check||[]).map(candidate=>{
+   const query=typeof candidate==="string"?candidate:candidate.description||"";
+   const tokens=words(query);
+   const matches=partsInventory.filter(item=>{
+    const hay=words([item.description,item.category,item.part_number,item.sku].join(" "));
+    return tokens.some(token=>hay.includes(token))&&item.is_active!==false;
+   }).slice(0,4);
+   return {area:area.panel||area.area||"Vehicle",candidate:typeof candidate==="string"?{description:candidate}:candidate,matches};
+  }));
+ },[assessment,partsInventory]);
+ const startAssessment=async()=>{
+  setError("");setNotice("");setAssessment(null);
+  if(!canCreate){setError("Your workspace role cannot create collision damage cases.");return;}
+  if(!org?.id||!user?.id){setError("Sign in to a collision-enabled workspace first.");return;}
+  if(!details.customer_name.trim()){setError("Enter the customer name before starting the damage intake.");return;}
+  if(!files.length){setError("Take or upload at least one clear damage photo.");return;}
+  if(files.length>12){setError("Upload no more than 12 photos per damage case.");return;}
+  const invalid=files.find(file=>!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>15*1024*1024);
+  if(invalid){setError("Use JPG, PNG or WebP photos up to 15 MB each.");return;}
+  setBusy(true);
+  let createdCase=null;
+  try{
+   const insert=await supabase.from("collision_damage_cases").insert({
+    organization_id:org.id,created_by:user.id,branch_id:details.branch_id||null,
+    customer_id:details.customer_id||null,customer_name:details.customer_name.trim(),customer_phone:details.customer_phone||null,
+    vehicle_id:details.vehicle_id||null,vin:details.vin.trim().toUpperCase()||null,
+    vehicle_year:details.vehicle_year?Number(details.vehicle_year):null,vehicle_make:details.vehicle_make||null,
+    vehicle_model:details.vehicle_model||null,vehicle_trim:details.vehicle_trim||null,
+    mileage:details.mileage?Number(details.mileage):null,status:"intake"
+   }).select("*").single();
+   if(insert.error)throw insert.error;
+   createdCase=insert.data;setCaseRecord(createdCase);
+   for(let index=0;index<files.length;index++){
+    const file=files[index];
+    const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+    const path=org.id+"/"+createdCase.id+"/"+crypto.randomUUID()+"."+ext;
+    const uploaded=await supabase.storage.from("collision-damage").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploaded.error)throw uploaded.error;
+    const saved=await supabase.from("collision_damage_photos").insert({
+     organization_id:org.id,damage_case_id:createdCase.id,storage_path:path,
+     original_filename:file.name||("damage-photo-"+(index+1)+"."+ext),content_type:file.type,size_bytes:file.size,
+     view_label:"Photo "+(index+1),created_by:user.id
+    });
+    if(saved.error)throw saved.error;
+   }
+   await supabase.from("collision_damage_cases").update({status:"photos_uploaded",updated_at:new Date().toISOString()}).eq("id",createdCase.id).eq("organization_id",org.id);
+   const result=await supabase.functions.invoke("collision-damage-assessment",{body:{organizationId:org.id,damageCaseId:createdCase.id}});
+   if(result.error)throw new Error(result.error.message||"The AI assessment service could not be reached.");
+   if(result.data?.error)throw new Error(result.data.error);
+   const next=result.data?.assessment;
+   if(!next||!Array.isArray(next.damage_areas))throw new Error("The AI service returned an incomplete damage assessment.");
+   setAssessment(next);
+   setCaseRecord(old=>({...old,status:"analysed",ai_assessment:next}));
+   setNotice("Photos saved securely. AI visual assessment completed. Review every suggested operation and price before presenting the estimate.");
+  }catch(e){
+   setError((e.message||"Could not complete damage intake.")+(createdCase?" Photos/case may already be saved. You can retry the assessment after checking the case.":""));
+  }finally{setBusy(false);}
+ };
+ const buildEstimate=()=>{
+  if(!caseRecord||!assessment)return;
+  onBuildEstimate({damageCase:caseRecord,assessment,partMatches});
+ };
+ return <section style={{...panel,marginBottom:18}}>
+  <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
+   <div><div style={{color:gold,fontSize:10,fontWeight:800,letterSpacing:1.4}}>AI-ASSISTED DAMAGE INTAKE</div><h2 style={{margin:"6px 0",fontSize:21}}>Photograph damage · Build a repair estimate</h2><p style={{margin:0,color:"#999",fontSize:12}}>Capture clear photos from several angles. AutoIntel will prepare a visual damage review and draft repair operations.</p></div>
+   <span style={{border:"1px solid #57451d",borderRadius:30,padding:"6px 10px",fontSize:11,color:"#e8d184"}}>Private photo storage</span>
+  </div>
+  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10,marginTop:15}}>
+   <label style={{color:gold,fontSize:12}}>Branch<select style={field} value={details.branch_id} onChange={e=>set("branch_id",e.target.value)}><option value="">Workspace-wide</option>{branches.filter(b=>b.is_active).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+   <label style={{color:gold,fontSize:12}}>Existing customer<select style={field} value={details.customer_id} onChange={e=>chooseCustomer(e.target.value)}><option value="">New / not linked</option>{customers.map(c=><option key={c.id} value={c.id}>{c.display_name}</option>)}</select></label>
+   <label style={{color:gold,fontSize:12}}>Customer name *<input style={field} value={details.customer_name} onChange={e=>set("customer_name",e.target.value)} placeholder="Customer name"/></label>
+   <label style={{color:gold,fontSize:12}}>Phone<input style={field} value={details.customer_phone} onChange={e=>set("customer_phone",e.target.value)} placeholder="Phone number"/></label>
+   <label style={{color:gold,fontSize:12}}>Vehicle in inventory<select style={field} value={details.vehicle_id} onChange={e=>chooseVehicle(e.target.value)}><option value="">Enter vehicle details manually</option>{vehicles.map(v=><option key={v.id} value={v.id}>{[v.year,v.make,v.model].filter(Boolean).join(" ")} · {v.vin}</option>)}</select></label>
+   <label style={{color:gold,fontSize:12}}>VIN<input style={field} value={details.vin} onChange={e=>set("vin",e.target.value.toUpperCase())} maxLength={17} placeholder="17-character VIN"/></label>
+   <label style={{color:gold,fontSize:12}}>Year<input style={field} type="number" value={details.vehicle_year} onChange={e=>set("vehicle_year",e.target.value)} placeholder="Year"/></label>
+   <label style={{color:gold,fontSize:12}}>Make<input style={field} value={details.vehicle_make} onChange={e=>set("vehicle_make",e.target.value)} placeholder="Make"/></label>
+   <label style={{color:gold,fontSize:12}}>Model<input style={field} value={details.vehicle_model} onChange={e=>set("vehicle_model",e.target.value)} placeholder="Model"/></label>
+   <label style={{color:gold,fontSize:12}}>Trim<input style={field} value={details.vehicle_trim} onChange={e=>set("vehicle_trim",e.target.value)} placeholder="Trim"/></label>
+   <label style={{color:gold,fontSize:12}}>Mileage<input style={field} type="number" value={details.mileage} onChange={e=>set("mileage",e.target.value)} placeholder="Mileage"/></label>
+  </div>
+  <div style={{marginTop:15,padding:14,border:"1px dashed #806526",borderRadius:10,background:"#100e09"}}>
+   <label style={{display:"block",color:gold,fontWeight:700,fontSize:13}}>Take or upload damage photos</label>
+   <p style={{color:"#999",fontSize:11,margin:"5px 0 10px"}}>Recommended: front, rear, driver side, passenger side, close-ups, and any dashboard warning lights. Avoid faces and personal documents.</p>
+   <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))} style={{color:"#ddd",maxWidth:"100%"}}/>
+   {previews.length>0&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(105px,1fr))",gap:8,marginTop:12}}>
+    {previews.map((url,index)=><div key={url} style={{border:"1px solid #57451d",borderRadius:8,overflow:"hidden",background:"#080808"}}><img src={url} alt={"Damage photo "+(index+1)} style={{width:"100%",height:90,objectFit:"cover",display:"block"}}/><div style={{padding:6,fontSize:10,color:"#aaa"}}>Photo {index+1} · {Math.round(files[index].size/1024)} KB</div></div>)}
+   </div>}
+  </div>
+  <div style={{display:"flex",gap:9,flexWrap:"wrap",marginTop:13}}>
+   <button type="button" disabled={busy||!canCreate} onClick={startAssessment} style={{...primary,opacity:busy||!canCreate?.55:1}}>{busy?"Uploading & analyzing…":"Save photos & analyze damage"}</button>
+   {assessment&&<button type="button" onClick={buildEstimate} style={secondary}>Create estimate from analysis</button>}
+   {assessment&&<button type="button" onClick={()=>{setAssessment(null);setCaseRecord(null);setFiles([]);setNotice("");setError("");}} style={{...secondary,background:"#151515",color:"#ccc",borderColor:"#444"}}>New damage case</button>}
+  </div>
+  {error&&<p role="alert" style={{color:"#ff9999",fontSize:12}}>{error}</p>}
+  {notice&&<p role="status" style={{color:"#b8e5bd",fontSize:12}}>{notice}</p>}
+  {assessment&&<div style={{marginTop:15,padding:15,background:"#0b0b0b",border:"1px solid #6b5422",borderRadius:10}}>
+   <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><strong style={{color:gold}}>AI visual damage review</strong><span style={{fontSize:11,color:"#aaa"}}>Case {caseRecord?.id?.slice(0,8)} · Preliminary only</span></div>
+   <p style={{color:"#ddd",fontSize:13,lineHeight:1.55}}>{assessment.summary}</p>
+   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:10}}><span style={{padding:"5px 8px",borderRadius:20,background:"#211b0d",color:"#f0d477",fontSize:11}}>Severity: {assessment.overall_severity||"Needs review"}</span><span style={{padding:"5px 8px",borderRadius:20,background:"#171717",color:"#ccc",fontSize:11}}>Confidence: {assessment.confidence||"Not rated"}</span></div>
+   {(assessment.safety_notes||[]).length>0&&<div style={{padding:10,border:"1px solid #754b29",borderRadius:8,marginBottom:10}}><strong style={{color:"#f0b16c",fontSize:12}}>Safety / hidden-damage checks</strong>{assessment.safety_notes.map((x,i)=><p key={i} style={{margin:"5px 0 0",color:"#ccc",fontSize:12}}>{x}</p>)}</div>}
+   <div style={{display:"grid",gap:8}}>
+    {assessment.damage_areas.map((area,index)=><div key={index} style={{padding:10,background:"#151515",borderRadius:8,border:"1px solid #342b1b"}}>
+     <strong style={{color:"#f0d477",fontSize:13}}>{area.panel||area.area||"Damage area"} · {area.severity||"Review"}</strong>
+     <p style={{color:"#ccc",fontSize:12,margin:"5px 0"}}>{area.damage_type||"Visible damage"} — {area.repair_action||"Needs technician inspection"}</p>
+     <div style={{fontSize:11,color:"#999"}}>Body {Number(area.body_labor_hours||0).toFixed(1)} h · Paint {Number(area.paint_labor_hours||0).toFixed(1)} h · Mechanical {Number(area.mechanical_labor_hours||0).toFixed(1)} h</div>
+    </div>)}
+   </div>
+   {partMatches.length>0&&<div style={{marginTop:12}}><strong style={{color:gold,fontSize:13}}>Parts locator · dealership inventory</strong>{partMatches.map((entry,index)=><div key={index} style={{padding:"9px 0",borderBottom:"1px solid #2b261c"}}><div style={{fontSize:12,color:"#ddd"}}>{entry.area}: {entry.candidate.description}</div>{entry.matches.length?entry.matches.map(item=><div key={item.id} style={{fontSize:11,color:"#9fdaa7",marginTop:4}}>{item.description} · {item.part_number||item.sku||"No part number"} · {money(item.unit_cost)} · Stock {item.on_hand}</div>):<div style={{fontSize:11,color:"#e0bd72",marginTop:4}}>No matching item in this shop's stock. Get an authorized supplier quote and verify OEM fitment.</div>}</div>)}</div>}
+   <p style={{fontSize:11,color:"#888",marginBottom:0}}>This AI review is based only on visible photos. It cannot confirm hidden structural damage, calibration needs, airbag condition, repair procedures, exact part fitment, or insurer-approved pricing. A qualified estimator must inspect and approve the final estimate.</p>
+  </div>}
+ </section>;
+}
