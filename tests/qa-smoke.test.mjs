@@ -272,7 +272,7 @@ test("daily workflow SECURITY DEFINER function pins a safe search path", async (
   assert.match(migration, /SET search_path = pg_catalog, public, pg_temp/i);
 });
 
-test("all 20 primary navigation tabs have a corresponding rendered section", async () => {
+test("all primary, owner, and shared navigation tabs have rendered sections", async () => {
   const app = await read("../src/App.jsx");
   const primaryTabs = [
     ["dashboard", "Dashboard"],
@@ -296,12 +296,29 @@ test("all 20 primary navigation tabs have a corresponding rendered section", asy
     ["subscriptions", "Subscriptions"],
     ["settings", "Settings"],
   ];
+  const additionalTabs = [
+    ["executive", "Owner Command Center"],
+    ["profit_leaks", "Profit Leak Detector"],
+    ["finance", "Financial Intelligence"],
+    ["accounts", "Receivables & Payables"],
+    ["collections", "Collections & Payments"],
+    ["acquisition_sales", "Acquisition & Sales"],
+    ["appraisal_pricing", "Appraisal & Pricing"],
+    ["team", "Employees"],
+    ["data_import", "Data Import"],
+    ["ai_studio", "AI Studio"],
+    ["tasks", "Tasks"],
+    ["visual_repair", "Diagrams & Repair"],
+    ["copilot", "AI Copilot"],
+    ["platform_admin", "Platform Admin"],
+  ];
 
   assert.equal(primaryTabs.length, 20);
-  for (const [id, label] of primaryTabs) {
+  assert.equal(additionalTabs.length, 14);
+  for (const [id, label] of [...primaryTabs, ...additionalTabs]) {
     assert.ok(
       app.includes(`["${id}","${label}"]`),
-      `primary navigation is missing ${label}`
+      `navigation is missing ${label}`
     );
     assert.match(
       app,
