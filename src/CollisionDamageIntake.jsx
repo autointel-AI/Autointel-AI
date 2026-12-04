@@ -44,6 +44,16 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
    return {area:area.panel||area.area||"Vehicle",candidate:typeof candidate==="string"?{description:candidate}:candidate,matches};
   }));
  },[assessment,partsInventory]);
+ const costPreview=useMemo(()=>{
+  const areas=assessment?.damage_areas||[];
+  const body=areas.reduce((sum,area)=>sum+Number(area.body_labor_hours||0),0)*75;
+  const paint=areas.reduce((sum,area)=>sum+Number(area.paint_labor_hours||0),0)*75;
+  const mechanical=areas.reduce((sum,area)=>sum+Number(area.mechanical_labor_hours||0),0)*95;
+  const parts=partMatches.reduce((sum,entry)=>sum+Number(entry.matches[0]?.unit_cost||0)*Number(entry.candidate.quantity||1),0);
+  const unpriced=partMatches.filter(entry=>!entry.matches.length).length;
+  const tax=parts*0.10;
+  return {body,paint,mechanical,parts,tax,total:body+paint+mechanical+parts+tax,unpriced};
+ },[assessment,partMatches]);
  const startAssessment=async()=>{
   setError("");setNotice("");setAssessment(null);
   if(!canCreate){setError("Your workspace role cannot create collision damage cases.");return;}
@@ -123,7 +133,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
    </div>}
   </div>
   <div style={{display:"flex",gap:9,flexWrap:"wrap",marginTop:13}}>
-   <button type="button" disabled={busy||!canCreate} onClick={startAssessment} style={{...primary,opacity:busy||!canCreate?.55:1}}>{busy?"Uploading & analyzing…":"Save photos & analyze damage"}</button>
+   <button type="button" disabled={busy||!canCreate} onClick={startAssessment} style={{...primary,opacity:(busy||!canCreate)?0.55:1}}>{busy?"Uploading & analyzing…":"Save photos & analyze damage"}</button>
    {assessment&&<button type="button" onClick={buildEstimate} style={secondary}>Create estimate from analysis</button>}
    {assessment&&<button type="button" onClick={()=>{setAssessment(null);setCaseRecord(null);setFiles([]);setNotice("");setError("");}} style={{...secondary,background:"#151515",color:"#ccc",borderColor:"#444"}}>New damage case</button>}
   </div>
@@ -134,6 +144,10 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
    <p style={{color:"#ddd",fontSize:13,lineHeight:1.55}}>{assessment.summary}</p>
    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:10}}><span style={{padding:"5px 8px",borderRadius:20,background:"#211b0d",color:"#f0d477",fontSize:11}}>Severity: {assessment.overall_severity||"Needs review"}</span><span style={{padding:"5px 8px",borderRadius:20,background:"#171717",color:"#ccc",fontSize:11}}>Confidence: {assessment.confidence||"Not rated"}</span></div>
    {(assessment.safety_notes||[]).length>0&&<div style={{padding:10,border:"1px solid #754b29",borderRadius:8,marginBottom:10}}><strong style={{color:"#f0b16c",fontSize:12}}>Safety / hidden-damage checks</strong>{assessment.safety_notes.map((x,i)=><p key={i} style={{margin:"5px 0 0",color:"#ccc",fontSize:12}}>{x}</p>)}</div>}
+   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(135px,1fr))",gap:8,marginBottom:12}}>
+    {[["Body labor",costPreview.body],["Paint labor",costPreview.paint],["Mechanical labor",costPreview.mechanical],["Matched parts cost",costPreview.parts],["Estimated tax",costPreview.tax],["Preliminary total",costPreview.total]].map(([title,value])=><div key={title} style={{padding:10,background:"#171717",border:"1px solid #342b1b",borderRadius:8}}><div style={{fontSize:10,color:"#999"}}>{title}</div><strong style={{display:"block",color:title==="Preliminary total"?gold:"#eee",fontSize:16,marginTop:4}}>{money(value)}</strong></div>)}
+   </div>
+   {costPreview.unpriced>0&&<p style={{fontSize:11,color:"#e0bd72"}}>{costPreview.unpriced} suggested part item(s) have no match in this shop's inventory and need a supplier quote. This total is incomplete.</p>}
    <div style={{display:"grid",gap:8}}>
     {assessment.damage_areas.map((area,index)=><div key={index} style={{padding:10,background:"#151515",borderRadius:8,border:"1px solid #342b1b"}}>
      <strong style={{color:"#f0d477",fontSize:13}}>{area.panel||area.area||"Damage area"} · {area.severity||"Review"}</strong>
@@ -142,7 +156,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
     </div>)}
    </div>
    {partMatches.length>0&&<div style={{marginTop:12}}><strong style={{color:gold,fontSize:13}}>Parts locator · dealership inventory</strong>{partMatches.map((entry,index)=><div key={index} style={{padding:"9px 0",borderBottom:"1px solid #2b261c"}}><div style={{fontSize:12,color:"#ddd"}}>{entry.area}: {entry.candidate.description}</div>{entry.matches.length?entry.matches.map(item=><div key={item.id} style={{fontSize:11,color:"#9fdaa7",marginTop:4}}>{item.description} · {item.part_number||item.sku||"No part number"} · {money(item.unit_cost)} · Stock {item.on_hand}</div>):<div style={{fontSize:11,color:"#e0bd72",marginTop:4}}>No matching item in this shop's stock. Get an authorized supplier quote and verify OEM fitment.</div>}</div>)}</div>}
-   <p style={{fontSize:11,color:"#888",marginBottom:0}}>This AI review is based only on visible photos. It cannot confirm hidden structural damage, calibration needs, airbag condition, repair procedures, exact part fitment, or insurer-approved pricing. A qualified estimator must inspect and approve the final estimate.</p>
+   <p style={{fontSize:11,color:"#888",marginBottom:0}}>This is a preliminary planning total using default body/paint rates of $75/hr, mechanical rate of $95/hr, matched on-hand inventory cost, and 10% parts tax. It is not a customer quote or insurer estimate. Photo review cannot confirm hidden structural damage, calibration needs, airbag condition, repair procedures, exact part fitment, or insurer-approved pricing. A qualified estimator must inspect and approve the final estimate.</p>
   </div>}
  </section>;
 }
