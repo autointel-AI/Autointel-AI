@@ -3,7 +3,7 @@
 ## Dealer and shop workflow
 
 1. A collision-enabled shop opens **Collision Center → AI-Assisted Damage Intake**.
-2. The employee selects the branch, customer and vehicle (or enters vehicle details), then captures up to eight photos from multiple angles.
+2. The employee selects the branch, customer and vehicle (or enters vehicle details), captures up to eight photos from multiple angles, and confirms permission to submit the images for AI review.
 3. Large images and iPhone HEIC photos are converted/compressed in the browser to JPEG before upload.
 4. Photos are stored in the private `collision-damage` Supabase Storage bucket. Object paths include organization and case IDs.
 5. The authenticated `collision-damage-assessment` Edge Function checks the user's organization role and row-level access, downloads only that case's private photos, and sends them to Vercel AI Gateway.
