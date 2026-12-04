@@ -246,7 +246,7 @@ export default function App(){
   if(orgRole==="owner")return true;
   if(id==="platform_admin")return isPlatformAdmin;
   if(["ai_studio","settings","executive","acquisition_sales","appraisal_pricing"].includes(id))return ["owner","admin"].includes(orgRole);
-  if(id==="subscriptions"&&orgRole!=="owner")return false;
+  if(["subscriptions","collections"].includes(id)&&orgRole!=="owner")return false;
   if(["finance","accounts","collections","profit_leaks"].includes(id)&&orgRole==="admin")return false;
   const required=sectionPermissions[id];
   if(!required)return true;
@@ -272,8 +272,8 @@ export default function App(){
   if(section==="network")return <NetworkCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
   if(section==="opportunities")return <OpportunityEngine supabase={supabase} org={org} user={user} data={data} onNavigate={setSection}/>;
   if(section==="executive")return <ExecutiveManager supabase={supabase} org={org} user={user} role={orgRole} data={data} onNavigate={setSection}/>;
-  if(section==="finance")return <FinancialCenter supabase={supabase} org={org} user={user} role={orgRole} data={data}/>;
-  if(section==="accounts")return <AccountsCenter supabase={supabase} org={org} user={user} role={orgRole} data={data}/>;
+  if(section==="finance")return <FinancialCenter supabase={supabase} org={org} user={user} role={orgRole} data={data} permissions={orgPermissions}/>;
+  if(section==="accounts")return <AccountsCenter supabase={supabase} org={org} user={user} role={orgRole} data={data} permissions={orgPermissions}/>;
   if(section==="collections")return <CollectionsCenter supabase={supabase} org={org} user={user} role={orgRole} branches={data.branches||[]}/>;
   if(section==="tasks")return <TaskCenter supabase={supabase} org={org} user={user} branches={data.branches||[]}/>;
   if(section==="ai_studio")return ["owner","admin"].includes(orgRole)?<AIStudio supabase={supabase} org={org} user={user} role={orgRole}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Organization owner or admin access is required.</p></div>;
