@@ -4,7 +4,7 @@ const prompts=["Prepare today's manager briefing","Build my top 10 follow-up pri
 const openStatus=value=>!["completed","complete","closed","cancelled","canceled","returned","paid","void"].includes(String(value||"").toLowerCase());
 const dateLabel=value=>value?new Date(value).toLocaleString(): "No due date";
 const money=value=>Number(value||0).toLocaleString(undefined,{style:"currency",currency:"USD"});
-export default function AICopilot({org,user,supabase,role}){
+export default function AICopilot({org,user,supabase,role,permissions={}}){
  const [question,setQuestion]=useState("Give me a business overview.");
  const [messages,setMessages]=useState([]),[conversations,setConversations]=useState([]),[conversationId,setConversationId]=useState(null);
  const [loading,setLoading]=useState(false),[historyLoading,setHistoryLoading]=useState(true),[error,setError]=useState(""),[usage,setUsage]=useState(null);
@@ -23,23 +23,24 @@ export default function AICopilot({org,user,supabase,role}){
  },[org?.id,supabase,canManage]);
  const loadWorkflow=useCallback(async()=>{
   if(!org?.id)return;setWorkflowLoading(true);setWorkflowError("");
-  const specs=[
-   ["tasks",supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,branch_id,completed_at,created_at").eq("organization_id",org.id).order("due_at",{ascending:true}).limit(50)],
-   ["documents",supabase.from("ar_ap_documents").select("id,direction,document_number,party_name,due_date,total_amount,document_status,description").eq("organization_id",org.id).eq("document_status","open").order("due_date",{ascending:true}).limit(50)],
-   ["rentals",supabase.from("rental_contracts").select("id,customer_name,due_at,status,vehicle_id").eq("organization_id",org.id).in("status",["active","overdue","open"]).order("due_at",{ascending:true}).limit(30)],
-   ["parts",supabase.from("parts_inventory").select("id,sku,part_number,description,on_hand,reorder_point,is_active").eq("organization_id",org.id).eq("is_active",true).order("on_hand",{ascending:true}).limit(50)],
-   ["approvals",supabase.from("ai_action_approvals").select("id,requested_by,action_type,action_payload,status,reviewed_by,reviewed_at,created_at,expires_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(40)],
-   ["schedules",supabase.from("follow_up_schedules").select("id,title,description,department,priority,assigned_to,frequency,next_run_at,is_active,last_generated_at").eq("organization_id",org.id).order("next_run_at",{ascending:true}).limit(40)],
-   ["notifications",supabase.from("user_notifications").select("id,notification_type,title,message,entity_type,entity_id,read_at,created_at").eq("organization_id",org.id).eq("user_id",user.id).order("created_at",{ascending:false}).limit(30)],
-   ["branches",supabase.from("organization_branches").select("id,name,branch_code,city,region,phone,is_primary,is_active").eq("organization_id",org.id).order("is_primary",{ascending:false}).order("name",{ascending:true})],
-  ];
+  const specs=[];
+  if(permissions.tasks===true)specs.push(["tasks",supabase.from("business_tasks").select("id,title,description,department,priority,status,due_at,assigned_to,branch_id,completed_at,created_at").eq("organization_id",org.id).order("due_at",{ascending:true}).limit(50)]);
+  if(permissions.financials===true)specs.push(["documents",supabase.from("ar_ap_documents").select("id,direction,document_number,party_name,due_date,total_amount,document_status,description").eq("organization_id",org.id).eq("document_status","open").order("due_date",{ascending:true}).limit(50)]);
+  if(permissions.rentals===true)specs.push(["rentals",supabase.from("rental_contracts").select("id,customer_name,due_at,status,vehicle_id").eq("organization_id",org.id).in("status",["active","overdue","open"]).order("due_at",{ascending:true}).limit(30)]);
+  if(permissions.parts===true)specs.push(["parts",supabase.from("parts_inventory").select("id,sku,part_number,description,on_hand,reorder_point,is_active").eq("organization_id",org.id).eq("is_active",true).order("on_hand",{ascending:true}).limit(50)]);
+  if(canManage){
+   specs.push(["approvals",supabase.from("ai_action_approvals").select("id,requested_by,action_type,action_payload,status,reviewed_by,reviewed_at,created_at,expires_at").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(40)]);
+   specs.push(["schedules",supabase.from("follow_up_schedules").select("id,title,description,department,priority,assigned_to,frequency,next_run_at,is_active,last_generated_at").eq("organization_id",org.id).order("next_run_at",{ascending:true}).limit(40)]);
+  }
+  specs.push(["notifications",supabase.from("user_notifications").select("id,notification_type,title,message,entity_type,entity_id,read_at,created_at").eq("organization_id",org.id).eq("user_id",user.id).order("created_at",{ascending:false}).limit(30)]);
+  if(permissions.tasks===true||canManage)specs.push(["branches",supabase.from("organization_branches").select("id,name,branch_code,city,region,phone,is_primary,is_active").eq("organization_id",org.id).order("is_primary",{ascending:false}).order("name",{ascending:true})]);
   const results=await Promise.all(specs.map(async([key,query])=>({key,...await query})));
   const next={tasks:[],documents:[],rentals:[],parts:[],team:[],invites:[],branches:[],approvals:[],schedules:[],notifications:[]},issues=[];
   results.forEach(({key,data,error})=>{if(error)issues.push(key+": "+error.message);else next[key]=data||[];});
   if(canManage){const {data:employeeData,error:employeeError}=await supabase.functions.invoke("organization-employees",{body:{action:"list",organization_id:org.id}});if(employeeError||employeeData?.error)issues.push("team: "+(employeeError?.message||employeeData?.error||"Could not load employee directory."));else{next.team=employeeData?.members||[];next.invites=employeeData?.invites||[];}}
   setWorkflow(next);if(issues.length)setWorkflowError("Some workflow panels could not load: "+issues.join(" · "));
   setWorkflowLoading(false);
- },[org?.id,supabase,canManage,user?.id]);
+ },[org?.id,supabase,canManage,user?.id,permissions]);
  useEffect(()=>{setMessages([]);setConversationId(null);loadConversations();},[loadConversations]);
  useEffect(()=>{loadWorkflow();},[loadWorkflow]);
  const now=Date.now();
