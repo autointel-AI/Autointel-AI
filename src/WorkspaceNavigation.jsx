@@ -1,7 +1,7 @@
 import React from "react";
 
 const groups = [
-  { label: "HOME", items: [["dashboard","Dashboard"],["tasks","Tasks"],["opportunities","Opportunities"]] },
+  { label: "HOME", items: [["dashboard","Dashboard"],["tasks","Tasks"],["opportunities","Opportunities"],["copilot","AI Copilot"]] },
   { label: "INVENTORY & BUYING", items: [["vehicles","Vehicle Inventory"],["auctions","Auction Center"],["vehicle_intel","Vehicle Intelligence"],["vehicle_lifecycle","Vehicle Lifecycle"],["inspections","Inspections"],["vin","VIN & Recalls"]] },
   { label: "SERVICE & COLLISION", items: [["service_schedule","Service Scheduling"],["repairs","Repair Orders"],["estimates","Estimates"],["collision","Collision Center"],["parts","Parts & Purchasing"],["visual_repair","Diagrams & Repair"]] },
   { label: "CUSTOMERS & FLEET", items: [["customers","Customer Hub"],["rentals","Rentals"],["tow","Tow Center"],["network","AutoIntel Network"]] },
