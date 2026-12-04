@@ -50,7 +50,7 @@ export interface SupplierConnectionContext {
   organizationId: string;
   userId: string;
   branchId?: string;
-  providerEntitled: boolean;
+  providerEntitlements: SupplierProviderKey[];
 }
 
 export interface SupplierProviderAdapter {
