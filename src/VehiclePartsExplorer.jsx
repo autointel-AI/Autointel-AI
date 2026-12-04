@@ -84,13 +84,14 @@ function RepairLinkHandoff({vehicle={},organizationType=""}){
   <p style={{color:"#888",fontSize:11,marginBottom:0,marginTop:10}}>You will sign in with your own dealer-issued RepairLink credentials on the official OEConnection website. AutoIntel never asks for or stores that password. The copy button is a manual handoff only; live diagrams, dealer pricing, availability and ordering inside AutoIntel require OEConnection partner approval.</p>
  </section>;
 }
-export default function VehiclePartsExplorer({items=[],onAddToPurchaseOrder}){
+export default function VehiclePartsExplorer({items=[],onAddToPurchaseOrder,organizationType=""}){
  const [selected,setSelected]=useState("front"),[search,setSearch]=useState("");\n const [vehicleProfile,setVehicleProfile]=useState({year:String(currentYear),make:"",model:"",trim:"",engine:"",vin:""});
  const group=groups.find(x=>x.id===selected)||groups[0];
  const matches=useMemo(()=>items.filter(item=>{const text=[item.description,item.category,item.part_number,item.sku].filter(Boolean).join(" ").toLowerCase();const groupMatch=group.keywords.some(k=>text.includes(k));return groupMatch&&(!search||text.includes(search.toLowerCase()));}),[items,group,search]);
  const hot=(id,x,y)=> <g key={id} role="button" tabIndex="0" aria-label={groups.find(g=>g.id===id)?.label} onClick={()=>setSelected(id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(id);}}} style={{cursor:"pointer"}}><circle cx={x} cy={y} r="17" fill={selected===id?"#d4af37":"#171717"} stroke={selected===id?"#fff":"#d4af37"} strokeWidth="2"/><circle cx={x} cy={y} r="5" fill={selected===id?"#111":"#d4af37"}/></g>;
  return <section style={{color:"#fff"}}>
-  <VehicleFitmentPanel onVehicleChange={setVehicleProfile}/>\n  <RepairLinkHandoff vehicle={vehicleProfile}/>
+  <VehicleFitmentPanel onVehicleChange={setVehicleProfile}/>
+  {organizationType==="dealer"&&<RepairLinkHandoff vehicle={vehicleProfile}/>}
   <section style={{...panel,marginTop:14}}>
    <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",alignItems:"center"}}><div><h2 style={{color:gold,margin:"0 0 5px"}}>Interactive vehicle parts diagram</h2><p style={{color:"#aaa",fontSize:12,margin:0}}>Choose a vehicle area to explore related inventory categories.</p></div><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Filter matching stock…" style={{...field,minWidth:190,width:"auto"}}/></div>
    <div style={{display:"grid",gridTemplateColumns:"minmax(0,1.25fr) minmax(220px,.75fr)",gap:14,marginTop:12}}>
