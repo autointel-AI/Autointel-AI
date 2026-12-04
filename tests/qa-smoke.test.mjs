@@ -401,7 +401,9 @@ test("collision damage intake stores private photos, analyzes them, and prepares
   assert.match(suite, /buildFromDamageCase/);
   assert.match(edge, /auth\.getUser\(token\)/);
   assert.match(edge, /from\("organization_memberships"\)/);
-  assert.match(edge, /createSignedUrl/);
+  assert.match(edge, /storage\.from\("collision-damage"\)\.download/);
+  assert.match(edge, /data:\\$\{photo\.content_type\};base64/);
+  assert.match(edge, /meta\/muse-ember/);
   assert.match(edge, /response_format: \{ type: "json_object" \}/);
   assert.match(edge, /AI_GATEWAY_API_KEY/);
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
