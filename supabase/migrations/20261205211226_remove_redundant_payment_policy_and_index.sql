@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS payment_receipt_deliveries_owner_admin_select ON public.payment_receipt_deliveries;
+DROP INDEX IF EXISTS public.payment_provider_accounts_org_idx;
