@@ -55,14 +55,3 @@ test("every visible navigation destination has an explicit workspace renderer", 
     "every item shown in workspace navigation must have a matching App.jsx content route",
   );
 });
-
-test("workspace content routes do not silently omit a navigation section", () => {
-  const groupsMatch = navigation.match(/const groups = \[([\s\S]*?)\n\];/);
-  const ids = [...groupsMatch[1].matchAll(/\["([a-z0-9_]+)","[^"]+"\]/g)].map((match) => match[1]);
-  for (const id of ids) {
-    assert.ok(
-      app.includes(`section==="${id}"`) || app.includes(`section === "${id}"`),
-      `missing content route for navigation section: ${id}`,
-    );
-  }
-});
