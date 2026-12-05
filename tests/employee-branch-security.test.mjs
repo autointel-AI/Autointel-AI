@@ -8,6 +8,7 @@ const read = (path) => readFile(new URL(path, root), "utf8");
 const branchMigration = await read("supabase/migrations/20261204154500_employee_branch_scope_enforcement.sql");
 const branchDepartmentMigration = await read("supabase/migrations/20261204162000_branch_department_access_alignment.sql");
 const financeChildMigration = await read("supabase/migrations/20261204193000_finance_child_branch_scope.sql");
+const invoiceBranchVisibilityMigration = await read("supabase/migrations/20261204200000_fix_ar_ap_branch_visibility.sql");
 const permissionMigration = await read("supabase/migrations/20261204143000_employee_module_permissions.sql");
 const branchManagerHelper = await read("supabase/migrations/20261204161000_keep_branch_manager_flag_time_only.sql");
 
@@ -51,4 +52,14 @@ test("employee invitation redirects are limited to AutoIntel-owned hosts", () =>
   assert.match(employeeFunction, /host\.startsWith\("autointel-ai-git-"\)/);
   assert.match(employeeFunction, /host\.endsWith\("-auto-29e4\.vercel\.app"\)/);
   assert.doesNotMatch(employeeFunction, /host\.endsWith\("\.vercel\.app"\)/);
+});
+
+
+test("AR AP invoice SELECT permits assigned branch employees without widening tenant access", () => {
+  assert.match(invoiceBranchVisibilityMigration, /as restrictive[\\s\\S]*for select[\\s\\S]*to authenticated/i);
+  assert.match(invoiceBranchVisibilityMigration, /bm\\.organization_id = ar_ap_documents\\.organization_id/);
+  assert.match(invoiceBranchVisibilityMigration, /bm\\.branch_id = ar_ap_documents\\.branch_id/);
+  assert.match(invoiceBranchVisibilityMigration, /bm\\.user_id = \\(select auth\\.uid\\(\\)\\)/);
+  assert.match(invoiceBranchVisibilityMigration, /general.*finance.*management/);
+  assert.match(invoiceBranchVisibilityMigration, /customer_portal_access/);
 });
