@@ -1,0 +1,5 @@
+revoke all on public.customer_portal_access,public.customer_portal_actions from public,anon,authenticated;
+grant select,insert,update on public.customer_portal_access,public.customer_portal_actions to authenticated;
+revoke all on public.customer_portal_profile,public.customer_portal_vehicles,public.customer_portal_repairs,public.customer_portal_estimates,public.customer_portal_rentals,public.customer_portal_invoices,public.customer_portal_payments,public.customer_portal_payment_links,public.customer_portal_requests from public,anon,authenticated;
+grant select on public.customer_portal_profile,public.customer_portal_vehicles,public.customer_portal_repairs,public.customer_portal_estimates,public.customer_portal_rentals,public.customer_portal_invoices,public.customer_portal_payments,public.customer_portal_payment_links,public.customer_portal_requests to authenticated;
+revoke all on function private.guard_customer_portal_action_insert() from public,anon,authenticated;

@@ -1,0 +1,38 @@
+name: AutoIntel Daily Customer Reminders
+
+on:
+  schedule:
+    # 13:00 UTC is 8 AM Central during daylight time and 7 AM during standard time.
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-overdue-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check automation secrets
+        id: config
+        env:
+          ENDPOINT: ${{ secrets.SUPABASE_CUSTOMER_NOTIFICATIONS_URL }}
+          AUTOMATION_SECRET: ${{ secrets.AUTOMATION_SECRET }}
+        run: |
+          if [ -z "$ENDPOINT" ] || [ -z "$AUTOMATION_SECRET" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Add SUPABASE_CUSTOMER_NOTIFICATIONS_URL and AUTOMATION_SECRET repository secrets to enable daily reminders."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Process consented overdue invoices
+        if: steps.config.outputs.configured == 'true'
+        env:
+          ENDPOINT: ${{ secrets.SUPABASE_CUSTOMER_NOTIFICATIONS_URL }}
+          AUTOMATION_SECRET: ${{ secrets.AUTOMATION_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --request POST "$ENDPOINT" \
+            --header "Content-Type: application/json" \
+            --header "x-automation-secret: $AUTOMATION_SECRET" \
+            --data '{"action":"process_due_reminders"}'

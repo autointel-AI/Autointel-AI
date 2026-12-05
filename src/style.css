@@ -22,3 +22,91 @@ h2 {
 p {
   color: #cccccc;
 }
+
+
+/* Workspace navigation: keep primary actions usable on phones and tablets. */
+.workspace-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+  backdrop-filter: blur(14px);
+}
+
+.workspace-nav-primary {
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding: 2px 0 7px;
+}
+
+.workspace-nav-primary > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.workspace-nav-primary .workspace-nav-tools-toggle {
+  position: sticky;
+  right: 0;
+  margin-left: auto !important;
+  box-shadow: -10px 0 14px #101010;
+}
+
+.workspace-nav-groups,
+.workspace-nav-search-results {
+  align-items: stretch;
+}
+
+.workspace-nav-groups > section {
+  min-width: 0;
+}
+
+.workspace-nav-groups button,
+.workspace-nav-search-results button {
+  min-height: 40px;
+  line-height: 1.35;
+}
+
+@media (max-width: 720px) {
+  .workspace-nav {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .workspace-nav-primary {
+    gap: 6px !important;
+  }
+
+  .workspace-nav-primary .workspace-nav-link,
+  .workspace-nav-primary .workspace-nav-tools-toggle {
+    padding: 9px 11px !important;
+    font-size: 12px !important;
+  }
+
+  .workspace-nav-primary .workspace-nav-tools-toggle {
+    position: static;
+    margin-left: 0 !important;
+  }
+
+  .workspace-nav-groups {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .workspace-nav-search-results {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #workspace-tool-search {
+    max-width: none !important;
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  .workspace-nav-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
