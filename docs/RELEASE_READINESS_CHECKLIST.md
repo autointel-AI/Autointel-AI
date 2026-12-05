@@ -1,0 +1,63 @@
+# AutoIntel AI — Release Readiness Checklist
+
+Last reviewed: 2026-12-05
+Target branch: `feature/provider-adapter-foundation`
+Release state: **NOT READY — staging verification and deployment access remain blocked**
+Production safety: **No production deployment, production database migration, or production provider/payment activation is authorized by this checklist.**
+
+## Release gates
+
+| Area | Current status | Evidence / next action |
+|---|---|---|
+| Source-control build | PASS | Latest reviewed commit: `5b9637e4d8677252f7b70a1b3c1a90aa55395401`. Both GitHub Actions build jobs completed successfully. |
+| Automated test workflow | PASS | Latest `AutoIntel build and test check` completed successfully. Review test coverage and retain the run as release evidence. |
+| Vercel preview for exact branch head | BLOCKED | All four linked Vercel project checks report the team's deployment build-rate limit. Obtain an eligible preview build after the limit clears; do not bypass the limit or use an older preview as current evidence. |
+| Authenticated multi-role / branch RLS | BLOCKED | Staging plan records only one Auth user, one membership, zero branches, zero branch memberships and zero customers. Provision synthetic identities and two branches through approved staging Auth workflows, then run the complete matrix. |
+| Customer portal isolation | BLOCKED | Requires separate synthetic customer identities and active/revoked portal-access tests in staging. |
+| Supabase Auth hardening | BLOCKED | Leaked-password protection was reported disabled in the reviewed staging security plan. Enable and verify before release. |
+| Business-type onboarding compatibility | REVIEW REQUIRED | Verify the target staging schema has the organization types and constraints required by dealer, body shop, mechanic shop, rental, fleet and towing onboarding. Do not assume the connected Supabase project is development. |
+| Vehicle / VIN experience | PARTIAL | Validate VIN scanning/entry, decoding, errors, history display and graceful provider-unavailable states in the exact preview. |
+| CARFAX / AutoCheck / NMVTIS | BLOCKED for live reports | Provider contracts, approved API access, sandbox credentials and display/retention terms are not verified. Dealer website logins alone do not authorize platform API access. |
+| RepairLink / parts providers | BLOCKED for live ordering | Confirm partner/API authorization, sandbox, pricing/fitment scope and order permissions. |
+| Billing / Stripe / email | BLOCKED for live transactions | Follow `docs/BILLING_EMAIL_AND_STRIPE_SETUP.md` in a verified non-production project with Stripe test mode and Resend test recipient. Verify webhook signature, consent, checkout, receipt and reminder behavior. |
+| 30-day free trial | CODE PREPARED; ACTIVATION PENDING | Migration `20261205010000_set_active_plan_trials_to_30_days.sql` is committed. It has not been applied. Confirm the actual development Supabase target, apply there only, verify all active plans show 30 days, and test trial creation, expiry, conversion and cancellation. |
+| Core role workspaces | AUTOMATED CHECKS PASS; MANUAL TEST PENDING | Verify dealer, body-shop, mechanic, rental and towing navigation, shortcuts, permissions, mobile layouts and empty/error states with separate staging identities. |
+| Customer-facing flows | MANUAL TEST PENDING | Verify customer invitation/login, report purchase link, estimate authorization, repair progress, invoice/payment link and logout/session expiry. |
+| Mobile app / App Store | NOT SUBMISSION-READY | Current repository package manifest is a Vite/React web app and does not declare a native iOS packaging toolchain. App icon and store screenshots are design assets only; native iOS packaging, signing, privacy disclosures, support URL, review metadata and device testing remain to be completed. |
+| Legal / operational launch materials | PENDING | Prepare privacy policy, terms, data retention/provider disclosures, support contact, onboarding guide, training deck and incident/support process. Verify all URLs and business details before submission. |
+
+## Required staging test matrix
+
+- [ ] Dealer owner and admin: inventory, VIN, vehicle reports, sales, finance and team administration.
+- [ ] Body-shop owner and staff: photo intake, estimate review/edit, parts lookup, repair order, customer authorization and PDF output.
+- [ ] Mechanic-shop owner and technician: service scheduling, technician assignment, repair order, parts and branch boundaries.
+- [ ] Rental owner and staff: vehicle availability, agreements, check-out/check-in inspections, customer and billing workflows.
+- [ ] Towing dispatcher and driver: dispatch, assignment, status updates, customer communication and job completion.
+- [ ] Customer A and Customer B: verify each sees only their own portal records; verify revoked access is denied.
+- [ ] Cross-organization and cross-branch negative tests for read, insert, update and delete.
+- [ ] Invalid/expired token tests for every privileged Edge Function.
+- [ ] Payment and email tests use sandbox/test credentials only.
+- [ ] Keyboard, screen-reader labels, contrast, responsive layouts, loading, empty, offline and error states.
+
+## Release sequence
+
+1. Confirm the correct dedicated development Supabase project and reconcile migrations.
+2. Apply the 30-day trial migration to development only; verify plan records and actual signup behavior.
+3. Provision synthetic test identities, organizations and branches in staging; complete authenticated security tests.
+4. Complete provider and billing sandbox tests; keep unapproved providers disabled.
+5. Obtain a fresh Vercel preview for the exact release candidate commit once the build-rate limit clears.
+6. Run manual role-by-role and customer journey tests on desktop and mobile.
+7. Fix all release-blocking defects; rerun CI and security checks.
+8. Build and test the native iOS app separately if App Store distribution is required; prepare Android packaging if desired.
+9. Review release notes, support process, legal pages, monitoring and rollback plan.
+10. Present the release candidate and evidence for explicit owner approval.
+11. Only after approval, schedule production migrations, deployment and provider/payment activation as separate controlled steps.
+
+## Production protection
+
+Until explicit release approval:
+- Do not merge this feature branch into the production branch.
+- Do not promote or deploy a production Vercel build.
+- Do not apply feature migrations to the production Supabase project.
+- Do not enable live payment, email, report-purchase or provider API traffic.
+- Do not claim a feature is live based solely on source code, UI labels or a successful CI build.
