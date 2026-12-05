@@ -130,3 +130,13 @@ Do not merge the draft PR, apply feature migrations to production, deploy produc
 4. Any role-policy gaps are fixed and retested in staging.
 5. CI is green and Vercel preview can be verified.
 6. The user explicitly approves the production release.
+
+
+## 2026-12-04 security follow-up
+
+- Added a restrictive branch-scope policy for invoice child records that do not store their own `branch_id`: `ar_ap_adjustments`, `ar_ap_vendor_approvals`, and `ar_ap_reminder_events`. Each policy derives access from the parent `ar_ap_documents` row and validates both organization and branch on reads and writes.
+- Applied the finance-child branch-scope migration to staging project `nucesjqlrtejvotqyhch` only. A catalog query confirmed all three tables have restrictive `FOR ALL` policies with both `USING` and `WITH CHECK` branch predicates.
+- Tightened employee invitation redirect validation. Redirect hosts are limited to AutoIntel's custom domains and known AutoIntel Vercel project/preview hostname patterns; arbitrary `*.vercel.app` destinations are rejected.
+- Added regression coverage for branch scope, department restrictions, finance child records, and the invitation redirect allowlist. GitHub Actions Node test suite and application build checks are being run on the current branch head.
+- Current staging fixture inventory: 1 Auth user, 1 organization membership, 0 organization branches, 0 branch memberships, 0 customers, and 1 vehicle. This supports owner-level smoke checks only. Cross-branch and multi-role authenticated tests remain **BLOCKED** until synthetic identities and at least two branches are provisioned through the approved staging Auth flow.
+- Supabase security advisors currently report leaked-password protection disabled and the intentionally policy-less service-only `billing_webhook_events` table. Enable leaked-password protection in staging before release; retain the no-client-policy design for the service-only webhook table.
