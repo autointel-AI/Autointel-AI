@@ -385,6 +385,10 @@ test("dashboard navigation is grouped, task-first, and role-aware", async () => 
   assert.match(dashboard, /Scan a VIN/);
   assert.match(dashboard, /Start collision intake/);
   assert.match(dashboard, /onStartForm/);
+  assert.match(dashboard, /Manage rentals/);
+  assert.match(dashboard, /Dispatch tow jobs/);
+  assert.match(dashboard, /orgType===\"rental_company\"\?actions\.filter/);
+  assert.match(dashboard, /orgType===\"towing_company\"\?actions\.filter/);
 });
 
 test("collision damage intake stores private photos, analyzes them, and prepares a reviewable estimate", async () => {
