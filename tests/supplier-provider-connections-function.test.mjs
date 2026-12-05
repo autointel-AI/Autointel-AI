@@ -18,7 +18,9 @@ test("supplier connection endpoint authenticates and requires organization owner
 
 test("supplier connection endpoint only exposes safe metadata", () => {
   assert.ok(source.includes("const publicColumns"));
-  assert.ok(!source.includes("credential_secret_id"));
+  const publicProjection = source.match(/const publicColumns = "([^"]+)"/)?.[1] || "";
+  assert.ok(!publicProjection.includes("credential_secret_id"));
+  assert.ok(source.includes('select("id,status,credential_version,credential_secret_id")'));
   assert.ok(source.includes("Credentials and activation fields are never accepted here."));
   assert.ok(source.includes("supplier_provider_store_credential"));
   assert.ok(source.includes("SUPPLIER_PLATFORM_ADMIN_USER_IDS"));
