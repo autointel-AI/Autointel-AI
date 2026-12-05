@@ -28,7 +28,7 @@ export default function SubscriptionCenter({supabase,org,user}){
     supabase.from("subscription_plans").select("*").eq("is_active",true).order("monthly_price_cents",{ascending:true,nullsFirst:false}),
     supabase.from("subscription_catalog").select("*").eq("is_active",true).order("product_name"),
     supabase.from("organization_subscription_requests").select("*").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(30),
-    supabase.from("organization_subscriptions").select("id,catalog_product_id,status,billing_interval,agreed_price_cents,renews_at").eq("organization_id",org.id),
+    supabase.from("organization_subscriptions").select("id,catalog_product_id,status,billing_interval,agreed_price_cents,renews_at,ends_at").eq("organization_id",org.id),
     supabase.from("organization_memberships").select("role").eq("organization_id",org.id).eq("user_id",user.id).maybeSingle(),
     supabase.from("organization_plan_subscriptions").select("id,status,billing_interval,agreed_price_cents,renews_at,ends_at,subscription_plans(plan_code,plan_name)").eq("organization_id",org.id)
    ]);
@@ -44,8 +44,10 @@ export default function SubscriptionCenter({supabase,org,user}){
  const pendingKeys=useMemo(()=>new Set(requests.filter(x=>x.status==="pending").map(x=>x.plan_id||x.catalog_product_id)),[requests]);
  const productById=useMemo(()=>Object.fromEntries(catalog.map(x=>[x.id,x])),[catalog]);
  const planById=useMemo(()=>Object.fromEntries(plans.map(x=>[x.id,x])),[plans]);
- const activeByProduct=useMemo(()=>Object.fromEntries(subscriptions.filter(x=>["active","trialing"].includes(x.status)).map(x=>[x.catalog_product_id,x])),[subscriptions]);
- const activePlans=useMemo(()=>planSubscriptions.filter(x=>["active","trialing"].includes(x.status)),[planSubscriptions]);
+ const isCurrentSubscription=x=>["active","trialing"].includes(x.status)&&(!x.ends_at||new Date(x.ends_at).getTime()>Date.now());
+ const activeByProduct=useMemo(()=>Object.fromEntries(subscriptions.filter(isCurrentSubscription).map(x=>[x.catalog_product_id,x])),[subscriptions]);
+ const activePlans=useMemo(()=>planSubscriptions.filter(isCurrentSubscription),[planSubscriptions]);
+ const hasExpiredTrial=useMemo(()=>planSubscriptions.some(x=>x.status==="trialing"&&x.ends_at&&new Date(x.ends_at).getTime()<=Date.now()),[planSubscriptions]);
 
  const startCheckout=async(product)=>{
   if(!canManage||!product?.product_code)return;
@@ -108,6 +110,7 @@ export default function SubscriptionCenter({supabase,org,user}){
   </div>
   {error&&<div role="alert" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>{error}</div>}
   {notice&&<div role="status" style={{...panel,borderColor:"#426b46",color:"#b8e5bd"}}>{notice}</div>}
+  {hasExpiredTrial&&<div role="status" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>Your 30-day trial has ended. Premium module access is paused until a subscription is activated. No automatic charge was made.</div>}
   <div style={{...panel,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
    <div><strong style={{color:"#fff"}}>Billing preference</strong><div style={muted}>Annual billing includes a 15% discount on configured prices.</div></div>
    <div style={{display:"flex",gap:6}}>
