@@ -55,3 +55,25 @@ test("every visible navigation destination has an explicit workspace renderer", 
     "every item shown in workspace navigation must have a matching App.jsx content route",
   );
 });
+
+test("sensitive workspace routes retain explicit role and platform-admin guards", () => {
+  const accessMatch = app.match(/const canAccessSection\s*=\s*id\s*=>\s*\{([\s\S]*?)\n\s*\};/);
+  assert.ok(accessMatch, "central canAccessSection guard must exist");
+  const access = accessMatch[1];
+
+  assert.match(access, /if\(orgRole===\"owner\"\)return true/, "owners retain full organization access");
+  assert.match(access, /\[\"subscriptions\",\"collections\",\"profit_leaks\"\]\.includes\(id\)&&orgRole!==\"owner\"/, "subscriptions, collections and profit analysis remain owner-only");
+  assert.match(access, /\[\"finance\",\"accounts\",\"collections\",\"profit_leaks\"\]\.includes\(id\)&&orgRole===\"admin\"/, "admins cannot access owner-only financial controls");
+  assert.match(access, /if\(id===\"platform_admin\"\)return isPlatformAdmin/, "platform administration requires the platform-admin flag");
+
+  assert.match(
+    app,
+    /if\(section===\"platform_admin\"\)return isPlatformAdmin\?\s*<PlatformAdmin/,
+    "the platform-admin workspace must independently enforce its authorization check",
+  );
+  assert.match(
+    app,
+    /if\(!canAccessSection\(section\)\)return/,
+    "workspace content must be blocked before rendering when section access is denied",
+  );
+});
