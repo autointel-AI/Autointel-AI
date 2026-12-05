@@ -258,7 +258,19 @@ Deno.serve(async request=>{
         if(accountError) throw accountError;
         if(!account?.provider_account_id) return respond({error:"The connected Stripe account could not be verified."},409,origin);
         const sessionId=reference.slice("stripe:".length);
+        if(doc.direction!=="receivable") return respond({error:"Only customer receivable payments can be reversed through Stripe Checkout."},409,origin);
         const session=await stripeRequest("checkout/sessions/"+encodeURIComponent(sessionId),stripeSecret,account.provider_account_id);
+        if(session.payment_status!=="paid"||session.currency!=="usd"||session.amount_total!==Math.round(Number(payment.amount)*100))
+          return respond({error:"The original Stripe Checkout session does not match the recorded payment."},409,origin);
+        const sessionOrganizationId=session.metadata?.autointel_organization_id;
+        const paymentLinkId=session.metadata?.autointel_payment_link_id;
+        if(sessionOrganizationId!==organizationId||!uuid(paymentLinkId))
+          return respond({error:"The Stripe session is not linked to this AutoIntel organization."},409,origin);
+        const {data:paymentLink,error:paymentLinkError}=await admin.from("ar_ap_payment_links")
+          .select("id,document_id,provider,amount,status").eq("id",paymentLinkId).eq("organization_id",organizationId).maybeSingle();
+        if(paymentLinkError) throw paymentLinkError;
+        if(!paymentLink||paymentLink.document_id!==doc.id||paymentLink.provider!=="stripe"||paymentLink.status!=="paid"||Number(paymentLink.amount)!==Number(payment.amount))
+          return respond({error:"The Stripe Checkout session is not linked to this paid invoice."},409,origin);
         const paymentIntent=typeof session.payment_intent==="string"?session.payment_intent:session.payment_intent?.id;
         if(!paymentIntent) return respond({error:"The original Stripe payment intent could not be verified."},409,origin);
         const refund=await stripeRequest("refunds",stripeSecret,account.provider_account_id,form({
