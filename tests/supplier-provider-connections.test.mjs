@@ -23,7 +23,9 @@ test("supplier endpoint rejects credential and activation fields", () => {
 });
 
 test("supplier connections cannot be activated by a dealer request", () => {
-  assert.ok(source.includes('if (!["list", "request"].includes(action))'));
+  assert.ok(source.includes('if (!["list", "request", "transition", "provision_credential", "rotate_credential"].includes(action)'));
+  assert.ok(source.includes('if (action === "transition")'));
+  assert.ok(!source.includes('connected: { event: "connected"'));
   assert.ok(source.includes('status: "requested"'));
   assert.ok(!/status:\s*["']connected["']/i.test(source));
 });
