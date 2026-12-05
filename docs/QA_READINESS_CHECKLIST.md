@@ -65,3 +65,9 @@ No production migrations, Edge Function deployments, secret changes, domain chan
 - Latest GitHub Actions run on commit `01fbab87f3c83353b28f8f1fafadcf8839b78aed` passed 78/78 Node tests and all application build, smoke, Vercel API TypeScript, and Deno Edge Function checks. The new migration commit still requires its own CI run.
 - Fresh Vercel preview lookup for `01fbab87f3c83353b28f8f1fafadcf8839b78aed` returned no deployment. Vercel preview/browser verification remains blocked.
 - Staging security advisor still reports leaked-password protection disabled. The available Supabase project tools do not expose the Auth security-settings mutation; this remains a staging owner action before release.
+
+
+## Finance performance and preview capacity follow-up
+
+- Applied and verified 12 indexes for high-value finance document/payment/branch relationships. Supabase's unindexed-FK advisor count fell from 136 to 124; remaining warnings are not blanket-indexed because indexes must match actual query paths and add write overhead.
+- The Vercel team is on the Hobby plan with four Git-linked projects connected to the same repository. The latest branch commit has no preview deployment because the team hit the deployment build-rate limit. Project links and production settings were left unchanged.
