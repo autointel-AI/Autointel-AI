@@ -59,7 +59,7 @@ No production migrations, Edge Function deployments, secret changes, domain chan
 ## Latest staging security retest (2026-12-04)
 
 - Found and fixed the AR/AP branch SELECT policy omission that prevented assigned branch staff from seeing their own invoices. Migration `20261204200000_fix_ar_ap_branch_visibility.sql` is committed on the development branch and applied to staging only.
-- Authenticated transaction test passed: assigned branch access true, unassigned branch access false, 1 of 2 branch vehicles visible, 0 second-organization vehicles visible, and 1 of 2 finance documents visible.
+- Authenticated transaction tests passed: assigned branch access true, unassigned branch access false, 1 of 2 branch vehicles visible, 0 second-organization vehicles visible, and 1 of 2 finance documents visible. A separate update test changed 1 assigned-branch vehicle and 0 unassigned-branch vehicles.
 - Finance child tables remain owner/admin SELECT-scoped; simulated staff saw zero adjustment, vendor approval, and reminder-event rows. No access was broadened without a product decision.
 - The temporary role, branches, and records were all rolled back. The staging project still has only one persistent Auth user and no persistent branches.
 - Latest GitHub Actions run on commit `01fbab87f3c83353b28f8f1fafadcf8839b78aed` passed 78/78 Node tests and all application build, smoke, Vercel API TypeScript, and Deno Edge Function checks. The new migration commit still requires its own CI run.
