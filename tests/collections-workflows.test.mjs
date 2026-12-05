@@ -54,3 +54,11 @@ test("atomic reminder claims serialize workers and recheck consent and balance",
   assert.match(reminderMigration, /interval '30 minutes'/);
   assert.match(reminderMigration, /grant execute .* to service_role/i);
 });
+
+test("manual customer reminders require recorded opt-in consent, not only the toggle", () => {
+  const manualSend = edgeSource.slice(edgeSource.indexOf('if(action==="send_reminder")'));
+  assert.match(manualSend, /email_consent_at/);
+  assert.match(manualSend, /email_consent_source/);
+  assert.match(manualSend, /!customer\.email_consent_at\|\|!customer\.email_consent_source/);
+  assert.match(manualSend, /Recorded customer email consent/);
+});
