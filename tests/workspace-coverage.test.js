@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (path) => readFileSync(resolve(root, path), "utf8");
+const app = read("src/App.jsx");
+const navigation = read("src/WorkspaceNavigation.jsx");
+
+test("every lazy-loaded workspace module exists", () => {
+  const imports = [...app.matchAll(/lazy\(\(\)\s*=>\s*import\(["']\.\/([^"']+)["']\)\)/g)];
+  assert.ok(imports.length > 0, "expected lazy-loaded workspace imports");
+  const missing = imports.map(([, name]) => name).filter((name) =>
+    ![".jsx", ".js", ".tsx", ".ts"].some((ext) => existsSync(resolve(root, "src", name + ext)))
+  );
+  assert.deepEqual(missing, [], "lazy-loaded workspace modules must resolve to source files");
+});
+
+test("workspace navigation IDs are unique and have permission rules", () => {
+  const groupsMatch = navigation.match(/const groups = \[([\s\S]*?)\n\];/);
+  const permissionMatch = navigation.match(/const permissionFor = \{([\s\S]*?)\n  \};/);
+  assert.ok(groupsMatch, "navigation groups declaration must exist");
+  assert.ok(permissionMatch, "navigation permission map must exist");
+
+  const ids = [...groupsMatch[1].matchAll(/\["([a-z0-9_]+)","[^"]+"\]/g)].map((match) => match[1]);
+  assert.ok(ids.length >= 25, "expected broad workspace navigation coverage");
+  assert.equal(new Set(ids).size, ids.length, "navigation IDs must not be duplicated");
+
+  const permissionIds = new Set([...permissionMatch[1].matchAll(/(?:^|,)\s*([a-z0-9_]+)\s*:/gm)].map((match) => match[1]));
+  const exempt = new Set(["platform_admin"]);
+  const missing = ids.filter((id) => !permissionIds.has(id) && !exempt.has(id));
+  assert.deepEqual(missing, [], "every navigation item must have an explicit permission mapping");
+});
+
+test("each supported business type has a role-based navigation policy", () => {
+  const supported = ["dealer", "body_shop", "mechanic_shop", "rental_company", "fleet", "towing_company"];
+  const roleMatch = navigation.match(/const roleSections = \{([\s\S]*?)\n\};/);
+  assert.ok(roleMatch, "roleSections policy must exist");
+  for (const type of supported) {
+    assert.match(roleMatch[1], new RegExp("\\b" + type + "\\s*:"), `missing navigation policy for ${type}`);
+  }
+});
