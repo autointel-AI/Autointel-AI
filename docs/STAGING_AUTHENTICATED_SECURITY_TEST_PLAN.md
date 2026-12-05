@@ -1,8 +1,8 @@
 # AutoIntel staging authenticated security test plan
 
-Date prepared: 2026-12-02
+Date updated: 2026-12-04
 Target: approved staging Supabase project `nucesjqlrtejvotqyhch`
-Code branch: `feature/collections-hardening`
+Code branch: `feature/provider-adapter-foundation`
 
 ## Safety and test rules
 
@@ -17,10 +17,9 @@ Code branch: `feature/collections-hardening`
 ## Staging readiness
 
 - Schema baseline and feature migrations are applied in staging.
-- Four Edge Functions are ACTIVE in staging.
-- Staging application tables contain no business records.
-- Auth user count at last check: **0**.
-- Therefore all identity-dependent tests below remain BLOCKED until staging identities are created and linked to memberships/branches.
+- Eight Edge Functions were confirmed ACTIVE in staging during the latest inventory: supplier-provider-connections, stripe-payments, customer-notifications, parts-inventory, organization-employees, autointel-ai-assistant, collision-damage-assessment, and vehicle-website-feed.
+- Latest fixture inventory: **1 Auth user, 1 organization membership, 0 branches, 0 branch memberships, 0 customers, and 1 vehicle**.
+- Owner-level smoke checks are possible. Cross-branch and multi-role tests remain BLOCKED until synthetic identities and at least two branches are provisioned through the approved staging Auth flow.
 
 ## Identity fixture matrix
 
@@ -137,6 +136,8 @@ Do not merge the draft PR, apply feature migrations to production, deploy produc
 - Added a restrictive branch-scope policy for invoice child records that do not store their own `branch_id`: `ar_ap_adjustments`, `ar_ap_vendor_approvals`, and `ar_ap_reminder_events`. Each policy derives access from the parent `ar_ap_documents` row and validates both organization and branch on reads and writes.
 - Applied the finance-child branch-scope migration to staging project `nucesjqlrtejvotqyhch` only. A catalog query confirmed all three tables have restrictive `FOR ALL` policies with both `USING` and `WITH CHECK` branch predicates.
 - Tightened employee invitation redirect validation. Redirect hosts are limited to AutoIntel's custom domains and known AutoIntel Vercel project/preview hostname patterns; arbitrary `*.vercel.app` destinations are rejected.
-- Added regression coverage for branch scope, department restrictions, finance child records, and the invitation redirect allowlist. GitHub Actions Node test suite and application build checks are being run on the current branch head.
-- Current staging fixture inventory: 1 Auth user, 1 organization membership, 0 organization branches, 0 branch memberships, 0 customers, and 1 vehicle. This supports owner-level smoke checks only. Cross-branch and multi-role authenticated tests remain **BLOCKED** until synthetic identities and at least two branches are provisioned through the approved staging Auth flow.
-- Supabase security advisors currently report leaked-password protection disabled and the intentionally policy-less service-only `billing_webhook_events` table. Enable leaked-password protection in staging before release; retain the no-client-policy design for the service-only webhook table.
+- Added regression coverage for branch scope, department restrictions, finance child records, and the invitation redirect allowlist. GitHub Actions build verification completed successfully on the latest checked branch head; the build, application smoke tests, Vercel API TypeScript validation, and all listed Edge Function type checks passed. The companion Node test workflow also passed on the latest reviewed code commit.
+- Applied `20261204000100_atomic_customer_reminder_claims.sql` to staging after finding it missing from the staging migration history. Verified the function exists with `SECURITY DEFINER`, a fixed `search_path`, and execution granted only to `service_role`; `anon` and `authenticated` have no execute privilege. A rollback-free negative test confirmed authenticated invocation is rejected and invalid reminder stages are rejected.
+- Latest staging fixture inventory: 1 Auth user, 1 organization membership, 0 organization branches, 0 branch memberships, 0 customers, and 1 vehicle. This supports owner-level smoke checks only. Cross-branch and multi-role authenticated tests remain **BLOCKED** until synthetic identities and at least two branches are provisioned through the approved staging Auth flow.
+- Latest Vercel preview is READY but was built from commit `1d952c7aa5409c5e977240d9299a99df2363eb32`, not current branch head `0ce89a3c0db49c45ba4b7a4e357814eb328882fa`. No preview was found for the current head, and its Vercel checks remain failed/rate-limited. Do not use the older preview to claim current-commit browser verification.
+- Supabase security advisors still report leaked-password protection disabled and the intentionally policy-less service-only `billing_webhook_events` table. Enable leaked-password protection in staging before release; retain the no-client-policy design for the service-only webhook table.
