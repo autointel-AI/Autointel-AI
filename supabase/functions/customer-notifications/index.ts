@@ -141,7 +141,7 @@ Deno.serve(async request=>{
       const source=String(body.source||"");
       const {error}=await admin.rpc("record_customer_email_consent",{
         p_organization_id:orgId,p_customer_id:customerId,p_enabled:body.enabled,
-        p_source:source,p_notes:String(body.notes||""),
+        p_source:source,p_notes:String(body.notes||""),p_actor_user_id:user.id,
       });
       if(error) throw error;
       return reply({saved:true,enabled:body.enabled});
