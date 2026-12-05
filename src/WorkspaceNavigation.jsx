@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 const groups = [
-  { label: "HOME", items: [["dashboard","Dashboard"],["tasks","Tasks"],["opportunities","Opportunities"],["copilot","AI Copilot"]] },
-  { label: "INVENTORY & BUYING", items: [["vehicles","Vehicle Inventory"],["auctions","Auction Center"],["vehicle_intel","Vehicle Intelligence"],["vehicle_lifecycle","Vehicle Lifecycle"],["inspections","Inspections"],["vin","VIN & Recalls"]] },
-  { label: "SERVICE & COLLISION", items: [["service_schedule","Service Scheduling"],["repairs","Repair Orders"],["estimates","Estimates"],["collision","Collision Center"],["parts","Parts & Purchasing"],["visual_repair","Diagrams & Repair"]] },
-  { label: "CUSTOMERS & FLEET", items: [["customers","Customer Hub"],["rentals","Rentals"],["tow","Tow Center"],["network","AutoIntel Network"]] },
-  { label: "BUSINESS MANAGEMENT", items: [["branch_reports","Branch Reports"],["time_clock","Time Clock"],["subscriptions","Subscriptions"],["settings","Settings"]] },
-  { label: "OWNER TOOLS", items: [["executive","Owner Command Center"],["profit_leaks","Profit Leak Detector"],["finance","Financial Intelligence"],["accounts","Receivables & Payables"],["collections","Collections & Payments"],["acquisition_sales","Acquisition & Sales"],["appraisal_pricing","Appraisal & Pricing"],["team","Employees"],["data_import","Data Import"],["ai_studio","AI Studio"]] },
+  { label: "DAILY WORK", items: [["dashboard","Dashboard"],["tasks","My Tasks"],["copilot","AI Assistant"],["opportunities","Sales & Opportunities"]] },
+  { label: "SALES & VEHICLES", items: [["vehicles","Vehicle Inventory"],["acquisition_sales","Vehicle Acquisition & Sales"],["appraisal_pricing","Appraisal & Pricing"],["auctions","Auction Center"],["vehicle_intel","Vehicle History & Intelligence"],["vin","VIN & Recalls"],["inspections","Vehicle Inspections"],["vehicle_lifecycle","Vehicle Lifecycle"],["dealer_tools","Dealer Tools"]] },
+  { label: "SERVICE, REPAIR & PARTS", items: [["service_schedule","Service Scheduling"],["repairs","Repair Orders"],["estimates","Repair Estimates"],["collision","Collision Center"],["visual_repair","Repair Diagrams"],["parts","Parts & Purchasing"]] },
+  { label: "CUSTOMERS & TRANSPORTATION", items: [["customers","Customers"],["rentals","Rental Management"],["tow","Towing & Roadside"],["network","Service Provider Network"]] },
+  { label: "REPORTS & COMPANY", items: [["branch_reports","Reports & Branches"],["time_clock","Employee Time Clock"],["team","Employee Management"],["subscriptions","Plans & Subscriptions"],["settings","Company Settings"]] },
+  { label: "FINANCE & PAYMENTS", items: [["finance","Financial Overview"],["accounts","Receivables & Payables"],["collections","Collections & Payments"],["profit_leaks","Profit Leak Detector"]] },
+  { label: "OWNER & ADVANCED TOOLS", items: [["executive","Owner Dashboard"],["data_import","Data Import"],["ai_studio","AI Studio"],["platform_admin","Platform Administration"]] },
 ];
 
 const roleSections = {
