@@ -1,21 +1,16 @@
-update public.subscription_catalog
-set monthly_price_cents = 14900,
+-- The dealer workspace base tier is the Starter plan; the service-management
+-- add-on is catalogued as mechanical_suite. Keep the catalog codes authoritative.
+UPDATE public.subscription_plans
+SET monthly_price_cents = 14900,
     annual_price_cents = 151980,
     pricing_status = 'configured',
     updated_at = now()
-where product_code = 'dealer_management'
-  and product_type = 'platform_module'
-  and monthly_price_cents is null
-  and annual_price_cents is null
-  and pricing_status = 'needs_configuration';
+WHERE plan_code = 'starter';
 
-update public.subscription_catalog
-set monthly_price_cents = 8900,
+UPDATE public.subscription_catalog
+SET monthly_price_cents = 8900,
     annual_price_cents = 90780,
     pricing_status = 'configured',
     updated_at = now()
-where product_code = 'service_management'
-  and product_type = 'platform_module'
-  and monthly_price_cents is null
-  and annual_price_cents is null
-  and pricing_status = 'needs_configuration';
+WHERE product_code = 'mechanical_suite'
+  AND product_type = 'service_addon';
