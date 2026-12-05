@@ -29,7 +29,7 @@ export default function WorkspaceNavigation({ section, onNavigate, orgType="deal
     const filtered = groups.map(group => ({
       ...group,
       items: group.items.filter(([id]) => {
-        if (group.label === "OWNER TOOLS" && !ownerOrAdmin && permissions?.manage_team !== true && permissions?.financials !== true && permissions?.reports !== true) return false;
+        if (group.label === "OWNER & ADVANCED TOOLS" && !ownerOrAdmin && permissions?.manage_team !== true && permissions?.financials !== true && permissions?.reports !== true) return false;
         if (["settings","ai_studio","executive","acquisition_sales","appraisal_pricing"].includes(id) && !ownerOrAdmin) return false;
         if (["collections","profit_leaks"].includes(id) && !owner) return false;
         if (["finance","accounts"].includes(id) && !owner && permissions?.financials !== true) return false;
@@ -60,25 +60,25 @@ export default function WorkspaceNavigation({ section, onNavigate, orgType="deal
     ? allItems.filter(item => (item.title+" "+item.group).toLowerCase().includes(search.trim().toLowerCase())).slice(0,12)
     : [];
 
-  return <nav aria-label="Main workspace navigation" style={{padding:"12px 14px",background:"#101010",borderBottom:"1px solid #403316"}}>
-    <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+  return <nav className="workspace-nav" aria-label="Main workspace navigation" style={{padding:"12px 14px",background:"#101010",borderBottom:"1px solid #403316"}}>
+    <div className="workspace-nav-primary" style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
       {primaryIds.map(id => {
         const item = allItems.find(x=>x.id===id);
         const active = section===id;
         const label = id==="dashboard"?"Home":id==="vehicles"?"Vehicles":id==="customers"?"Customers":id==="tow"?"Tow jobs":id==="rentals"?"Rentals":id==="collision"?"Collision":id==="service_schedule"?"Schedule":"Repair orders";
-        return <button key={id} type="button" aria-current={active?"page":undefined} onClick={()=>onNavigate(id)} style={{padding:"10px 14px",borderRadius:9,border:active?"1px solid #d4af37":"1px solid #403316",background:active?"#2a210d":"#151515",color:active?"#f0d477":"#ddd",fontSize:13,fontWeight:active?800:600,cursor:"pointer"}}>{label}</button>;
+        return <button className="workspace-nav-link" key={id} type="button" aria-current={active?"page":undefined} onClick={()=>onNavigate(id)} style={{padding:"10px 14px",borderRadius:9,border:active?"1px solid #d4af37":"1px solid #403316",background:active?"#2a210d":"#151515",color:active?"#f0d477":"#ddd",fontSize:13,fontWeight:active?800:600,cursor:"pointer"}}>{label}</button>;
       })}
-      <button type="button" aria-expanded={showAll} onClick={()=>setShowAll(value=>!value)} style={{marginLeft:"auto",padding:"10px 14px",borderRadius:9,border:"1px solid #665321",background:showAll?"#2a210d":"#19150c",color:"#f0d477",fontSize:13,fontWeight:800,cursor:"pointer"}}>{showAll?"Close tools":"All tools"} {showAll?"−":"＋"}</button>
+      <button className="workspace-nav-tools-toggle" type="button" aria-expanded={showAll} onClick={()=>setShowAll(value=>!value)} style={{marginLeft:"auto",padding:"10px 14px",borderRadius:9,border:"1px solid #665321",background:showAll?"#2a210d":"#19150c",color:"#f0d477",fontSize:13,fontWeight:800,cursor:"pointer"}}>{showAll?"Close tools":"All tools"} {showAll?"−":"＋"}</button>
     </div>
     {showAll && <div style={{paddingTop:12}}>
       <label style={{display:"block",fontSize:11,color:"#cbb36d",fontWeight:700,marginBottom:6}} htmlFor="workspace-tool-search">FIND A TOOL</label>
       <input id="workspace-tool-search" type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search tools, for example: parts, invoices, employees…" style={{width:"100%",maxWidth:520,padding:"11px 13px",borderRadius:9,border:"1px solid #57451d",background:"#090909",color:"#fff",fontSize:14,marginBottom:10}}/>
-      {search.trim() ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:7}}>
+      {search.trim() ? <div className="workspace-nav-search-results" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:7}}>
         {matches.map(item=><button key={item.id} type="button" onClick={()=>{onNavigate(item.id);setSearch("");setShowAll(false);}} style={{textAlign:"left",padding:"11px 12px",borderRadius:8,border:section===item.id?"1px solid #d4af37":"1px solid #393126",background:section===item.id?"#2a210d":"#151515",color:"#eee",cursor:"pointer"}}>
           <strong style={{display:"block",fontSize:13}}>{item.title}</strong><span style={{display:"block",fontSize:10,color:"#9e906f",marginTop:4}}>{item.group}</span>
         </button>)}
         {!matches.length&&<p style={{color:"#aaa",fontSize:13}}>No tools match that search.</p>}
-      </div> : <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
+      </div> : <div className="workspace-nav-groups" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
         {visibleGroups.map(group=><section key={group.label} style={{border:"1px solid #302817",borderRadius:10,padding:10,background:"#121212"}}>
           <h3 style={{margin:"2px 0 8px",fontSize:10,letterSpacing:1,color:"#bda45c"}}>{group.label}</h3>
           <div style={{display:"grid",gap:5}}>
