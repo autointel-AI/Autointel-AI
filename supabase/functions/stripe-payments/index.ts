@@ -203,7 +203,7 @@ Deno.serve(async request=>{
       if(decision==="reject") {
         const {data:updated,error:updateError}=await admin.from("ar_ap_adjustments").update({
           status:"rejected",approved_by:user.id,approved_at:reviewedAt,
-        }).eq("id",adjustment.id).eq("organization_id",organizationId).eq("status","pending").eq("amount",adjustment.amount).eq("payment_id",adjustment.payment_id).select("id").maybeSingle();
+        }).eq("id",adjustment.id).eq("organization_id",organizationId).eq("status","pending").eq("amount",adjustment.amount).select("id").maybeSingle();
         if(updateError) throw updateError;
         if(!updated) return respond({error:"Another reviewer already changed this adjustment."},409,origin);
         return respond({reviewed:true,status:"rejected"},200,origin);
@@ -228,7 +228,7 @@ Deno.serve(async request=>{
         const creditReference=adjustment.reference_number||("credit-note:"+adjustment.id);
         const {data:updated,error:updateError}=await admin.from("ar_ap_adjustments").update({
           status:"applied",approved_by:user.id,approved_at:reviewedAt,reference_number:creditReference,
-        }).eq("id",adjustment.id).eq("organization_id",organizationId).eq("status","pending").select("id").maybeSingle();
+        }).eq("id",adjustment.id).eq("organization_id",organizationId).eq("status","pending").eq("amount",adjustment.amount).select("id").maybeSingle();
         if(updateError) throw updateError;
         if(!updated) return respond({error:"Another reviewer already changed this adjustment."},409,origin);
         return respond({reviewed:true,status:"applied",reference_number:creditReference},200,origin);
@@ -271,7 +271,7 @@ Deno.serve(async request=>{
           return respond({error:"Stripe returned a refund amount that does not match the approved adjustment."},409,origin);
         const {data:updated,error:updateError}=await admin.from("ar_ap_adjustments").update({
           status:"applied",approved_by:user.id,approved_at:reviewedAt,reference_number:refund.id,
-        }).eq("id",adjustment.id).eq("organization_id",organizationId).eq("status","pending").select("id").maybeSingle();
+        }).eq("id",adjustment.id).eq("organization_id",organizationId).eq("status","pending").eq("amount",adjustment.amount).eq("payment_id",adjustment.payment_id).select("id").maybeSingle();
         if(updateError) throw updateError;
         if(!updated) return respond({error:"Stripe refund was accepted, but the adjustment needs reconciliation. Retry this same request; Stripe idempotency prevents a duplicate refund."},409,origin);
         return respond({reviewed:true,status:"applied",refund_id:refund.id},200,origin);
