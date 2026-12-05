@@ -26,6 +26,10 @@ test("payment reversals require a verified Stripe Checkout payment and an idempo
   assert.match(source, /"Idempotency-Key":idempotencyKey/);
   assert.match(source, /"auto-adjustment-"\+adjustment\.id/);
   assert.match(source, /paymentIntent/);
+  assert.match(source, /session\.payment_status!=="paid"/);
+  assert.match(source, /sessionOrganizationId!==organizationId/);
+  assert.match(source, /paymentLink\.document_id!==doc\.id/);
+  assert.match(source, /doc\.direction!=="receivable"/);
   assert.match(source, /refunds/);
 });
 
