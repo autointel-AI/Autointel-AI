@@ -39,3 +39,17 @@ test("workspace navigation search is limited to visible, permission-filtered too
   assert.match(navigation, /\.slice\(0,12\)/);
   assert.match(navigation, /onNavigate\(item\.id\)/);
 });
+
+
+test("main dashboard provides camera and manual VIN scanning and opens vehicle history", async () => {
+  const dashboard = await read("../src/WorkspaceDashboard.jsx");
+  const app = await read("../src/App.jsx");
+  const scanner = await read("../src/MobileVinScanner.jsx");
+  assert.match(dashboard, /import MobileVinScanner from "\.\/MobileVinScanner"/);
+  assert.match(dashboard, /<MobileVinScanner onScan=\{onVinScan\} \/>/);
+  assert.match(app, /onVinScan=\{async scannedVin=>\{await handleInventoryVinScan\(scannedVin\);setSection\("vehicles"\);\}\}/);
+  assert.match(scanner, /Open camera scanner/);
+  assert.match(scanner, /Enter or scan 17-character VIN/);
+  assert.match(scanner, /Find vehicle & history/);
+  assert.match(scanner, /BarcodeDetector/);
+});
