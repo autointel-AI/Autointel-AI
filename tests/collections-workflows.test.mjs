@@ -27,3 +27,30 @@ test("recurring vendor bills preserve configured payment terms", () => {
   assert.match(source, /due\.setDate\(due\.getDate\(\)\+Number\(t\.payment_terms_days\?\?30\)\)/);
   assert.match(source, /terms<0\|\|terms>365/);
 });
+
+
+const edgeSource = await readFile(
+  new URL("../supabase/functions/customer-notifications/index.ts", import.meta.url),
+  "utf8",
+);
+const reminderMigration = await readFile(
+  new URL("../supabase/migrations/20261204000100_atomic_customer_reminder_claims.sql", import.meta.url),
+  "utf8",
+);
+
+test("scheduled overdue reminders claim atomically through the database", () => {
+  assert.match(edgeSource, /rpc\("claim_customer_overdue_reminder"/);
+  assert.doesNotMatch(edgeSource, /ar_ap_reminder_events"\)\.select\("id,status"\)/);
+  assert.doesNotMatch(edgeSource, /ar_ap_reminder_events"\)\.insert\(/);
+  assert.match(edgeSource, /eq\("id",reminderId\)/);
+});
+
+test("atomic reminder claims serialize workers and recheck consent and balance", () => {
+  assert.match(reminderMigration, /pg_advisory_xact_lock/);
+  assert.match(reminderMigration, /email_notifications_enabled = true/);
+  assert.match(reminderMigration, /email_consent_at is not null/);
+  assert.match(reminderMigration, /v_balance/);
+  assert.match(reminderMigration, /interval '7 days'/);
+  assert.match(reminderMigration, /interval '30 minutes'/);
+  assert.match(reminderMigration, /grant execute .* to service_role/i);
+});
