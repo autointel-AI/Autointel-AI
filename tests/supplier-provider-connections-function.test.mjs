@@ -55,3 +55,11 @@ test("supplier lifecycle cannot be marked connected without the separate credent
   assert.ok(source.includes('sandbox_testing: { event: "sandbox_started"'));
   assert.ok(source.includes("This supplier connection status transition is not allowed"));
 });
+
+
+test("supplier connection endpoint allows only AutoIntel-owned Vercel preview origins", () => {
+  assert.ok(source.includes('host.startsWith("autointel-ai-git-")'));
+  assert.ok(source.includes('host.endsWith("-auto-29e4.vercel.app")'));
+  assert.ok(source.includes('parsed.protocol === "https:"'));
+  assert.ok(source.includes('if (origin && !isAllowedOrigin(origin))'));
+});
