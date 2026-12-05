@@ -20,7 +20,12 @@ test("supplier connection endpoint only exposes safe metadata", () => {
   assert.ok(source.includes("const publicColumns"));
   assert.ok(!source.includes("credential_secret_id"));
   assert.ok(source.includes("Credentials and activation fields are never accepted here."));
-  assert.ok(source.includes('["list", "request", "transition"].includes(action)'));
+  assert.ok(source.includes("supplier_provider_store_credential"));
+  assert.ok(source.includes("SUPPLIER_PLATFORM_ADMIN_USER_IDS"));
+  assert.ok(source.includes("Credential payload must be a JSON object"));
+  assert.ok(source.includes('verification: "pending"'));
+  assert.ok(source.includes("p_actor_user_id: user.id"));
+  assert.ok(source.includes('["list", "request", "transition", "provision_credential", "rotate_credential"].includes(action)'));
 });
 
 test("supplier connection requests are always created in requested state and audited", () => {
