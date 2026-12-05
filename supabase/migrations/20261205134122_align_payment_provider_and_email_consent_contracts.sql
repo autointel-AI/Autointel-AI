@@ -21,7 +21,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
-  IF p_source NOT IN (
+  IF p_source IS NULL OR p_source NOT IN (
     'customer_verbal_permission',
     'customer_written_permission',
     'customer_portal_opt_in'
@@ -72,7 +72,7 @@ BEGIN
     p_actor_user_id,
     p_enabled,
     p_source,
-    pg_catalog.left(pg_catalog.coalesce(p_notes, ''), 500)
+    pg_catalog.left(coalesce(p_notes, ''), 500)
   );
 END;
 $$;
