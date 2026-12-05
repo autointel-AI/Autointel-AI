@@ -37,3 +37,34 @@ test("provider keys and lifecycle states are constrained", () => {
   assert.ok(migration.includes("provider_key in ('repairlink','partstech','nexpart')"));
   assert.ok(migration.includes("'requested','contract_review','approved_for_build','sandbox_testing','connected','paused','revoked'"));
 });
+
+const vaultMigration = await readFile(
+  new URL("../supabase/migrations/20261204192000_supplier_provider_vault_credentials.sql", import.meta.url),
+  "utf8",
+);
+
+test("Vault credential writes are server-only, organization-scoped and audit attributed", () => {
+  assert.ok(vaultMigration.includes("security definer"));
+  assert.ok(vaultMigration.includes("set search_path = pg_catalog, public, vault"));
+  assert.ok(vaultMigration.includes("revoke all on function public.supplier_provider_store_credential"));
+  assert.ok(vaultMigration.includes("to service_role"));
+  assert.ok(vaultMigration.includes("p_actor_user_id uuid"));
+  assert.ok(vaultMigration.includes("p_organization_id"));
+  assert.ok(vaultMigration.includes("for update"));
+});
+
+test("credential provision and rotation use Supabase Vault without exposing decrypted secrets", () => {
+  assert.ok(vaultMigration.includes("vault.create_secret("));
+  assert.ok(vaultMigration.includes("vault.update_secret("));
+  assert.ok(vaultMigration.includes("credential_secret_id = v_secret_id"));
+  assert.ok(vaultMigration.includes("credential_version = v_next_version"));
+  assert.ok(!/vault\.decrypted_secrets|decrypted_secret/i.test(vaultMigration));
+});
+
+test("credentials can only be stored during sandbox testing and never mark a connection connected", () => {
+  assert.ok(vaultMigration.includes("v_connection.status <> 'sandbox_testing'"));
+  assert.ok(vaultMigration.includes("last_verified_at = null"));
+  assert.ok(vaultMigration.includes("'Credential material stored in Vault; sandbox verification pending'"));
+  assert.ok(vaultMigration.includes("'credential_provisioned'"));
+  assert.ok(vaultMigration.includes("'credential_rotated'"));
+});
