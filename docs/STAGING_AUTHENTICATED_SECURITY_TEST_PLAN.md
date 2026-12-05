@@ -166,3 +166,15 @@ Do not merge the draft PR, apply feature migrations to production, deploy produc
 - Applied the migration to staging and verified all 12 index definitions in `pg_indexes`. The advisor count decreased from **136 to 124**; remaining findings require workload-specific prioritization and were not blindly indexed.
 - No production database changes were made.
 - Vercel deployment context confirms the team is on the **Hobby** plan with four Git-linked projects for this same repository (`autointel-ai`, `autointel-ai-r9ge`, `autointelai_freedeploy`, and `autointel-ai-mgqr`). The current branch head has no Preview deployment; all four Vercel status checks are blocked by the team's deployment build-rate limit. No project links or production settings were changed to work around the limit.
+
+
+## 2026-12-05 release-preparation continuation
+
+- Confirmed the staging API URL is `https://nucesjqlrtejvotqyhch.supabase.co`, matching the staging target named in this plan. The separate project `iseyjqytytbsdzshsqpz` was not modified.
+- Applied migration `20261205010000_set_active_plan_trials_to_30_days.sql` to staging project `nucesjqlrtejvotqyhch`. Supabase confirmed success and recorded migration `20261205070848` (`set_active_plan_trials_to_30_days`). The `subscription_plans.trial_days` column default is now 30.
+- A post-migration query returned **zero rows** from `subscription_plans`. Therefore the migration establishes a default for future plan rows but does not create or update any current plan offerings. No active plans can currently be confirmed as offering 30 days.
+- Signup implementation in `src/AuthGate.jsx` calls Supabase Auth signup with metadata only. No auth trigger was found in the staging schema to create an organization, membership, subscription plan, or trial. Staging has no deployed `billing-checkout` or `billing-portal` Edge Functions; the Subscription Center references those names. Automatic trial activation, expiry, paid conversion, and cancellation are therefore **BLOCKED / NOT IMPLEMENTED** as a complete tested customer journey.
+- The only staging payment Edge Function found is `stripe-payments`; the billing setup guide still requires Stripe test credentials, Connect webhook configuration, and Resend secrets. No live payment or email test was attempted.
+- Latest reviewed branch commit before this documentation update: `f587cac68a5c826850b3b7d4d16280655037b6ee`. Both GitHub Actions workflows passed (build verification run #1107; build/test run #537).
+- Vercel deployment lookup for that exact commit returned no deployment. The newest branch preview record found was built from older commit `8f6a0f47ecb897d7245ce21f6c3e17fbe08301a`; it is not accepted as release-candidate browser evidence.
+- No Auth users, organizations, memberships, customer records, branches, or payment records were added or changed as part of this continuation. No production project, live deployment, provider API, payment processor, or customer email was touched.
