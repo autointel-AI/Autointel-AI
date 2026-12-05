@@ -52,3 +52,13 @@ The connection-management Edge Function also supports an internal-only `transiti
 - The allowed path is `requested → contract_review → approved_for_build → sandbox_testing`; a connection may also be paused or revoked.
 - The transition endpoint deliberately cannot set `connected`. That status remains reserved for the later Vault credential-provisioning and successful sandbox-verification flow.
 - Every successful transition writes an actor, previous/new status, event type, and optional non-sensitive note to the audit table. Never put credentials or provider response bodies in the note.
+
+## Vault credential provisioning and rotation
+
+- Only an authenticated user in the server-side `SUPPLIER_PLATFORM_ADMIN_USER_IDS` allowlist can invoke `provision_credential` or `rotate_credential`.
+- Credential payloads must be JSON objects containing string values, are size-limited, and are passed directly from the authenticated HTTPS request to a service-role-only database function. They are never logged or returned.
+- The database function is executable only by `service_role`, uses a fixed search path, locks the organization-scoped connection row, and only accepts connections in `sandbox_testing`.
+- First-time provisioning uses `vault.create_secret`; rotation updates the same Vault secret with `vault.update_secret`. The application row stores only the Vault UUID and a version number.
+- Every provisioning/rotation event records the platform administrator, status, and a non-sensitive audit note. The endpoint returns only the version and a pending-verification result.
+- Provisioning and rotation reset `last_verified_at`. Neither action marks the provider connected. A separate real sandbox authentication and capability test is still required.
+- The Vault migration is staged in the private Git branch only. It must not be applied to the connected Supabase project until a separate development database is available and the migration has been reviewed.
