@@ -36,6 +36,14 @@ test("Vehicle Lifecycle is reachable from the main application navigation", asyn
   assert.match(source, /<VehicleLifecycleCenter\s+supabase=\{supabase\}/);
 });
 
+test("active subscription plans default to and are migrated to 30-day trials", async () => {
+  const migration = await read("../supabase/migrations/20261205010000_set_active_plan_trials_to_30_days.sql");
+  assert.match(migration, /ALTER COLUMN trial_days SET DEFAULT 30/i);
+  assert.match(migration, /UPDATE public\.subscription_plans/i);
+  assert.match(migration, /SET trial_days = 30/i);
+  assert.match(migration, /WHERE is_active = true/i);
+});
+
 test("database migrations required by the expanded workflows are present in source control", async () => {
   const required = [
     "../supabase/migrations/20261202180000_collision_estimate_branch_scope.sql",
