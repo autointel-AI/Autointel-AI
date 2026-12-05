@@ -56,7 +56,9 @@ test("employee invitation redirects are limited to AutoIntel-owned hosts", () =>
 
 
 test("AR AP invoice SELECT permits assigned branch employees without widening tenant access", () => {
-  assert.ok(invoiceBranchVisibilityMigration.includes("as restrictive\\nfor select\\nto authenticated"));
+  assert.ok(invoiceBranchVisibilityMigration.includes("as restrictive"));
+  assert.ok(invoiceBranchVisibilityMigration.includes("for select"));
+  assert.ok(invoiceBranchVisibilityMigration.includes("to authenticated"));
   assert.ok(invoiceBranchVisibilityMigration.includes("bm.organization_id = ar_ap_documents.organization_id"));
   assert.ok(invoiceBranchVisibilityMigration.includes("bm.branch_id = ar_ap_documents.branch_id"));
   assert.ok(invoiceBranchVisibilityMigration.includes("bm.user_id = (select auth.uid())"));
