@@ -64,6 +64,8 @@ test("database migrations required by the expanded workflows are present in sour
     "../supabase/migrations/20261203081000_inherit_inspection_vehicle_branch_scope.sql",
     "../supabase/migrations/20261203052910_fix_legacy_inspection_update_branch_scope.sql",
     "../supabase/migrations/20261203052949_allow_customer_portal_rental_contract_read.sql",
+    "../supabase/migrations/20261204200000_fix_ar_ap_branch_visibility.sql",
+    "../supabase/migrations/20261204201000_finance_workflow_fk_indexes.sql",
   ];
   for (const path of required) {
     const content = await read(path);
