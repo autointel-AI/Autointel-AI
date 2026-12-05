@@ -106,7 +106,7 @@ export default function SubscriptionCenter({supabase,org,user}){
  return <div style={{display:"grid",gap:18}}>
   <div>
    <h1 style={sectionTitle}>Subscription Center</h1>
-   <p style={muted}>Choose a platform plan, add the modules your company needs, and manage billing securely. Third-party integrations may require separate vendor approval.</p>
+   <p style={muted}>Review platform plans and modules, submit activation requests, and track your workspace trial. Paid subscription checkout is not enabled yet. Third-party integrations require separate vendor approval.</p>
   </div>
   {error&&<div role="alert" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>{error}</div>}
   {notice&&<div role="status" style={{...panel,borderColor:"#426b46",color:"#b8e5bd"}}>{notice}</div>}
@@ -151,7 +151,7 @@ export default function SubscriptionCenter({supabase,org,user}){
       <div style={{fontSize:23,fontWeight:800,color:gold}}>{isQuote?"Quote required":money(price)}<span style={{fontSize:12,color:"#aaa",fontWeight:400}}>{isQuote?"":interval==="annual"?" / year":" / month"}</span></div>
       {product.requires_vendor_account&&<span style={chip}>Requires vendor account</span>}
       {active&&<span style={chip}>Current status: {active.status}</span>}
-      <button disabled={busy||pending||!!active||!canManage} onClick={()=>product.product_type!=="software_integration"&&product.pricing_status==="configured"&&(interval==="annual"?product.stripe_annual_price_id:product.stripe_monthly_price_id)?startCheckout(product):request({type:product.product_type==="software_integration"?"integration":"module",product})} style={{...button,marginTop:"auto",opacity:(busy||pending||!!active||!canManage)?0.55:1}}>{active?"Already subscribed":pending?"Request pending":!canManage?"Owner/admin only":product.product_type!=="software_integration"&&product.pricing_status==="configured"&&(interval==="annual"?product.stripe_annual_price_id:product.stripe_monthly_price_id)?"Subscribe securely":(isQuote?"Request a quote":"Request add-on")}</button>
+      <button disabled={busy||pending||!!active||!canManage} onClick={()=>request({type:product.product_type==="software_integration"?"integration":"module",product})} style={{...button,marginTop:"auto",opacity:(busy||pending||!!active||!canManage)?0.55:1}}>{active?"Already subscribed":pending?"Request pending":!canManage?"Owner/admin only":(isQuote?"Request a quote":"Request activation")}</button>
      </div>;
     })}
    </div>
