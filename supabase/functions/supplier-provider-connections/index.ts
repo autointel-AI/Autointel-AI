@@ -63,8 +63,9 @@ Deno.serve(async (request) => {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return respond({ error: "A valid request body is required" }, 400, origin);
     }
-    const action = String(body.action || "");
-    const organizationId = String(body.organization_id || "");
+    const payload = body as Record<string, unknown>;
+    const action = String(payload.action || "");
+    const organizationId = String(payload.organization_id || "");
     if (!uuidPattern.test(organizationId)) return respond({ error: "A valid organization is required" }, 400, origin);
     if (!["list", "request", "transition", "provision_credential", "rotate_credential"].includes(action)) return respond({ error: "Unsupported action" }, 400, origin);
 
@@ -75,7 +76,7 @@ Deno.serve(async (request) => {
       : action === "transition"
       ? new Set(["action", "organization_id", "connection_id", "target_status", "event_note"])
       : new Set(["action", "organization_id", "connection_id", "credential_payload", "expires_at"]);
-    if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
+    if (Object.keys(payload).some((key) => !allowedKeys.has(key))) {
       return respond({ error: "Unsupported fields. Credentials and activation fields are never accepted here." }, 400, origin);
     }
 
@@ -85,26 +86,26 @@ Deno.serve(async (request) => {
       if (!platformAdmins.includes(user.id)) {
         return respond({ error: "AutoIntel platform administrator access is required" }, 403, origin);
       }
-      const connectionId = String(body.connection_id || "");
+      const connectionId = String(payload.connection_id || "");
       if (!uuidPattern.test(connectionId)) return respond({ error: "A valid connection is required" }, 400, origin);
-      if (!body.credential_payload || typeof body.credential_payload !== "object" || Array.isArray(body.credential_payload)) {
+      if (!payload.credential_payload || typeof payload.credential_payload !== "object" || Array.isArray(payload.credential_payload)) {
         return respond({ error: "Credential payload must be a JSON object" }, 400, origin);
       }
-      const credentialPayload = JSON.stringify(body.credential_payload);
+      const credentialPayload = JSON.stringify(payload.credential_payload);
       if (credentialPayload.length < 2 || credentialPayload.length > 16384) {
         return respond({ error: "Credential payload must not exceed 16 KB" }, 400, origin);
       }
-      if (Object.values(body.credential_payload).some((value) =>
+      if (Object.values(payload.credential_payload).some((value) =>
         typeof value !== "string" || value.length === 0 || value.length > 8192
       )) {
         return respond({ error: "Credential fields must be non-empty strings within the supported size limit" }, 400, origin);
       }
       let expiresAt: string | null = null;
-      if (body.expires_at !== undefined && body.expires_at !== null && body.expires_at !== "") {
-        if (typeof body.expires_at !== "string" || !Number.isFinite(Date.parse(body.expires_at)) || Date.parse(body.expires_at) <= Date.now()) {
+      if (payload.expires_at !== undefined && payload.expires_at !== null && payload.expires_at !== "") {
+        if (typeof payload.expires_at !== "string" || !Number.isFinite(Date.parse(payload.expires_at)) || Date.parse(payload.expires_at) <= Date.now()) {
           return respond({ error: "Credential expiration must be a valid future timestamp" }, 400, origin);
         }
-        expiresAt = new Date(body.expires_at).toISOString();
+        expiresAt = new Date(payload.expires_at).toISOString();
       }
       const { data: existing, error: readError } = await admin
         .from("supplier_provider_connections")
@@ -146,9 +147,9 @@ Deno.serve(async (request) => {
       if (!platformAdmins.includes(user.id)) {
         return respond({ error: "AutoIntel platform administrator access is required" }, 403, origin);
       }
-      const connectionId = String(body.connection_id || "");
-      const targetStatus = String(body.target_status || "");
-      const eventNote = typeof body.event_note === "string" ? body.event_note.trim() : "";
+      const connectionId = String(payload.connection_id || "");
+      const targetStatus = String(payload.target_status || "");
+      const eventNote = typeof payload.event_note === "string" ? payload.event_note.trim() : "";
       if (!uuidPattern.test(connectionId)) return respond({ error: "A valid connection is required" }, 400, origin);
       if (eventNote.length > 500) return respond({ error: "Event note is too long" }, 400, origin);
 
@@ -213,7 +214,7 @@ Deno.serve(async (request) => {
       return respond({ error: "Organization owner or admin access is required" }, 403, origin);
     }
 
-    const branchId = body.branch_id ? String(body.branch_id) : null;
+    const branchId = payload.branch_id ? String(payload.branch_id) : null;
     if (branchId && !uuidPattern.test(branchId)) return respond({ error: "A valid branch is required" }, 400, origin);
     if (branchId) {
       const { data: branch, error: branchError } = await admin
@@ -238,8 +239,8 @@ Deno.serve(async (request) => {
       return respond({ connections: data || [] }, 200, origin);
     }
 
-    const providerKey = String(body.provider_key || "");
-    const connectionLabel = typeof body.connection_label === "string" ? body.connection_label.trim() : "";
+    const providerKey = String(payload.provider_key || "");
+    const connectionLabel = typeof payload.connection_label === "string" ? payload.connection_label.trim() : "";
     if (!providers.has(providerKey)) return respond({ error: "Unsupported supplier provider" }, 400, origin);
     if (connectionLabel.length < 2 || connectionLabel.length > 120) {
       return respond({ error: "Connection label must be between 2 and 120 characters" }, 400, origin);
