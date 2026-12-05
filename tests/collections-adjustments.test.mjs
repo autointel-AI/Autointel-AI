@@ -22,7 +22,7 @@ test("credit notes are balance-checked and only applied after server-side approv
 test("payment reversals require a verified Stripe Checkout payment and an idempotent refund", async () => {
   const source = await read("../supabase/functions/stripe-payments/index.ts");
   assert.match(source, /reference\.startsWith\("stripe:cs_"\)/);
-  assert.match(source, /checkout\/sessions\/\+encodeURIComponent\(sessionId\)/);
+  assert.match(source, /checkout\/sessions\/"\+encodeURIComponent\(sessionId\)/);
   assert.match(source, /"Idempotency-Key":idempotencyKey/);
   assert.match(source, /"auto-adjustment-"\+adjustment\.id/);
   assert.match(source, /paymentIntent/);
