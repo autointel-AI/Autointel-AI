@@ -110,7 +110,7 @@ export default function SubscriptionCenter({supabase,org,user}){
   </div>
   {error&&<div role="alert" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>{error}</div>}
   {notice&&<div role="status" style={{...panel,borderColor:"#426b46",color:"#b8e5bd"}}>{notice}</div>}
-  {hasExpiredTrial&&<div role="status" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>Your 30-day trial has ended. Premium module access is paused until a subscription is activated. No automatic charge was made.</div>}
+  {hasExpiredTrial&&<div role="status" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>Your 30-day trial has ended. Premium modules are unavailable in the app until a subscription is activated. No automatic charge was made.</div>}
   <div style={{...panel,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
    <div><strong style={{color:"#fff"}}>Billing preference</strong><div style={muted}>Annual billing includes a 15% discount on configured prices.</div></div>
    <div style={{display:"flex",gap:6}}>
