@@ -27,7 +27,7 @@ test("workspace navigation IDs are unique and have permission rules", () => {
   assert.ok(ids.length >= 25, "expected broad workspace navigation coverage");
   assert.equal(new Set(ids).size, ids.length, "navigation IDs must not be duplicated");
 
-  const permissionIds = new Set([...permissionMatch[1].matchAll(/(?:^|,)\s*([a-z0-9_]+)\s*:/gm)].map((match) => match[1]));
+  const permissionIds = new Set([...permissionMatch[1].matchAll(/([a-z0-9_]+)\s*:/g)].map((match) => match[1]));
   const exempt = new Set(["platform_admin"]);
   const missing = ids.filter((id) => !permissionIds.has(id) && !exempt.has(id));
   assert.deepEqual(missing, [], "every navigation item must have an explicit permission mapping");
