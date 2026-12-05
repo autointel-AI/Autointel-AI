@@ -51,3 +51,14 @@ test("supplier onboarding never stores provider passwords or API secrets in the 
   assert.doesNotMatch(migration, /password|api_secret|access_token|refresh_token|client_secret/i);
   assert.match(migration, /status in \('requested','contract_review','approved_for_build','sandbox_testing','connected','paused','rejected'\)/);
 });
+
+
+test("billing and customer notification functions allow only AutoIntel-owned HTTPS branch previews", async () => {
+  const stripe = await read("../supabase/functions/stripe-payments/index.ts");
+  const notifications = await read("../supabase/functions/customer-notifications/index.ts");
+  for (const source of [stripe, notifications]) {
+    assert.match(source, /host\.startsWith\("autointel-ai-git-"\)/);
+    assert.match(source, /host\.endsWith\("-auto-29e4\.vercel\.app"\)/);
+    assert.match(source, /parsed\.protocol === "https:"/);
+  }
+});
