@@ -20,3 +20,10 @@ test("recurring bill generation uses a stable period reference to avoid duplicat
   assert.match(source, /if\(!existingBill\)/);
   assert.match(source, /existingBill\?"This period already had a bill; the schedule was advanced without creating a duplicate\."/);
 });
+
+test("recurring vendor bills preserve configured payment terms", () => {
+  assert.match(source, /payment_terms_days:terms/);
+  assert.match(source, /Payment terms \(days\)/);
+  assert.match(source, /due\.setDate\(due\.getDate\(\)\+Number\(t\.payment_terms_days\?\?30\)\)/);
+  assert.match(source, /terms<0\|\|terms>365/);
+});
