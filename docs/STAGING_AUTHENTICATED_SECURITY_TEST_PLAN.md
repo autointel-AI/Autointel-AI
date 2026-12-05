@@ -158,3 +158,11 @@ Do not merge the draft PR, apply feature migrations to production, deploy produc
 - All temporary roles, permissions, branches, organizations, invoices, vehicles, and child records were rolled back. Staging still has no persistent test branches or synthetic users.
 - The exact current commit still needs a fresh Vercel Preview. The latest preview lookup returned no deployment for the branch head; do not claim browser-level validation.
 - Supabase leaked-password protection remains disabled. The available project tools do not expose an Auth security-settings mutation, so this remains a dashboard-owner action before release. The service-only `billing_webhook_events` table remains intentionally without client policies.
+
+
+## 2026-12-04 finance query-path performance follow-up
+
+- Supabase performance advisors reported 136 unindexed foreign keys across the staging schema. Rather than indiscriminately indexing every foreign key, added 12 indexes for high-value finance workflow joins and branch lookups in migration `20261204201000_finance_workflow_fk_indexes.sql`.
+- Applied the migration to staging and verified all 12 index definitions in `pg_indexes`. The advisor count decreased from **136 to 124**; remaining findings require workload-specific prioritization and were not blindly indexed.
+- No production database changes were made.
+- Vercel deployment context confirms the team is on the **Hobby** plan with four Git-linked projects for this same repository (`autointel-ai`, `autointel-ai-r9ge`, `autointelai_freedeploy`, and `autointel-ai-mgqr`). The current branch head has no Preview deployment; all four Vercel status checks are blocked by the team's deployment build-rate limit. No project links or production settings were changed to work around the limit.
