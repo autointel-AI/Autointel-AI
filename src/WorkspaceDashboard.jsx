@@ -1,4 +1,5 @@
 import React from "react";
+import MobileVinScanner from "./MobileVinScanner";
 
 const gold="#d4af37";
 const panel={background:"#151515",border:"1px solid #40351f",borderRadius:13,padding:16};
@@ -11,7 +12,7 @@ const actions=[
   {label:"Manage customers",detail:"Customer profiles and communication",section:"customers",symbol:"♙"},
 ];
 
-export default function WorkspaceDashboard({org,data={},orgType="dealer",role="staff",jobTitle="Employee",onNavigate=()=>{},onStartForm=()=>{}}){
+export default function WorkspaceDashboard({org,data={},orgType="dealer",role="staff",jobTitle="Employee",onNavigate=()=>{},onStartForm=()=>{},onVinScan=async()=>{}}){
  const isShop=["body_shop","mechanic_shop"].includes(orgType);
  const isFleet=["rental_company","fleet","towing_company"].includes(orgType);
  const metrics=isShop?[["Open estimates",(data.estimates||[]).filter(x=>x.status!=="closed").length,"estimates"],["Repair orders",(data.repairs||[]).length,"repairs"],["Parts in use","Open parts & purchasing","parts"]]:isFleet?[["Vehicles",(data.vehicles||[]).length,"vehicles"],["Rental contracts",(data.rentals||[]).length,"rentals"],["Tow jobs",(data.towJobs||[]).length,"tow"]]:[["Vehicles in inventory",(data.vehicles||[]).length,"vehicles"],["Repair orders",(data.repairs||[]).length,"repairs"],["Estimates",(data.estimates||[]).length,"estimates"],["Rental contracts",(data.rentals||[]).length,"rentals"]];
@@ -29,6 +30,7 @@ export default function WorkspaceDashboard({org,data={},orgType="dealer",role="s
     <button type="button" onClick={()=>onNavigate("tasks")} style={{background:"#111",color:"#ddd",border:"1px solid #514321",borderRadius:8,padding:"11px 14px",fontWeight:700,cursor:"pointer"}}>View tasks</button>
    </div>
   </div>
+  <div style={{marginBottom:18}}><MobileVinScanner onScan={onVinScan}/></div>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:10,marginBottom:18}}>
    {metrics.map(([title,value,section])=><button key={title} type="button" onClick={()=>onNavigate(section)} style={{...panel,textAlign:"left",cursor:"pointer",color:"#fff"}}>
     <div style={{fontSize:11,color:"#aaa"}}>{title}</div><strong style={{display:"block",fontSize:26,color:gold,marginTop:8}}>{value}</strong><div style={{fontSize:11,color:"#8f8f8f",marginTop:5}}>Open workspace →</div>
