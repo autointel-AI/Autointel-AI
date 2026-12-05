@@ -7,7 +7,7 @@ const groups = [
   { label: "CUSTOMERS & TRANSPORTATION", items: [["customers","Customers"],["rentals","Rental Management"],["tow","Towing & Roadside"],["network","Service Provider Network"]] },
   { label: "REPORTS & COMPANY", items: [["branch_reports","Reports & Branches"],["time_clock","Employee Time Clock"],["team","Employee Management"],["subscriptions","Plans & Subscriptions"],["settings","Company Settings"]] },
   { label: "FINANCE & PAYMENTS", items: [["finance","Financial Overview"],["accounts","Receivables & Payables"],["collections","Collections & Payments"],["profit_leaks","Profit Leak Detector"]] },
-  { label: "OWNER & ADVANCED TOOLS", items: [["executive","Owner Dashboard"],["data_import","Data Import"],["ai_studio","AI Studio"],["platform_admin","Platform Administration"]] },
+  { label: "OWNER & ADVANCED TOOLS", items: [["executive","Owner Dashboard"],["data_import","Data Import"],["ai_studio","AI Studio"]] },
 ];
 
 const roleSections = {
@@ -19,7 +19,7 @@ const roleSections = {
   towing_company: new Set(["dashboard","tasks","copilot","tow","network","customers","subscriptions","settings"]),
 };
 
-const permissionFor = {dashboard:"dashboard",tasks:"tasks",opportunities:"sales",copilot:"dashboard",vehicles:"vehicles",auctions:"sales",vehicle_intel:"vehicles",vehicle_lifecycle:"vehicles",inspections:"vehicles",vin:"vehicles",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",parts:"parts",visual_repair:["service","collision","parts"],customers:"customers",rentals:"rentals",tow:"tow",branch_reports:"reports",time_clock:"tasks",settings:"manage_team",subscriptions:"subscriptions",executive:"reports",profit_leaks:"financials",finance:"financials",accounts:"financials",collections:"financials",acquisition_sales:"sales",appraisal_pricing:"sales",team:"manage_team",data_import:"vehicles",ai_studio:"manage_team"};
+const permissionFor = {dashboard:"dashboard",tasks:"tasks",opportunities:"sales",copilot:"dashboard",dealer_tools:"sales",vehicles:"vehicles",auctions:"sales",vehicle_intel:"vehicles",vehicle_lifecycle:"vehicles",inspections:"vehicles",vin:"vehicles",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",parts:"parts",visual_repair:["service","collision","parts"],customers:"customers",rentals:"rentals",tow:"tow",branch_reports:"reports",time_clock:"tasks",settings:"manage_team",subscriptions:"subscriptions",executive:"reports",profit_leaks:"financials",finance:"financials",accounts:"financials",collections:"financials",acquisition_sales:"sales",appraisal_pricing:"sales",team:"manage_team",data_import:"vehicles",ai_studio:"manage_team"};
 
 export default function WorkspaceNavigation({ section, onNavigate, orgType="dealer", role="staff", permissions={}, isPlatformAdmin=false }) {
   const allowed = roleSections[orgType] || null;
