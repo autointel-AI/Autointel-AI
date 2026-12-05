@@ -147,7 +147,7 @@ export default function AuthGate({ children }) {
         <div style={styles.logo}>AUTO<span>INTEL</span><small>AI</small></div>
         <p style={styles.eyebrow}>AUTOMOTIVE BUSINESS PLATFORM</p>
         <h1 style={styles.heading}>{heading}</h1>
-        <p style={styles.subheading}>Secure access for dealerships, body shops, and fleet businesses.</p>
+        <p style={styles.subheading}>Secure access for dealerships, rental companies, mechanical and body shops, towing, and fleet businesses.</p>
         <form onSubmit={submit} style={styles.form}>
           {mode === "signup" && <>
             <label style={styles.label}>Your name</label>
