@@ -19,7 +19,7 @@ Code branch: `feature/provider-adapter-foundation`
 - Schema baseline and feature migrations are applied in staging.
 - Eight Edge Functions were confirmed ACTIVE in staging during the latest inventory: supplier-provider-connections, stripe-payments, customer-notifications, parts-inventory, organization-employees, autointel-ai-assistant, collision-damage-assessment, and vehicle-website-feed.
 - Latest fixture inventory: **1 Auth user, 1 organization membership, 0 branches, 0 branch memberships, 0 customers, and 1 vehicle**.
-- Owner-level smoke checks are possible. Cross-branch and multi-role tests remain BLOCKED until synthetic identities and at least two branches are provisioned through the approved staging Auth flow.
+- Owner-level smoke checks and rollback-only simulated staff/branch RLS tests have been executed. Persistent branches and separate Auth identities are still absent, so full browser-based multi-role tests remain BLOCKED.
 
 ## Identity fixture matrix
 
@@ -147,3 +147,14 @@ Do not merge the draft PR, apply feature migrations to production, deploy produc
 - GitHub Actions passed for commit `275be6a2198fe5e2f97d9fda0903f584e29e6222`: complete Node test suite, app build, application smoke tests, Vercel API type checks, and all configured Edge Function type checks.
 
 - Supabase security advisors still report leaked-password protection disabled and the intentionally policy-less service-only `billing_webhook_events` table. Enable leaked-password protection in staging before release; retain the no-client-policy design for the service-only webhook table.
+
+
+## 2026-12-04 branch RLS regression and retest
+
+- A transaction-scoped authenticated staff test exposed a defect in the older restrictive `AR AP document branch scope select` policy: it allowed organization admins and customer-portal users but omitted employees explicitly assigned to a branch. This caused assigned staff to see zero branch invoices even when their finance permission and branch assignment were valid.
+- Added migration `20261204200000_fix_ar_ap_branch_visibility.sql` and applied it to staging only. The restrictive SELECT policy now also permits a matching organization/branch assignment with department `general`, `finance`, or `management`; the independent branch helper and finance entitlement gates remain in force.
+- Retested in a rolled-back transaction as the authenticated staging identity with its membership temporarily changed to `staff`, temporary North/South-style branches, and synthetic records. Results: assigned-branch helper **true**; unassigned-branch helper **false**; visible test vehicles **1** (assigned branch only); visible other-organization vehicles **0**; visible finance documents **1** (assigned branch only).
+- Finance child tables returned zero rows to the simulated staff identity because their separate permissive SELECT policies are owner/admin-only (with a limited customer-portal policy for applied adjustments). This was not treated as a failed branch test or broadened without a product authorization decision.
+- All temporary roles, permissions, branches, organizations, invoices, vehicles, and child records were rolled back. Staging still has no persistent test branches or synthetic users.
+- The exact current commit still needs a fresh Vercel Preview. The latest preview lookup returned no deployment for the branch head; do not claim browser-level validation.
+- Supabase leaked-password protection remains disabled. The available project tools do not expose an Auth security-settings mutation, so this remains a dashboard-owner action before release. The service-only `billing_webhook_events` table remains intentionally without client policies.
