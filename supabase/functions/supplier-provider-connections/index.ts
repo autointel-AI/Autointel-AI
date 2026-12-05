@@ -54,7 +54,12 @@ Deno.serve(async (request) => {
     const user = userData?.user;
     if (authError || !user) return respond({ error: "Invalid or expired session" }, 401, origin);
 
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return respond({ error: "Request body must contain valid JSON" }, 400, origin);
+    }
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return respond({ error: "A valid request body is required" }, 400, origin);
     }
