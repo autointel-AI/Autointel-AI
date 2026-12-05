@@ -121,6 +121,7 @@ Deno.serve(async (request) => {
       const { data: credentialVersion, error: vaultError } = await admin.rpc("supplier_provider_store_credential", {
         p_organization_id: organizationId,
         p_connection_id: connectionId,
+        p_actor_user_id: user.id,
         p_credential_payload: credentialPayload,
         p_expires_at: expiresAt,
         p_rotate: action === "rotate_credential",
