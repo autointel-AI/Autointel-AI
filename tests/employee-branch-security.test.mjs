@@ -40,3 +40,15 @@ test("sensitive finance child rows require finance module permission", () => {
 test("branch-scoped updates validate both the old and new row scope", () => {
   assert.match(branchMigration, /for all to authenticated using \(private\.has_org_branch_access\(organization_id,branch_id,null\)\) with check \(private\.has_org_branch_access\(organization_id,branch_id,null\)\)/);
 });
+
+
+const employeeFunction = await read("supabase/functions/organization-employees/index.ts");
+
+test("employee invitation redirects are limited to AutoIntel-owned hosts", () => {
+  assert.match(employeeFunction, /host === "autointel-ai\.online"/);
+  assert.match(employeeFunction, /host === "www\.autointel-ai\.online"/);
+  assert.match(employeeFunction, /host === "autointel-ai-r9ge\.vercel\.app"/);
+  assert.match(employeeFunction, /host\.startsWith\("autointel-ai-git-"\)/);
+  assert.match(employeeFunction, /host\.endsWith\("-auto-29e4\.vercel\.app"\)/);
+  assert.doesNotMatch(employeeFunction, /host\.endsWith\("\.vercel\.app"\)/);
+});
