@@ -1,10 +1,9 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { existsSync, readFileSync } = require("node:fs");
+const { resolve } = require("node:path");
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(__dirname, "..");
 const read = (path) => readFileSync(resolve(root, path), "utf8");
 const app = read("src/App.jsx");
 const navigation = read("src/WorkspaceNavigation.jsx");
@@ -20,7 +19,7 @@ test("every lazy-loaded workspace module exists", () => {
 
 test("workspace navigation IDs are unique and have permission rules", () => {
   const groupsMatch = navigation.match(/const groups = \[([\s\S]*?)\n\];/);
-  const permissionMatch = navigation.match(/const permissionFor = \{([\s\S]*?)\n  \};/);
+  const permissionMatch = navigation.match(/const permissionFor = \{([\s\S]*?)\};/);
   assert.ok(groupsMatch, "navigation groups declaration must exist");
   assert.ok(permissionMatch, "navigation permission map must exist");
 
