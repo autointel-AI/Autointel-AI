@@ -46,7 +46,7 @@ test("main dashboard provides camera and manual VIN scanning and opens vehicle h
   const app = await read("../src/App.jsx");
   const scanner = await read("../src/MobileVinScanner.jsx");
   assert.match(dashboard, /import MobileVinScanner from "\.\/MobileVinScanner"/);
-  assert.match(dashboard, /<MobileVinScanner onScan=\{onVinScan\} \/>/);
+  assert.match(dashboard, /<MobileVinScanner onScan=\{onVinScan\}\/\>/);
   assert.match(app, /onVinScan=\{async scannedVin=>\{await handleInventoryVinScan\(scannedVin\);setSection\("vehicles"\);\}\}/);
   assert.match(scanner, /Open camera scanner/);
   assert.match(scanner, /Enter or scan 17-character VIN/);
