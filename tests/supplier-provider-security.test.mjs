@@ -62,3 +62,11 @@ test("billing and customer notification functions allow only AutoIntel-owned HTT
     assert.match(source, /parsed\.protocol === "https:"/);
   }
 });
+
+
+test("parts inventory accepts the same restricted AutoIntel branch preview origin", async () => {
+  const source = await read("../supabase/functions/parts-inventory/index.ts");
+  assert.match(source, /host\.startsWith\("autointel-ai-git-"\)/);
+  assert.match(source, /host\.endsWith\("-auto-29e4\.vercel\.app"\)/);
+  assert.match(source, /parsed\.protocol === "https:"/);
+});
