@@ -2,16 +2,16 @@
 
 Last reviewed: 2026-12-05
 Target branch: `feature/provider-adapter-foundation`
-Release state: **NOT READY — staging verification and deployment access remain blocked**
+Release state: **NOT READY — fresh preview is ready; authenticated staging and release gates remain**
 Production safety: **No production deployment, production database migration, or production provider/payment activation is authorized by this checklist.**
 
 ## Release gates
 
 | Area | Current status | Evidence / next action |
 |---|---|---|
-| Source-control build | PASS | Latest application-code commit: `c7bab3f89c86bd88ac7c3f97c31bc83703982b07`; later changes have been release-readiness documentation only. Both GitHub Actions workflows passed on documentation-only commit `58dce0800e39cb729a9e54b6f2719c9c99dcb891` (run #1119 build verification and #541 build/test). |
-| Automated test workflow | PASS | Latest `AutoIntel build and test check` completed successfully. Review test coverage and retain the run as release evidence. |
-| Vercel preview | BLOCKED | The READY Preview on project `autointel-ai-mgqr` has no configured environment variables and is not valid for app testing. The correct project is `autointel-ai-r9ge`; its `feature/provider-adapter-foundation` Preview environment variables point to confirmed development Supabase project `nucesjqlrtejvotqyhch`, but its newest READY deployment is stale at commit `01a8056b9f2a011457642046d4d2b8a38e991cd9`. A fresh Preview for current app code is blocked by the team's Vercel build-rate limit. Manual sign-in and role journeys remain pending. |
+| Source-control build | PASS | Latest application-code commit: `2a07b29b3f25bcac51459e4aceaeb3a0a44ea73c` adds secure trial activation to workspace onboarding. Both GitHub Actions workflows passed on this exact commit (run #1130 build verification and #545 build/test). |
+| Automated test workflow | PASS | `AutoIntel build and test check` run #545 and `AutoIntel build verification` run #1130 both completed successfully on exact app commit `2a07b29b3f25bcac51459e4aceaeb3a0a44ea73c`. |
+| Vercel preview | READY — manual test pending | Exact app commit `2a07b29b3f25bcac51459e4aceaeb3a0a44ea73c` deployed successfully to the correct project `autointel-ai-r9ge` as Preview `https://autointel-ai-r9ge-rcgyhia79-auto-29e4.vercel.app`. The branch Preview environment points to development Supabase `nucesjqlrtejvotqyhch`. Manual sign-in and role journeys remain pending. Do not promote this Preview to Production. |
 | Authenticated multi-role / branch RLS | BLOCKED | Staging plan records only one Auth user, one membership, zero branches, zero branch memberships and zero customers. Provision synthetic identities and two branches through approved staging Auth workflows, then run the complete matrix. |
 | Customer portal isolation | BLOCKED | Requires separate synthetic customer identities and active/revoked portal-access tests in staging. |
 | Supabase Auth hardening | BLOCKED | Leaked-password protection was reported disabled in the reviewed staging security plan. Enable and verify before release. |
@@ -21,7 +21,7 @@ Production safety: **No production deployment, production database migration, or
 | CARFAX / AutoCheck / NMVTIS | BLOCKED for live reports | Provider contracts, approved API access, sandbox credentials and display/retention terms are not verified. Dealer website logins alone do not authorize platform API access. |
 | RepairLink / parts providers | BLOCKED for live ordering | Confirm partner/API authorization, sandbox, pricing/fitment scope and order permissions. |
 | Billing / Stripe / email | BLOCKED for live transactions | Follow `docs/BILLING_EMAIL_AND_STRIPE_SETUP.md` in a verified non-production project with Stripe test mode and Resend test recipient. Verify webhook signature, consent, checkout, receipt and reminder behavior. |
-| 30-day free trial | CATALOG SEEDED; AUTOMATIC ACTIVATION BLOCKED | The 30-day default migration is recorded in confirmed development project `nucesjqlrtejvotqyhch`. Seeded five plan rows (free trial, Starter $149, Professional $299, Business $599, Enterprise custom) and nine optional module rows plus 13 vendor-integration entries. These are development-only draft prices/catalog data; the seed SQL is not yet committed as a migration. Signup still only stores Auth metadata, and workspace creation does not create a trial subscription or module entitlements. `billing-checkout` and `billing-portal` are not deployed. Do not advertise a working trial until automatic trial activation, expiry/upgrade handling and sandbox billing are implemented and tested. |
+| 30-day free trial | IMPLEMENTED IN DEVELOPMENT; AUTHENTICATED JOURNEY PENDING | Deployed `create-workspace-with-trial` Edge Function v1 to development project `nucesjqlrtejvotqyhch` with JWT verification. Workspace onboarding now calls it; it validates the signed-in user and business type, creates the owner membership, starts a 30-day zero-price trial, activates all nine included module entitlements, then enables subscription enforcement. It compensates by deleting a partially created workspace if setup fails. Frontend change is in app commit `2a07b29b3f25bcac51459e4aceaeb3a0a44ea73c`; CI passed and exact Vercel Preview is READY. A real authenticated signup, trial expiry, upgrade and Stripe sandbox journey have not yet been exercised. Prices/catalog are development-only drafts; vendor entries remain quote-required. `billing-checkout` and `billing-portal` are not deployed. Do not announce general availability until end-to-end tests pass. |
 | Core role workspaces | AUTOMATED CHECKS PASS; MANUAL TEST PENDING | Verify dealer, body-shop, mechanic, rental and towing navigation, shortcuts, permissions, mobile layouts and empty/error states with separate staging identities. |
 | Customer-facing flows | MANUAL TEST PENDING | Verify customer invitation/login, report purchase link, estimate authorization, repair progress, invoice/payment link and logout/session expiry. |
 | Mobile app / App Store | NOT SUBMISSION-READY | Current repository package manifest is a Vite/React web app and does not declare a native iOS packaging toolchain. App icon and store screenshots are design assets only; native iOS packaging, signing, privacy disclosures, support URL, review metadata and device testing remain to be completed. |
@@ -42,11 +42,11 @@ Production safety: **No production deployment, production database migration, or
 
 ## Release sequence
 
-1. Confirm the correct dedicated development Supabase project and reconcile migrations.
-2. Apply the 30-day trial migration to development only; verify plan records and actual signup behavior.
+1. Confirm the correct dedicated development Supabase project and reconcile migrations. **Done for current development work.**
+2. Apply the 30-day trial migration and seed the development-only plan/module catalog. **Done; verify through authenticated signup.**
 3. Provision synthetic test identities, organizations and branches in staging; complete authenticated security tests.
 4. Complete provider and billing sandbox tests; keep unapproved providers disabled.
-5. Obtain a fresh Vercel preview for the exact release candidate commit once the build-rate limit clears.
+5. Obtain a fresh Vercel Preview for the exact release candidate. **Done: Preview for `2a07b29` is READY.**
 6. Run manual role-by-role and customer journey tests on desktop and mobile.
 7. Fix all release-blocking defects; rerun CI and security checks.
 8. Build and test the native iOS app separately if App Store distribution is required; prepare Android packaging if desired.
