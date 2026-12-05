@@ -61,15 +61,77 @@ Deno.serve(async (request) => {
     const action = String(body.action || "");
     const organizationId = String(body.organization_id || "");
     if (!uuidPattern.test(organizationId)) return respond({ error: "A valid organization is required" }, 400, origin);
-    if (!["list", "request", "transition"].includes(action)) return respond({ error: "Unsupported action" }, 400, origin);
+    if (!["list", "request", "transition", "provision_credential", "rotate_credential"].includes(action)) return respond({ error: "Unsupported action" }, 400, origin);
 
     const allowedKeys = action === "list"
       ? new Set(["action", "organization_id", "branch_id"])
       : action === "request"
       ? new Set(["action", "organization_id", "branch_id", "provider_key", "connection_label"])
-      : new Set(["action", "organization_id", "connection_id", "target_status", "event_note"]);
+      : action === "transition"
+      ? new Set(["action", "organization_id", "connection_id", "target_status", "event_note"])
+      : new Set(["action", "organization_id", "connection_id", "credential_payload", "expires_at"]);
     if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
       return respond({ error: "Unsupported fields. Credentials and activation fields are never accepted here." }, 400, origin);
+    }
+
+    if (action === "provision_credential" || action === "rotate_credential") {
+      const platformAdmins = (Deno.env.get("SUPPLIER_PLATFORM_ADMIN_USER_IDS") || "")
+        .split(",").map((value) => value.trim()).filter(Boolean);
+      if (!platformAdmins.includes(user.id)) {
+        return respond({ error: "AutoIntel platform administrator access is required" }, 403, origin);
+      }
+      const connectionId = String(body.connection_id || "");
+      if (!uuidPattern.test(connectionId)) return respond({ error: "A valid connection is required" }, 400, origin);
+      if (!body.credential_payload || typeof body.credential_payload !== "object" || Array.isArray(body.credential_payload)) {
+        return respond({ error: "Credential payload must be a JSON object" }, 400, origin);
+      }
+      const credentialPayload = JSON.stringify(body.credential_payload);
+      if (credentialPayload.length < 2 || credentialPayload.length > 16384) {
+        return respond({ error: "Credential payload must not exceed 16 KB" }, 400, origin);
+      }
+      if (Object.values(body.credential_payload).some((value) =>
+        typeof value !== "string" || value.length === 0 || value.length > 8192
+      )) {
+        return respond({ error: "Credential fields must be non-empty strings within the supported size limit" }, 400, origin);
+      }
+      let expiresAt: string | null = null;
+      if (body.expires_at !== undefined && body.expires_at !== null && body.expires_at !== "") {
+        if (typeof body.expires_at !== "string" || !Number.isFinite(Date.parse(body.expires_at)) || Date.parse(body.expires_at) <= Date.now()) {
+          return respond({ error: "Credential expiration must be a valid future timestamp" }, 400, origin);
+        }
+        expiresAt = new Date(body.expires_at).toISOString();
+      }
+      const { data: existing, error: readError } = await admin
+        .from("supplier_provider_connections")
+        .select("id,status,credential_version,credential_secret_id")
+        .eq("id", connectionId)
+        .eq("organization_id", organizationId)
+        .maybeSingle();
+      if (readError) throw readError;
+      if (!existing) return respond({ error: "Supplier connection was not found" }, 404, origin);
+      if (existing.status !== "sandbox_testing") {
+        return respond({ error: "Credentials can only be provisioned during approved sandbox testing" }, 409, origin);
+      }
+      if (action === "rotate_credential" && !existing.credential_secret_id) {
+        return respond({ error: "No existing Vault credential is available to rotate" }, 409, origin);
+      }
+      if (action === "provision_credential" && existing.credential_secret_id) {
+        return respond({ error: "Credentials already exist; use the rotation action" }, 409, origin);
+      }
+      const { data: credentialVersion, error: vaultError } = await admin.rpc("supplier_provider_store_credential", {
+        p_organization_id: organizationId,
+        p_connection_id: connectionId,
+        p_credential_payload: credentialPayload,
+        p_expires_at: expiresAt,
+        p_rotate: action === "rotate_credential",
+      });
+      if (vaultError) throw vaultError;
+      return respond({
+        credential_version: credentialVersion,
+        status: "sandbox_testing",
+        verification: "pending",
+        message: "Credential material was stored securely. Sandbox verification is still required.",
+      }, 200, origin);
     }
 
     if (action === "transition") {
