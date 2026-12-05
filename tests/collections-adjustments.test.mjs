@@ -8,7 +8,7 @@ test("adjustment reviews require an owner/admin and a different reviewer", async
   const source = await read("../supabase/functions/stripe-payments/index.ts");
   assert.match(source, /if\(!isOwnerAdmin\).*review financial adjustments/);
   assert.match(source, /adjustment\.created_by===user\.id/);
-  assert.match(source, /\.eq\("status","pending"\)\.select\("id"\)\.maybeSingle\(\)/);
+  assert.match(source, /\.eq\("status","pending"\)\.eq\("amount",adjustment\.amount\)\.select\("id"\)\.maybeSingle\(\)/);
 });
 
 test("credit notes are balance-checked and only applied after server-side approval", async () => {
