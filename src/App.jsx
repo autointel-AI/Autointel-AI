@@ -169,7 +169,7 @@ export default function App(){
    const {data:o,error:oe}=await supabase.from("organizations").insert({name:orgName.trim(),organization_type:orgType,created_by:user.id}).select().single();
    if(oe)throw oe;
    const {error:me}=await supabase.from("organization_memberships").insert({organization_id:o.id,user_id:user.id,role:"owner"});
-   if(me)throw me;const {data:workspace,error:workspaceError}=await supabase.from("organizations").select("*").eq("id",o.id).single();if(workspaceError)throw workspaceError;setOrg(workspace||o);setNotice("Workspace created. Your eligible 30-day trial is ready.");
+   if(me)throw me;const {data:workspace,error:workspaceError}=await supabase.from("organizations").select("*").eq("id",o.id).single();if(workspaceError)throw workspaceError;setOrg(workspace||o);setNotice("Workspace created. Check Subscription Center for your trial and plan status.");
   }catch(e){setError(e.message);}finally{setBusy(false);}
  };
  const save=async e=>{
