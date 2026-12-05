@@ -9,6 +9,7 @@ Apply migrations in order, including:
 - `20261202230000_stripe_connect_payment_accounts.sql`
 - `20261202231000_customer_email_consent_and_receipts.sql`
 - `20261202231100_customer_portal_live_invoice_balances.sql`
+- `20261204000100_atomic_customer_reminder_claims.sql`
 
 The email-consent migration defaults every customer to email notifications off. Staff must record the customer's permission before receipts or reminders are sent.
 
@@ -94,3 +95,18 @@ Before enabling this scheduled endpoint in a Vercel environment:
 4. Redeploy Production only after explicit release approval. Vercel Cron jobs run on Production deployments, not Preview deployments.
 
 The endpoint rejects requests unless the `Authorization: Bearer <CRON_SECRET>` header matches the configured secret. Do not expose the secret to browser code or commit it to the repository.
+
+## Reminder concurrency and retry behavior
+
+The scheduled customer reminder worker claims each invoice/stage through
+`claim_customer_overdue_reminder`. The database function serializes concurrent
+claims for the same organization, invoice, and reminder stage, then rechecks
+that the invoice is still open and overdue, has a positive balance, and belongs
+to an active customer with recorded billing-email consent.
+
+A successfully sent reminder suppresses another reminder for the same stage
+for seven days. A queued claim suppresses overlapping workers for 30 minutes;
+if a worker crashes before sending, a later run can reclaim the reminder after
+that window. Failed sends are recorded as failed and can be attempted again by
+a later scheduled run. Monitor failed events before enabling this workflow for
+real customers.

@@ -36,6 +36,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
  const [previews,setPreviews]=useState([]);
  const [caseRecord,setCaseRecord]=useState(null);
  const [assessment,setAssessment]=useState(null);
+ const [selectedPartChoices,setSelectedPartChoices]=useState({});
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
@@ -59,23 +60,24 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
   return assessment.damage_areas.flatMap(area=>(area.parts_to_check||[]).map(candidate=>{
    const query=typeof candidate==="string"?candidate:candidate.description||"";
    const tokens=words(query);
-   const matches=partsInventory.filter(item=>(details.branch_id?(!item.branch_id||item.branch_id===details.branch_id):!item.branch_id)).map(item=>{
+   const matches=tokens.length?partsInventory.filter(item=>(details.branch_id?(!item.branch_id||item.branch_id===details.branch_id):!item.branch_id)).map(item=>{
     const hay=words([item.description,item.category,item.part_number,item.sku].join(" "));
     const score=tokens.filter(token=>hay.some(word=>word.includes(token)||token.includes(word))).length;
-    return {item,score};
+    return {item,score,matchReason:"description / category / part number"};
    }).filter(match=>match.item.is_active!==false&&match.score>=Math.min(2,tokens.length))
-    .sort((a,b)=>b.score-a.score).slice(0,4).map(match=>match.item);
-   const quoteMatches=supplierQuotes.map(quote=>{
+    .sort((a,b)=>b.score-a.score).slice(0,4).map(match=>match.item):[];
+   const quoteMatches=tokens.length?supplierQuotes.map(quote=>{
     const linkedItem=partsInventory.find(item=>item.id===quote.inventory_item_id);
-    const hay=words([linkedItem?.description,linkedItem?.part_number,quote.vendor_part_number,quote.vendor_name,quote.notes].filter(Boolean).join(" "));
+    const hay=words([linkedItem?.description,linkedItem?.part_number,quote.vendor_part_number,quote.notes].filter(Boolean).join(" "));
     const score=tokens.filter(token=>hay.some(word=>word.includes(token)||token.includes(word))).length;
-    return {...quote,linkedItem,score};
-   }) .filter(quote=>(details.branch_id?(!quote.branch_id||quote.branch_id===details.branch_id):!quote.branch_id)
+    const effectiveBranch=quote.branch_id||linkedItem?.branch_id||null;
+    return {...quote,linkedItem,score,effectiveBranch,fitmentStatus:"not_verified"};
+   }).filter(quote=>(details.branch_id?(!quote.effectiveBranch||quote.effectiveBranch===details.branch_id):!quote.effectiveBranch)
       &&(!quote.expires_at||quote.expires_at>=new Date().toISOString().slice(0,10))
       &&quote.availability!=="unavailable"
       &&quote.score>=Math.min(2,tokens.length))
-    .sort((a,b)=>b.score-a.score||Number(a.unit_price)-Number(b.unit_price)).slice(0,5);
-   return {area:area.panel||area.area||"Vehicle",candidate:typeof candidate==="string"?{description:candidate}:candidate,matches,quoteMatches};
+    .sort((a,b)=>b.score-a.score||Number(a.unit_price)-Number(b.unit_price)).slice(0,5):[];
+   return {area:area.panel||area.area||"Vehicle",candidate:typeof candidate==="string"?{description:candidate}:candidate,matches,quoteMatches,fitmentStatus:"not_verified"};
   }));
  },[assessment,partsInventory,supplierQuotes,details.branch_id]);
  const costPreview=(()=>{
@@ -156,7 +158,8 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
  };
  const buildEstimate=()=>{
   if(!caseRecord||!assessment)return;
-  onBuildEstimate({damageCase:caseRecord,assessment,partMatches});
+  const reviewedPartMatches=partMatches.map((entry,index)=>({...entry,selectedChoice:selectedPartChoices[index]||null}));
+  onBuildEstimate({damageCase:caseRecord,assessment,partMatches:reviewedPartMatches});
  };
  return <section style={{...panel,marginBottom:18}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
@@ -212,7 +215,7 @@ export default function CollisionDamageIntake({supabase,org,user,vehicles=[],cus
      <div style={{fontSize:11,color:"#999"}}>Body {Number(area.body_labor_hours||0).toFixed(1)} h · Paint {Number(area.paint_labor_hours||0).toFixed(1)} h · Mechanical {Number(area.mechanical_labor_hours||0).toFixed(1)} h</div>
     </div>)}
    </div>
-   {partMatches.length>0&&<div style={{marginTop:12}}><strong style={{color:gold,fontSize:13}}>Parts locator · in-house inventory</strong>{partMatches.map((entry,index)=><div key={index} style={{padding:"9px 0",borderBottom:"1px solid #2b261c"}}><div style={{fontSize:12,color:"#ddd"}}>{entry.area}: {entry.candidate.description}</div>{entry.matches.length?entry.matches.map(item=><div key={item.id} style={{fontSize:11,color:"#9fdaa7",marginTop:4}}>Shop stock: {item.description} · {item.part_number||item.sku||"No part number"} · {money(item.unit_cost)} · Stock {item.on_hand}</div>):null}{entry.quoteMatches.length>0&&entry.quoteMatches.map(quote=><div key={quote.id} style={{fontSize:11,color:"#d8bd70",marginTop:4}}>{({oem:"OEM",aftermarket:"Aftermarket",recycled:"Recycled",unknown:"Unclassified"})[quote.part_type||"unknown"]} quote · {quote.vendor_name} · {quote.vendor_part_number||quote.linkedItem?.part_number||"Supplier part # not recorded"} · {money(quote.unit_price)} · {quote.availability==="in_stock"?"In stock":quote.availability==="limited"?"Limited":quote.availability==="backorder"?"Backorder":"Availability unconfirmed"}</div>)}{!entry.matches.length&&!entry.quoteMatches.length&&<div style={{fontSize:11,color:"#e0bd72",marginTop:4}}>No matching shop stock or recorded supplier quote. A provider connection or manual supplier quote is required.</div>}</div>)}</div>}
+   {partMatches.length>0&&<div style={{marginTop:12}}><strong style={{color:gold,fontSize:13}}>Parts locator · in-house inventory</strong>{partMatches.map((entry,index)=><div key={index} style={{padding:"9px 0",borderBottom:"1px solid #2b261c"}}><div style={{fontSize:12,color:"#ddd"}}>{entry.area}: {entry.candidate.description}</div>{entry.matches.length?entry.matches.map(item=><div key={item.id} style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",flexWrap:"wrap",fontSize:11,color:"#9fdaa7",marginTop:4}}><span>Shop stock: {item.description} · {item.part_number||item.sku||"No part number"} · {money(item.unit_cost)} · Stock {item.on_hand}</span><button type="button" style={{...secondary,padding:"5px 8px",fontSize:10}} onClick={()=>setSelectedPartChoices(old=>({...old,[index]:{type:"inventory",id:item.id}}))}>{selectedPartChoices[index]?.type==="inventory"&&selectedPartChoices[index]?.id===item.id?"Selected":"Use this part"}</button></div>):null}{entry.quoteMatches.length>0&&entry.quoteMatches.map(quote=><div key={quote.id} style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",flexWrap:"wrap",fontSize:11,color:"#d8bd70",marginTop:4}}><span>{({oem:"OEM",aftermarket:"Aftermarket",recycled:"Recycled",unknown:"Unclassified"})[quote.part_type||"unknown"]} quote · {quote.vendor_name} · {quote.vendor_part_number||quote.linkedItem?.part_number||"Supplier part # not recorded"} · {money(quote.unit_price)} · {quote.availability==="in_stock"?"In stock":quote.availability==="limited"?"Limited":quote.availability==="backorder"?"Backorder":"Availability unconfirmed"}</span><button type="button" style={{...secondary,padding:"5px 8px",fontSize:10}} onClick={()=>setSelectedPartChoices(old=>({...old,[index]:{type:"quote",id:quote.id}}))}>{selectedPartChoices[index]?.type==="quote"&&selectedPartChoices[index]?.id===quote.id?"Selected":"Use quote"}</button></div>)}{!entry.matches.length&&!entry.quoteMatches.length&&<div style={{fontSize:11,color:"#e0bd72",marginTop:4}}>No matching shop stock or recorded supplier quote. A provider connection or manual supplier quote is required.</div>}</div>)}</div>}
    <p style={{fontSize:11,color:"#d8bd70",marginTop:10}}>OEM catalog, aftermarket and recycled-part searches require the shop\u2019s authorized catalog/supplier connections. This intake currently shows matching AutoIntel inventory only; it does not claim live external availability or verified fitment.</p>
    <p style={{fontSize:11,color:"#888",marginBottom:0}}>This is a preliminary planning total using the shop rates currently entered in Collision Suite, matched inventory cost, paint/material allowance and applicable tax setting. Verify all line items, supplements, supplier prices and local tax treatment. It is not an insurer-approved estimate. Photo review cannot confirm hidden structural damage, calibrations, airbag condition, repair procedures or exact part fitment. A qualified estimator must inspect and approve the final estimate.</p>
   </div>}

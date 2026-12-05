@@ -214,7 +214,11 @@ Deno.serve(async (req: Request) => {
       try {
         const parsedOrigin = new URL(requestedOrigin);
         const host = parsedOrigin.hostname.toLowerCase();
-        const trustedHost = host === "autointel-ai.online" || host === "www.autointel-ai.online" || host.endsWith(".vercel.app");
+        const trustedHost = host === "autointel-ai.online"
+          || host === "www.autointel-ai.online"
+          || host === "autointel-ai-r9ge.vercel.app"
+          || ((host.startsWith("autointel-ai-r9ge-") || host.startsWith("autointel-ai-git-") || host.startsWith("autointelaifreedeploy-"))
+            && host.endsWith("-auto-29e4.vercel.app"));
         if (parsedOrigin.protocol === "https:" && trustedHost) appOrigin = parsedOrigin.origin;
       } catch { /* reject malformed redirect origins */ }
       if (!appOrigin) {

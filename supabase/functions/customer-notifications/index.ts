@@ -9,7 +9,7 @@ const isAllowedOrigin = (origin: string | null) => {
     return parsed.protocol === "https:" && (
       allowedOrigins.has(parsed.origin) ||
       (host === "autointel-ai-r9ge.vercel.app" ||
-      (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app")))
+      ((host.startsWith("autointel-ai-r9ge-") || host.startsWith("autointel-ai-git-")) && host.endsWith("-auto-29e4.vercel.app")))
     );
   } catch {
     return false;
@@ -66,7 +66,6 @@ Deno.serve(async request=>{
       [...suppliedSecret].reduce((diff,ch,i)=>diff|(ch.charCodeAt(i)^automationSecret.charCodeAt(i)),0)===0;
     if(isAutomation&&action==="process_due_reminders") {
       const today=new Date().toISOString().slice(0,10);
-      const cutoff=new Date(Date.now()-7*86400000).toISOString();
       const {data:invoices,error:invoiceError}=await admin.from("ar_ap_documents")
         .select("id,organization_id,customer_id,party_name,document_number,total_amount,due_date,direction,document_status")
         .eq("direction","receivable").eq("document_status","open").not("customer_id","is",null).lte("due_date",today).limit(1000);
@@ -83,30 +82,21 @@ Deno.serve(async request=>{
           if(balance<=0){skipped++;continue;}
           const lateDays=Math.floor((new Date(today+"T00:00:00").getTime()-new Date(doc.due_date+"T00:00:00").getTime())/86400000);
           const stage=lateDays===0?"due_today":lateDays<=30?"1_30_days":lateDays<=60?"31_60_days":lateDays<=90?"61_90_days":"90_plus";
-          const {data:recent,error:recentError}=await admin.from("ar_ap_reminder_events").select("id,status")
-            .eq("organization_id",doc.organization_id).eq("document_id",doc.id).eq("channel","email").eq("reminder_stage",stage)
-            .gte("created_at",cutoff).in("status",["queued","sent"]).limit(1);
-          if(recentError) throw recentError;
-          if(recent?.length){skipped++;continue;}
-          const {data:owner,error:ownerError}=await admin.from("organization_memberships").select("user_id")
-            .eq("organization_id",doc.organization_id).in("role",["owner","admin"]).limit(1).maybeSingle();
-          if(ownerError||!owner?.user_id){skipped++;continue;}
-          const {data:reminder,error:insertError}=await admin.from("ar_ap_reminder_events").insert({
-            organization_id:doc.organization_id,document_id:doc.id,channel:"email",reminder_stage:stage,
-            scheduled_for:new Date().toISOString(),status:"queued",recipient:customer.email,
-            message_preview:"Automated overdue invoice reminder",created_by:owner.user_id,
-          }).select("id").single();
-          if(insertError||!reminder) throw insertError||new Error("Reminder could not be queued.");
+          const {data:reminderId,error:claimError}=await admin.rpc("claim_customer_overdue_reminder",{
+            p_organization_id:doc.organization_id,p_document_id:doc.id,p_reminder_stage:stage,
+          });
+          if(claimError) throw claimError;
+          if(!reminderId){skipped++;continue;}
           queued++;
           const base=(Deno.env.get("APP_BASE_URL")||"https://autointel-ai.online").replace(/\/+$/,"");
           const html=`<div style="font-family:Arial,sans-serif;color:#222;max-width:620px;margin:auto"><h2 style="color:#9b771d">Payment reminder</h2><p>Hello ${esc(customer.display_name)},</p><p>Invoice <strong>${esc(doc.document_number||doc.id.slice(0,8))}</strong> has an outstanding balance of <strong>${money(balance)}</strong>.</p><p>Due date: ${esc(doc.due_date)}</p><p>Please use your secure payment link or contact the business if you have questions.</p><p><a href="${base}/customer-portal" style="display:inline-block;background:#d4af37;color:#111;padding:12px 18px;text-decoration:none;border-radius:6px">Open AutoIntel Customer Portal</a></p><p style="color:#777;font-size:12px">Transactional billing email sent because you or your business authorized email billing notifications. Contact the business to change this preference.</p></div>`;
           try {
             const result=await sendEmail(customer.email,"Payment reminder · "+(doc.document_number||"AutoIntel invoice"),html);
-            const {error:updateError}=await admin.from("ar_ap_reminder_events").update({status:"sent",provider_reference:result.id||null,sent_at:new Date().toISOString()}).eq("id",reminder.id);
+            const {error:updateError}=await admin.from("ar_ap_reminder_events").update({status:"sent",provider_reference:result.id||null,sent_at:new Date().toISOString()}).eq("id",reminderId);
             if(updateError) throw updateError;
             sent++;
           } catch(sendError) {
-            await admin.from("ar_ap_reminder_events").update({status:"failed",error_message:String(sendError instanceof Error?sendError.message:"Email failed").slice(0,500)}).eq("id",reminder.id);
+            await admin.from("ar_ap_reminder_events").update({status:"failed",error_message:String(sendError instanceof Error?sendError.message:"Email failed").slice(0,500)}).eq("id",reminderId);
             failed++;
           }
         } catch(itemError) {
@@ -163,8 +153,8 @@ Deno.serve(async request=>{
           return reply({error:"This invoice belongs to a branch you are not assigned to."},403,origin);
         }
       }
-      const {data:customer,error:customerError}=await admin.from("customers").select("display_name,email,email_notifications_enabled,status").eq("id",doc.customer_id).eq("organization_id",orgId).maybeSingle();
-      if(customerError||!customer||customer.status!=="active"||!customer.email||!customer.email_notifications_enabled) return reply({error:"Customer has not opted in to billing emails or has no valid email address."},409,origin);
+      const {data:customer,error:customerError}=await admin.from("customers").select("display_name,email,email_notifications_enabled,email_consent_at,email_consent_source,status").eq("id",doc.customer_id).eq("organization_id",orgId).maybeSingle();
+      if(customerError||!customer||customer.status!=="active"||!customer.email||!customer.email_notifications_enabled||!customer.email_consent_at||!customer.email_consent_source) return reply({error:"Recorded customer email consent and an active email address are required before sending billing reminders."},409,origin);
       const balance=await getBalance(admin,doc);
       if(balance<=0) return reply({error:"This invoice has no remaining balance."},409,origin);
       const base=(Deno.env.get("APP_BASE_URL")||"https://autointel-ai.online").replace(/\/+$/,"");

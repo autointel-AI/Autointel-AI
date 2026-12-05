@@ -1,11 +1,49 @@
 import React,{useEffect,useState} from "react";
 const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:15,marginBottom:14},field={width:"100%",boxSizing:"border-box",padding:10,background:"#090909",border:"1px solid #65501f",borderRadius:8,color:"#fff"};
-const labels={not_connected:"Not connected",requested:"Connection requested",approval_pending:"Provider approval pending",sandbox_testing:"Sandbox testing",connected:"Connected",paused:"Paused",rejected:"Not approved"};
+const labels={not_connected:"Not connected",requested:"Connection requested",contract_review:"Contract review",approved_for_build:"Approved for integration build",approval_pending:"Provider approval pending",sandbox_testing:"Sandbox testing",connected:"Connected",paused:"Paused",revoked:"Revoked",rejected:"Not approved"};
 function ConnectionStatus({supabase,org,provider,canManage}){
+ const supplierProvider=["repairlink","partstech","nexpart"].includes(provider);
  const [status,setStatus]=useState("not_connected"),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
- useEffect(()=>{let live=true;if(!supabase||!org?.id)return;supabase.from("dealer_provider_connections").select("status").eq("organization_id",org.id).eq("provider_key",provider).maybeSingle().then(({data,error})=>{if(!live)return;if(!error&&data?.status)setStatus(data.status);});return()=>{live=false};},[supabase,org?.id,provider]);
- const request=async()=>{if(!supabase||!org?.id||!canManage)return;setBusy(true);setMessage("");try{const {data,error}=await supabase.from("dealer_provider_connections").upsert({organization_id:org.id,provider_key:provider,status:"requested",connection_mode:"partner_api",updated_at:new Date().toISOString()},{onConflict:"organization_id,provider_key"}).select("status").single();if(error)throw error;setStatus(data.status);setMessage("Connection request saved for this dealership.");}catch(e){setMessage(e.message||"Could not save the connection request.");}finally{setBusy(false);}};
- return <div style={{marginTop:8}}><span style={{fontSize:11,color:status==="connected"?"#9ed8a5":"#e5c875"}}>● {labels[status]||"Status unavailable"}</span>{canManage&&status!=="connected"&&<button type="button" disabled={busy||status==="requested"||status==="approval_pending"||status==="sandbox_testing"} onClick={request} style={{display:"block",marginTop:8,background:"#302710",border:"1px solid #806525",borderRadius:7,color:"#f0d477",padding:"7px 10px",fontSize:11,cursor:"pointer"}}>{busy?"Saving…":status==="requested"||status==="approval_pending"||status==="sandbox_testing"?"Request in progress":"Request secure connection"}</button>}{message&&<div style={{fontSize:11,color:"#b8e5bd",marginTop:5}}>{message}</div>}</div>;
+ useEffect(()=>{
+  let live=true;
+  if(!supabase||!org?.id)return;
+  const loadStatus=async()=>{
+   try{
+    if(supplierProvider){
+     const {data,error}=await supabase.functions.invoke("supplier-provider-connections",{body:{action:"list",organization_id:org.id}});
+     if(error)throw error;
+     const row=(data?.connections||[]).find(item=>item.provider_key===provider);
+     if(live)setStatus(row?.status||"not_connected");
+    }else{
+     const {data,error}=await supabase.from("dealer_provider_connections").select("status").eq("organization_id",org.id).eq("provider_key",provider).maybeSingle();
+     if(error)throw error;
+     if(live)setStatus(data?.status||"not_connected");
+    }
+   }catch(e){if(live)setMessage(e.message||"Connection status is temporarily unavailable.");}
+  };
+  loadStatus();
+  return()=>{live=false;};
+ },[supabase,org?.id,provider,supplierProvider]);
+ const request=async()=>{
+  if(!supabase||!org?.id||!canManage)return;
+  setBusy(true);setMessage("");
+  try{
+   if(supplierProvider){
+    const {data,error}=await supabase.functions.invoke("supplier-provider-connections",{body:{action:"request",organization_id:org.id,provider_key:provider,connection_label:"Primary supplier account"}});
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    setStatus(data?.connection?.status||"requested");
+   }else{
+    const {data,error}=await supabase.from("dealer_provider_connections").upsert({organization_id:org.id,provider_key:provider,status:"requested",connection_mode:"partner_api",updated_at:new Date().toISOString()},{onConflict:"organization_id,provider_key"}).select("status").single();
+    if(error)throw error;
+    setStatus(data.status);
+   }
+   setMessage("Connection request saved. Provider approval and sandbox verification are still required.");
+  }catch(e){setMessage(e.message||"Could not save the connection request.");}
+  finally{setBusy(false);}
+ };
+ const pending=["requested","contract_review","approved_for_build","sandbox_testing","approval_pending"].includes(status);
+ return <div style={{marginTop:8}}><span style={{fontSize:11,color:status==="connected"?"#9ed8a5":"#e5c875"}}>● {labels[status]||"Status unavailable"}</span>{canManage&&status!=="connected"&&status!=="revoked"&&<button type="button" disabled={busy||pending} onClick={request} style={{display:"block",marginTop:8,background:"#302710",border:"1px solid #806525",borderRadius:7,color:"#f0d477",padding:"7px 10px",fontSize:11,cursor:"pointer"}}>{busy?"Saving…":pending?"Request in progress":"Request secure connection"}</button>}{message&&<div style={{fontSize:11,color:"#b8e5bd",marginTop:5}}>{message}</div>}</div>;
 }
 export function RepairLinkAccess({vehicle={},supabase,org,canManage=false}){
  const [part,setPart]=useState(""),[notice,setNotice]=useState("");

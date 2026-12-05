@@ -9,7 +9,7 @@ const isAllowedOrigin = (origin: string | null) => {
     return parsed.protocol === "https:" && (
       allowedOrigins.has(parsed.origin) ||
       (host === "autointel-ai-r9ge.vercel.app" ||
-      (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app")))
+      ((host.startsWith("autointel-ai-r9ge-") || host.startsWith("autointel-ai-git-")) && host.endsWith("-auto-29e4.vercel.app")))
     );
   } catch {
     return false;
@@ -31,13 +31,14 @@ const form = (values: Record<string,string>) => {
   return data;
 };
 
-const stripeRequest = async (path:string, secret:string, account?:string, body?:URLSearchParams) => {
+const stripeRequest = async (path:string, secret:string, account?:string, body?:URLSearchParams, idempotencyKey?:string) => {
   const response=await fetch("https://api.stripe.com/v1/"+path,{
     method:body?"POST":"GET",
     headers:{
       "Authorization":"Bearer "+secret,
       ...(account?{"Stripe-Account":account}:{}),
       ...(body?{"Content-Type":"application/x-www-form-urlencoded"}:{}),
+      ...(idempotencyKey?{"Idempotency-Key":idempotencyKey}:{}),
     },
     body,
     signal:AbortSignal.timeout(25000),
@@ -70,7 +71,7 @@ Deno.serve(async request=>{
     const supabaseUrl=Deno.env.get("SUPABASE_URL");
     const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const stripeSecret=Deno.env.get("STRIPE_SECRET_KEY");
-    if(!supabaseUrl||!serviceKey||!stripeSecret) return respond({error:"Payment service configuration is incomplete."},503,origin);
+    if(!supabaseUrl||!serviceKey) return respond({error:"Payment service configuration is incomplete."},503,origin);
     const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
     const webhookSecret=Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET");
 
@@ -182,7 +183,116 @@ Deno.serve(async request=>{
     }
     const appBase=(Deno.env.get("APP_BASE_URL")||"https://autointel-ai.online").replace(/\/+$/, "");
 
+    if(action==="review_adjustment") {
+      if(!isOwnerAdmin) return respond({error:"Only a workspace owner or admin can review financial adjustments."},403,origin);
+      const adjustmentId=String(body?.adjustment_id||"");
+      const decision=String(body?.decision||"");
+      if(!uuid(adjustmentId)||!["approve","reject"].includes(decision))
+        return respond({error:"Choose a valid adjustment and review decision."},400,origin);
+      const {data:adjustment,error:adjustmentError}=await admin.from("ar_ap_adjustments")
+        .select("*").eq("id",adjustmentId).eq("organization_id",organizationId).maybeSingle();
+      if(adjustmentError) throw adjustmentError;
+      if(!adjustment||adjustment.status!=="pending") return respond({error:"This adjustment is no longer pending review."},409,origin);
+      if(adjustment.created_by===user.id) return respond({error:"The person who requested an adjustment cannot approve or reject it."},403,origin);
+      const {data:doc,error:docError}=await admin.from("ar_ap_documents")
+        .select("id,direction,total_amount,document_status,document_number")
+        .eq("id",adjustment.document_id).eq("organization_id",organizationId).maybeSingle();
+      if(docError) throw docError;
+      if(!doc||doc.document_status!=="open") return respond({error:"The related invoice or bill is not open."},409,origin);
+      const reviewedAt=new Date().toISOString();
+      if(decision==="reject") {
+        const {data:updated,error:updateError}=await admin.from("ar_ap_adjustments").update({
+          status:"rejected",approved_by:user.id,approved_at:reviewedAt,
+        }).eq("id",adjustment.id).eq("organization_id",organizationId).eq("status","pending").eq("amount",adjustment.amount).select("id").maybeSingle();
+        if(updateError) throw updateError;
+        if(!updated) return respond({error:"Another reviewer already changed this adjustment."},409,origin);
+        return respond({reviewed:true,status:"rejected"},200,origin);
+      }
+      if(adjustment.adjustment_type==="credit_note") {
+        const {data:related,error:relatedError}=await admin.from("ar_ap_adjustments")
+          .select("id,status").eq("organization_id",organizationId).eq("document_id",doc.id)
+          .eq("adjustment_type","credit_note").in("status",["pending","applied"]);
+        if(relatedError) throw relatedError;
+        if((related||[]).some(row=>row.id!==adjustment.id&&row.status==="pending"))
+          return respond({error:"Another credit-note request is awaiting review for this document."},409,origin);
+        const [{data:paymentRows,error:paymentError},{data:appliedRows,error:appliedError}]=await Promise.all([
+          admin.from("ar_ap_payments").select("amount").eq("document_id",doc.id).eq("organization_id",organizationId),
+          admin.from("ar_ap_adjustments").select("amount,adjustment_type").eq("document_id",doc.id).eq("organization_id",organizationId).eq("status","applied"),
+        ]);
+        if(paymentError||appliedError) throw new Error("Could not reconcile the document balance.");
+        const paid=(paymentRows||[]).reduce((sum,row)=>sum+Number(row.amount),0);
+        const applied=(appliedRows||[]).reduce((sum,row)=>sum+(row.adjustment_type==="credit_note"?-Number(row.amount):Number(row.amount)),0);
+        const remaining=Math.max(0,Number(doc.total_amount)-paid+applied);
+        if(Number(adjustment.amount)>remaining+0.001)
+          return respond({error:"The credit note exceeds the remaining document balance."},409,origin);
+        const creditReference=adjustment.reference_number||("credit-note:"+adjustment.id);
+        const {data:updated,error:updateError}=await admin.from("ar_ap_adjustments").update({
+          status:"applied",approved_by:user.id,approved_at:reviewedAt,reference_number:creditReference,
+        }).eq("id",adjustment.id).eq("organization_id",organizationId).eq("status","pending").eq("amount",adjustment.amount).select("id").maybeSingle();
+        if(updateError) throw updateError;
+        if(!updated) return respond({error:"Another reviewer already changed this adjustment."},409,origin);
+        return respond({reviewed:true,status:"applied",reference_number:creditReference},200,origin);
+      }
+      if(adjustment.adjustment_type==="payment_reversal") {
+        if(!stripeSecret) return respond({error:"Stripe is not configured for refunds in this environment."},503,origin);
+        if(!adjustment.payment_id) return respond({error:"The payment reversal is missing its original payment."},409,origin);
+        const {data:payment,error:paymentError}=await admin.from("ar_ap_payments")
+          .select("id,amount,reference_number").eq("id",adjustment.payment_id)
+          .eq("document_id",doc.id).eq("organization_id",organizationId).maybeSingle();
+        if(paymentError) throw paymentError;
+        if(!payment) return respond({error:"The original payment could not be verified."},404,origin);
+        const {data:related,error:relatedError}=await admin.from("ar_ap_adjustments")
+          .select("id,status,amount").eq("organization_id",organizationId).eq("payment_id",payment.id)
+          .eq("adjustment_type","payment_reversal").in("status",["pending","applied"]);
+        if(relatedError) throw relatedError;
+        if((related||[]).some(row=>row.id!==adjustment.id&&row.status==="pending"))
+          return respond({error:"Another reversal request for this payment is awaiting review."},409,origin);
+        const alreadyReversed=(related||[]).filter(row=>row.status==="applied").reduce((sum,row)=>sum+Number(row.amount),0);
+        if(alreadyReversed+Number(adjustment.amount)>Number(payment.amount)+0.001)
+          return respond({error:"The requested reversal exceeds the remaining refundable payment amount."},409,origin);
+        const reference=String(payment.reference_number||"");
+        if(!reference.startsWith("stripe:cs_"))
+          return respond({error:"Only Stripe Checkout payments can be refunded automatically. Record an external refund through your approved payment provider before changing the balance."},409,origin);
+        const {data:account,error:accountError}=await admin.from("payment_provider_accounts")
+          .select("provider_account_id").eq("organization_id",organizationId).maybeSingle();
+        if(accountError) throw accountError;
+        if(!account?.provider_account_id) return respond({error:"The connected Stripe account could not be verified."},409,origin);
+        const sessionId=reference.slice("stripe:".length);
+        if(doc.direction!=="receivable") return respond({error:"Only customer receivable payments can be reversed through Stripe Checkout."},409,origin);
+        const session=await stripeRequest("checkout/sessions/"+encodeURIComponent(sessionId),stripeSecret,account.provider_account_id);
+        if(session.payment_status!=="paid"||session.currency!=="usd"||session.amount_total!==Math.round(Number(payment.amount)*100))
+          return respond({error:"The original Stripe Checkout session does not match the recorded payment."},409,origin);
+        const sessionOrganizationId=session.metadata?.autointel_organization_id;
+        const paymentLinkId=session.metadata?.autointel_payment_link_id;
+        if(sessionOrganizationId!==organizationId||!uuid(paymentLinkId))
+          return respond({error:"The Stripe session is not linked to this AutoIntel organization."},409,origin);
+        const {data:paymentLink,error:paymentLinkError}=await admin.from("ar_ap_payment_links")
+          .select("id,document_id,provider,amount,status").eq("id",paymentLinkId).eq("organization_id",organizationId).maybeSingle();
+        if(paymentLinkError) throw paymentLinkError;
+        if(!paymentLink||paymentLink.document_id!==doc.id||paymentLink.provider!=="stripe"||paymentLink.status!=="paid"||Number(paymentLink.amount)!==Number(payment.amount))
+          return respond({error:"The Stripe Checkout session is not linked to this paid invoice."},409,origin);
+        const paymentIntent=typeof session.payment_intent==="string"?session.payment_intent:session.payment_intent?.id;
+        if(!paymentIntent) return respond({error:"The original Stripe payment intent could not be verified."},409,origin);
+        const refund=await stripeRequest("refunds",stripeSecret,account.provider_account_id,form({
+          payment_intent:paymentIntent,
+          amount:String(Math.round(Number(adjustment.amount)*100)),
+          "metadata[autointel_adjustment_id]":adjustment.id,
+          "metadata[autointel_organization_id]":organizationId,
+        }),"auto-adjustment-"+adjustment.id);
+        if(Number(refund.amount)!==Math.round(Number(adjustment.amount)*100))
+          return respond({error:"Stripe returned a refund amount that does not match the approved adjustment."},409,origin);
+        const {data:updated,error:updateError}=await admin.from("ar_ap_adjustments").update({
+          status:"applied",approved_by:user.id,approved_at:reviewedAt,reference_number:refund.id,
+        }).eq("id",adjustment.id).eq("organization_id",organizationId).eq("status","pending").eq("amount",adjustment.amount).eq("payment_id",adjustment.payment_id).select("id").maybeSingle();
+        if(updateError) throw updateError;
+        if(!updated) return respond({error:"Stripe refund was accepted, but the adjustment needs reconciliation. Retry this same request; Stripe idempotency prevents a duplicate refund."},409,origin);
+        return respond({reviewed:true,status:"applied",refund_id:refund.id},200,origin);
+      }
+      return respond({error:"Unsupported adjustment type."},400,origin);
+    }
+
     if(action==="connect") {
+      if(!stripeSecret) return respond({error:"Stripe is not configured for this environment."},503,origin);
       if(!isOwnerAdmin) return respond({error:"Only a workspace owner or admin can connect the payment provider."},403,origin);
       let {data:account,error:accountError}=await admin.from("payment_provider_accounts").select("*").eq("organization_id",organizationId).maybeSingle();
       if(accountError) throw accountError;
@@ -218,6 +328,7 @@ Deno.serve(async request=>{
     }
 
     if(action==="checkout") {
+      if(!stripeSecret) return respond({error:"Stripe is not configured for this environment."},503,origin);
       if(!hasFinancialPermission) return respond({error:"Your employee profile does not include financial and payment access."},403,origin);
       const documentId=String(body?.document_id||"");
       if(!uuid(documentId)) return respond({error:"Choose a valid invoice."},400,origin);

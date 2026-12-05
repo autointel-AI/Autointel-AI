@@ -36,6 +36,14 @@ test("Vehicle Lifecycle is reachable from the main application navigation", asyn
   assert.match(source, /<VehicleLifecycleCenter\s+supabase=\{supabase\}/);
 });
 
+test("active subscription plans default to and are migrated to 30-day trials", async () => {
+  const migration = await read("../supabase/migrations/20261205010000_set_active_plan_trials_to_30_days.sql");
+  assert.match(migration, /ALTER COLUMN trial_days SET DEFAULT 30/i);
+  assert.match(migration, /UPDATE public\.subscription_plans/i);
+  assert.match(migration, /SET trial_days = 30/i);
+  assert.match(migration, /WHERE is_active = true/i);
+});
+
 test("database migrations required by the expanded workflows are present in source control", async () => {
   const required = [
     "../supabase/migrations/20261202180000_collision_estimate_branch_scope.sql",
@@ -64,6 +72,8 @@ test("database migrations required by the expanded workflows are present in sour
     "../supabase/migrations/20261203081000_inherit_inspection_vehicle_branch_scope.sql",
     "../supabase/migrations/20261203052910_fix_legacy_inspection_update_branch_scope.sql",
     "../supabase/migrations/20261203052949_allow_customer_portal_rental_contract_read.sql",
+    "../supabase/migrations/20261204200000_fix_ar_ap_branch_visibility.sql",
+    "../supabase/migrations/20261204201000_finance_workflow_fk_indexes.sql",
   ];
   for (const path of required) {
     const content = await read(path);
@@ -374,7 +384,7 @@ test("dashboard navigation is grouped, task-first, and role-aware", async () => 
   const dashboard = await read("../src/WorkspaceDashboard.jsx");
   assert.match(app, /<WorkspaceNavigation section=\{section\}/);
   assert.match(app, /<WorkspaceDashboard org=\{org\}/);
-  for (const group of ["HOME","INVENTORY & BUYING","SERVICE & COLLISION","CUSTOMERS & FLEET","BUSINESS MANAGEMENT","OWNER TOOLS"]) {
+  for (const group of ["DAILY WORK","SALES & VEHICLES","SERVICE, REPAIR & PARTS","CUSTOMERS & TRANSPORTATION","REPORTS & COMPANY","FINANCE & PAYMENTS","OWNER & ADVANCED TOOLS"]) {
     assert.ok(navigation.includes(group), "missing navigation group " + group);
   }
   assert.match(navigation, /roleSections/);
@@ -383,6 +393,10 @@ test("dashboard navigation is grouped, task-first, and role-aware", async () => 
   assert.match(dashboard, /Scan a VIN/);
   assert.match(dashboard, /Start collision intake/);
   assert.match(dashboard, /onStartForm/);
+  assert.match(dashboard, /Manage rentals/);
+  assert.match(dashboard, /Dispatch tow jobs/);
+  assert.match(dashboard, /orgType===\"rental_company\"\?actions\.filter/);
+  assert.match(dashboard, /orgType===\"towing_company\"\?actions\.filter/);
 });
 
 test("collision damage intake stores private photos, analyzes them, and prepares a reviewable estimate", async () => {
@@ -652,4 +666,38 @@ test("parts explorer searches inventory and recorded supplier alternatives acros
   assert.match(center, /permissions\.collision===true\?supabase\.from\("parts_supplier_quotes"\)/);
   assert.match(center, /const visibleSupplierQuotes=useMemo/);
   assert.match(center, /supplierQuotes=\{visibleSupplierQuotes\}/);
+});
+
+
+test("Unified Parts Search is mounted in Parts & Purchasing and searches supplier identifiers", async () => {
+  const component = await read("../src/UnifiedPartsSearch.jsx");
+  const center = await read("../src/PartsInventoryCenter.jsx");
+  assert.match(center, /import UnifiedPartsSearch from "\.\/UnifiedPartsSearch"/);
+  assert.match(center, /<UnifiedPartsSearch items=\{visibleItems\} supplierQuotes=\{visibleSupplierQuotes\}/);
+  assert.match(component, /item\.part_number/);
+  assert.match(component, /item\.sku/);
+  assert.match(component, /q\.vendor_name/);
+  assert.match(component, /q\.vendor_part_number/);
+  assert.match(component, /q\.part_type/);
+  assert.match(component, /q\.availability/);
+  assert.match(component, /Add to draft PO/);
+  assert.match(component, /Manually recorded/);
+});
+
+
+test("collision parts locator avoids blank matches and scopes supplier quotes to the item's branch", async () => {
+  const intake = await read("../src/CollisionDamageIntake.jsx");
+  assert.match(intake, /tokens\.length\?partsInventory/);
+  assert.match(intake, /tokens\.length\?supplierQuotes/);
+  assert.match(intake, /effectiveBranch=quote\.branch_id\|\|linkedItem\?\.branch_id\|\|null/);
+  assert.match(intake, /quote\.effectiveBranch===details\.branch_id/);
+  assert.match(intake, /fitmentStatus:"not_verified"/);
+  assert.match(intake, /does not claim live external availability or verified fitment/);
+  assert.match(intake, /selectedPartChoices/);
+  assert.match(intake, /selectedChoice:selectedPartChoices\[index\]\|\|null/);
+  assert.match(intake, /Use this part/);
+  assert.match(intake, /Use quote/);
+  const suite = await read("../src/CollisionSuite.jsx");
+  assert.match(suite, /choice\?\.type==="inventory"/);
+  assert.match(suite, /choice\?\.type==="quote"/);
 });

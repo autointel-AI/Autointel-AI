@@ -1,13 +1,15 @@
-name: AutoIntel build check
+name: AutoIntel build and test check
 
 on:
   push:
     branches:
       - feature/supabase-auth
       - feature/collections-hardening
+      - feature/provider-adapter-foundation
   pull_request:
     branches:
       - feature/supabase-auth
+      - feature/provider-adapter-foundation
 
 permissions:
   contents: read
@@ -24,5 +26,7 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Run complete Node test suite
+        run: npm test
       - name: Build application
         run: npm run build
