@@ -9,6 +9,7 @@ const branchMigration = await read("supabase/migrations/20261204154500_employee_
 const branchDepartmentMigration = await read("supabase/migrations/20261204162000_branch_department_access_alignment.sql");
 const financeChildMigration = await read("supabase/migrations/20261204193000_finance_child_branch_scope.sql");
 const permissionMigration = await read("supabase/migrations/20261204143000_employee_module_permissions.sql");
+const branchManagerHelper = await read("supabase/migrations/20261204161000_keep_branch_manager_flag_time_only.sql");
 
 test("branch scope helper requires an assigned branch for employees when branches exist", () => {
   assert.match(branchMigration, /when p_branch_id is null then not exists \([\s\S]*organization_branches/);
@@ -17,8 +18,7 @@ test("branch scope helper requires an assigned branch for employees when branche
 });
 
 test("branch manager flag does not bypass department scope for operational records", () => {
-  const latestHelper = await read("supabase/migrations/20261204161000_keep_branch_manager_flag_time_only.sql");
-  assert.doesNotMatch(latestHelper, /coalesce\(bm\.is_branch_manager,false\)/);
+  assert.doesNotMatch(branchManagerHelper, /coalesce\(bm\.is_branch_manager,false\)/);
   assert.match(branchDepartmentMigration, /private\.has_org_branch_access\(organization_id,branch_id,%L\)/);
 });
 
