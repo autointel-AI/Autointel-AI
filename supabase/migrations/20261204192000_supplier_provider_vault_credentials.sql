@@ -4,6 +4,7 @@
 create or replace function public.supplier_provider_store_credential(
   p_organization_id uuid,
   p_connection_id uuid,
+  p_actor_user_id uuid,
   p_credential_payload text,
   p_expires_at timestamptz default null,
   p_rotate boolean default false
@@ -63,7 +64,7 @@ begin
     organization_id, connection_id, actor_user_id, event_type,
     previous_status, new_status, event_note
   ) values (
-    p_organization_id, p_connection_id, null,
+    p_organization_id, p_connection_id, p_actor_user_id,
     case when p_rotate then 'credential_rotated' else 'credential_provisioned' end,
     'sandbox_testing', 'sandbox_testing',
     'Credential material stored in Vault; sandbox verification pending'
@@ -72,5 +73,11 @@ begin
 end;
 $$;
 
-revoke all on function public.supplier_provider_store_credential(uuid, uuid, text, timestamptz, boolean) from public, anon, authenticated;
-grant execute on function public.supplier_provider_store_credential(uuid, uuid, text, timestamptz, boolean) to service_role;
+alter table public.supplier_provider_connection_events
+  drop constraint if exists supplier_provider_connection_events_event_type_check;
+alter table public.supplier_provider_connection_events
+  add constraint supplier_provider_connection_events_event_type_check
+  check (event_type in ('requested','contract_review_started','approved_for_build','sandbox_started','connected','verification_failed','credential_provisioned','paused','revoked','credential_rotated'));
+
+revoke all on function public.supplier_provider_store_credential(uuid, uuid, uuid, text, timestamptz, boolean) from public, anon, authenticated;
+grant execute on function public.supplier_provider_store_credential(uuid, uuid, uuid, text, timestamptz, boolean) to service_role;
