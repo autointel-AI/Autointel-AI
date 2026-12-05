@@ -9,6 +9,8 @@ const actions=[
   {label:"Find a part",detail:"Search stock, diagrams and supplier access",section:"parts",symbol:"⚙"},
   {label:"Start collision intake",detail:"Photograph damage and prepare an estimate",section:"collision",symbol:"▧"},
   {label:"Open repair orders",detail:"Track active shop work",section:"repairs",symbol:"🔧"},
+  {label:"Manage rentals",detail:"Bookings, contracts and vehicle availability",section:"rentals",symbol:"🚗"},
+  {label:"Dispatch tow jobs",detail:"Review requests and assign drivers",section:"tow",symbol:"🚚"},
   {label:"Manage customers",detail:"Customer profiles and communication",section:"customers",symbol:"♙"},
 ];
 
@@ -16,7 +18,7 @@ export default function WorkspaceDashboard({org,data={},orgType="dealer",role="s
  const isShop=["body_shop","mechanic_shop"].includes(orgType);
  const isFleet=["rental_company","fleet","towing_company"].includes(orgType);
  const metrics=isShop?[["Open estimates",(data.estimates||[]).filter(x=>x.status!=="closed").length,"estimates"],["Repair orders",(data.repairs||[]).length,"repairs"],["Parts in use","Open parts & purchasing","parts"]]:isFleet?[["Vehicles",(data.vehicles||[]).length,"vehicles"],["Rental contracts",(data.rentals||[]).length,"rentals"],["Tow jobs",(data.towJobs||[]).length,"tow"]]:[["Vehicles in inventory",(data.vehicles||[]).length,"vehicles"],["Repair orders",(data.repairs||[]).length,"repairs"],["Estimates",(data.estimates||[]).length,"estimates"],["Rental contracts",(data.rentals||[]).length,"rentals"]];
- const shortcuts=orgType==="body_shop"?actions.filter(x=>["collision","parts","repairs","customers"].includes(x.section)):orgType==="mechanic_shop"?actions.filter(x=>["parts","repairs","customers"].includes(x.section)):isFleet?actions.filter(x=>["vehicles","repairs","customers"].includes(x.section)):actions;
+ const shortcuts=orgType==="body_shop"?actions.filter(x=>["collision","parts","repairs","customers"].includes(x.section)):orgType==="mechanic_shop"?actions.filter(x=>["parts","repairs","customers"].includes(x.section)):orgType==="rental_company"?actions.filter(x=>["vehicles","rentals","customers"].includes(x.section)):orgType==="towing_company"?actions.filter(x=>["tow","customers"].includes(x.section)):orgType==="fleet"?actions.filter(x=>["vehicles","repairs","rentals","tow","customers"].includes(x.section)):actions;
  const showCollision=["dealer","body_shop"].includes(orgType);
  return <section style={{color:"#fff"}}>
   <div style={{...panel,background:"linear-gradient(120deg,#17130a,#101010 60%,#241c0c)",borderColor:"#72591f",padding:22,marginBottom:16}}>
