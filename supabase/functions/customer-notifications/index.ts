@@ -153,8 +153,8 @@ Deno.serve(async request=>{
           return reply({error:"This invoice belongs to a branch you are not assigned to."},403,origin);
         }
       }
-      const {data:customer,error:customerError}=await admin.from("customers").select("display_name,email,email_notifications_enabled,status").eq("id",doc.customer_id).eq("organization_id",orgId).maybeSingle();
-      if(customerError||!customer||customer.status!=="active"||!customer.email||!customer.email_notifications_enabled) return reply({error:"Customer has not opted in to billing emails or has no valid email address."},409,origin);
+      const {data:customer,error:customerError}=await admin.from("customers").select("display_name,email,email_notifications_enabled,email_consent_at,email_consent_source,status").eq("id",doc.customer_id).eq("organization_id",orgId).maybeSingle();
+      if(customerError||!customer||customer.status!=="active"||!customer.email||!customer.email_notifications_enabled||!customer.email_consent_at||!customer.email_consent_source) return reply({error:"Recorded customer email consent and an active email address are required before sending billing reminders."},409,origin);
       const balance=await getBalance(admin,doc);
       if(balance<=0) return reply({error:"This invoice has no remaining balance."},409,origin);
       const base=(Deno.env.get("APP_BASE_URL")||"https://autointel-ai.online").replace(/\/+$/,"");
