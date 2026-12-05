@@ -9,9 +9,9 @@ Production safety: **No production deployment, production database migration, or
 
 | Area | Current status | Evidence / next action |
 |---|---|---|
-| Source-control build | PASS | Latest reviewed commit: `f587cac68a5c826850b3b7d4d16280655037b6ee`. Both GitHub Actions workflows passed (run #1107 build verification and #537 build/test). |
+| Source-control build | PASS | Latest reviewed commit: `c7bab3f89c86bd88ac7c3f97c31bc83703982b07`. Both GitHub Actions workflows passed (run #1116 build verification and #540 build/test), including full Node tests, app build/smoke checks, Vercel API TypeScript, and configured Edge Function type checks. |
 | Automated test workflow | PASS | Latest `AutoIntel build and test check` completed successfully. Review test coverage and retain the run as release evidence. |
-| Vercel preview for exact branch head | BLOCKED | No Vercel deployment exists for exact commit `f587cac68a5c826850b3b7d4d16280655037b6ee`. The newest available branch preview is for older commit `8f6a0f47ecb897d7245ce21f6c3e17fbe08301a`; it is not valid release-candidate browser evidence. Earlier team build-rate-limit failures remain unresolved. |
+| Vercel preview for exact branch head | BLOCKED | PASS for preview delivery; manual browser journey still pending | Fresh Vercel Preview is READY for exact release-preparation commit `c7bab3f89c86bd88ac7c3f97c31bc83703982b07`: `https://autointel-ai-mgqr-c9brsxmiq-auto-29e4.vercel.app`. HTTP checks returned 200 for the app shell, JS bundle (358,281 bytes), and CSS (1,603 bytes). This is a preview only, not production. Complete interactive sign-in and role journeys in a real browser before release. |
 | Authenticated multi-role / branch RLS | BLOCKED | Staging plan records only one Auth user, one membership, zero branches, zero branch memberships and zero customers. Provision synthetic identities and two branches through approved staging Auth workflows, then run the complete matrix. |
 | Customer portal isolation | BLOCKED | Requires separate synthetic customer identities and active/revoked portal-access tests in staging. |
 | Supabase Auth hardening | BLOCKED | Leaked-password protection was reported disabled in the reviewed staging security plan. Enable and verify before release. |
