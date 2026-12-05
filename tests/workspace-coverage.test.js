@@ -41,3 +41,28 @@ test("each supported business type has a role-based navigation policy", () => {
     assert.match(roleMatch[1], new RegExp("\\b" + type + "\\s*:"), `missing navigation policy for ${type}`);
   }
 });
+
+test("every visible navigation destination has an explicit workspace renderer", () => {
+  const groupsMatch = navigation.match(/const groups = \[([\s\S]*?)\n\];/);
+  assert.ok(groupsMatch, "navigation groups declaration must exist");
+  const ids = [...groupsMatch[1].matchAll(/\["([a-z0-9_]+)","[^"]+"\]/g)].map((match) => match[1]);
+  const missing = ids.filter((id) =>
+    !app.includes(`section==="${id}"`) && !app.includes(`section === "${id}"`)
+  );
+  assert.deepEqual(
+    missing,
+    [],
+    "every item shown in workspace navigation must have a matching App.jsx content route",
+  );
+});
+
+test("workspace content routes do not silently omit a navigation section", () => {
+  const groupsMatch = navigation.match(/const groups = \[([\s\S]*?)\n\];/);
+  const ids = [...groupsMatch[1].matchAll(/\["([a-z0-9_]+)","[^"]+"\]/g)].map((match) => match[1]);
+  for (const id of ids) {
+    assert.ok(
+      app.includes(`section==="${id}"`) || app.includes(`section === "${id}"`),
+      `missing content route for navigation section: ${id}`,
+    );
+  }
+});
