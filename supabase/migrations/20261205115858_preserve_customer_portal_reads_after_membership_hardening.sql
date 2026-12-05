@@ -184,7 +184,7 @@ with check (
     join public.customer_portal_access a
       on a.organization_id = d.organization_id and a.customer_id = d.customer_id
     where d.id = ar_ap_payment_links.document_id
-      and d.organization_id = ar_ap_ap_payment_links.organization_id
+      and d.organization_id = ar_ap_payment_links.organization_id
       and d.direction = 'receivable'::text
       and a.user_id = (select auth.uid()) and a.is_active
   )
