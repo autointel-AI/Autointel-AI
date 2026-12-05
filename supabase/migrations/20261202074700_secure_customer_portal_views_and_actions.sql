@@ -1,0 +1,29 @@
+-- Expose only selected customer-facing fields through dedicated views.
+drop policy if exists customers_portal_self_select on public.customers;
+drop policy if exists vehicles_portal_self_select on public.vehicles;
+drop policy if exists repair_orders_portal_self_select on public.repair_orders;
+drop policy if exists repair_estimates_portal_self_select on public.repair_estimates;
+drop policy if exists rental_contracts_portal_self_select on public.rental_contracts;
+drop policy if exists ar_ap_documents_portal_self_select on public.ar_ap_documents;
+drop policy if exists ar_ap_payments_portal_self_select on public.ar_ap_payments;
+drop policy if exists ar_ap_payment_links_portal_self_select on public.ar_ap_payment_links;
+drop policy if exists customer_portal_actions_customer_select on public.customer_portal_actions;
+create view public.customer_portal_profile with (security_barrier=true) as select c.id customer_id,c.organization_id,c.display_name,c.email,c.phone from public.customers c join public.customer_portal_access a on a.organization_id=c.organization_id and a.customer_id=c.id where a.user_id=(select auth.uid()) and a.is_active;
+create view public.customer_portal_vehicles with (security_barrier=true) as select v.id,v.organization_id,v.customer_id,v.year,v.make,v.model,v.vin,v.status,v.mileage from public.vehicles v join public.customer_portal_access a on a.organization_id=v.organization_id and a.customer_id=v.customer_id where a.user_id=(select auth.uid()) and a.is_active;
+create view public.customer_portal_repairs with (security_barrier=true) as select r.id,r.organization_id,r.customer_id,r.repair_order_number,r.status,r.opened_at,r.completed_at,r.vehicle_id from public.repair_orders r join public.customer_portal_access a on a.organization_id=r.organization_id and a.customer_id=r.customer_id where a.user_id=(select auth.uid()) and a.is_active;
+create view public.customer_portal_estimates with (security_barrier=true) as select e.id,e.organization_id,e.customer_id,e.estimate_number,e.status,e.labor_total,e.parts_total,e.materials_total,e.tax_total,e.grand_total,e.created_at,e.vehicle_id,e.repair_order_id from public.repair_estimates e join public.customer_portal_access a on a.organization_id=e.organization_id and a.customer_id=e.customer_id where a.user_id=(select auth.uid()) and a.is_active;
+create view public.customer_portal_rentals with (security_barrier=true) as select r.id,r.organization_id,r.customer_id,r.status,r.start_at,r.due_at,r.returned_at,r.daily_rate,r.deposit_amount,r.total_amount,r.vehicle_id from public.rental_contracts r join public.customer_portal_access a on a.organization_id=r.organization_id and a.customer_id=r.customer_id where a.user_id=(select auth.uid()) and a.is_active;
+create view public.customer_portal_invoices with (security_barrier=true) as select d.id,d.organization_id,d.customer_id,d.document_number,d.description,d.issue_date,d.due_date,d.total_amount,d.document_status,d.vehicle_id,d.repair_order_id,d.rental_contract_id from public.ar_ap_documents d join public.customer_portal_access a on a.organization_id=d.organization_id and a.customer_id=d.customer_id where a.user_id=(select auth.uid()) and a.is_active and d.direction='receivable';
+create view public.customer_portal_payments with (security_barrier=true) as select p.id,p.organization_id,p.document_id,p.payment_date,p.amount,p.payment_method,p.reference_number from public.ar_ap_payments p join public.ar_ap_documents d on d.id=p.document_id and d.organization_id=p.organization_id join public.customer_portal_access a on a.organization_id=d.organization_id and a.customer_id=d.customer_id where a.user_id=(select auth.uid()) and a.is_active and d.direction='receivable';
+create view public.customer_portal_payment_links with (security_barrier=true) as select l.id,l.organization_id,l.document_id,l.checkout_url,l.amount,l.currency,l.expires_at,l.status from public.ar_ap_payment_links l join public.ar_ap_documents d on d.id=l.document_id and d.organization_id=l.organization_id join public.customer_portal_access a on a.organization_id=d.organization_id and a.customer_id=d.customer_id where a.user_id=(select auth.uid()) and a.is_active and d.direction='receivable' and l.status='active';
+create view public.customer_portal_requests with (security_barrier=true) as select r.id,r.organization_id,r.customer_id,r.estimate_id,r.vehicle_id,r.action_type,r.message,r.preferred_at,r.status,r.business_response,r.created_at from public.customer_portal_actions r join public.customer_portal_access a on a.organization_id=r.organization_id and a.customer_id=r.customer_id where a.user_id=(select auth.uid()) and a.is_active;
+revoke all on public.customer_portal_profile,public.customer_portal_vehicles,public.customer_portal_repairs,public.customer_portal_estimates,public.customer_portal_rentals,public.customer_portal_invoices,public.customer_portal_payments,public.customer_portal_payment_links,public.customer_portal_requests from public,anon;
+grant select on public.customer_portal_profile,public.customer_portal_vehicles,public.customer_portal_repairs,public.customer_portal_estimates,public.customer_portal_rentals,public.customer_portal_invoices,public.customer_portal_payments,public.customer_portal_payment_links,public.customer_portal_requests to authenticated;
+create or replace function private.guard_customer_portal_action_insert() returns trigger language plpgsql set search_path=public,private as $$
+begin
+ if tg_op='INSERT' and auth.uid() is not null and (new.status<>'submitted' or new.responded_by is not null or new.responded_at is not null or new.business_response is not null) then
+  raise exception 'Customer portal requests must be submitted for business review';
+ end if;
+ return new;
+end; $$;
+create trigger trg_guard_customer_portal_action_insert before insert on public.customer_portal_actions for each row execute function private.guard_customer_portal_action_insert();

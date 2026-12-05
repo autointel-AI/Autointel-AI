@@ -1,0 +1,2 @@
+revoke update,delete on public.vehicle_deal_records from anon,authenticated;
+grant update(acquisition_method,auction_name,auction_lot_number,seller_name,purchased_at,purchase_odometer,sale_channel,buyer_name,sold_at,sale_odometer,notes,updated_by,updated_at) on public.vehicle_deal_records to authenticated;
