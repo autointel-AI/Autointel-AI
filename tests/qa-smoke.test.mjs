@@ -707,9 +707,9 @@ test("founding owner access is permanent and excludes third-party vendor fees", 
   const subscriptions = await read("../src/SubscriptionCenter.jsx");
 
   assert.match(app, /subscription_enforcement_enabled,is_founding_owner/);
-  assert.match(app, /org\\?\\.is_founding_owner/);
+  assert.ok(app.includes("org?.is_founding_owner"));
   assert.match(api, /subscription_enforcement_enabled,is_founding_owner/);
-  assert.match(api, /subscription_enforcement_enabled\\)\\&\\&!isFoundingOwner/);
+  assert.ok(api.includes("subscription_enforcement_enabled)&&!isFoundingOwner"));
   assert.match(subscriptions, /Founding owner access/);
   assert.match(subscriptions, /includedForFounder/);
   assert.match(subscriptions, /Third-party software integrations remain subject to vendor agreements and fees/);
