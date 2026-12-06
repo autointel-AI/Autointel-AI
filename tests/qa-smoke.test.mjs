@@ -674,3 +674,28 @@ test("first-workspace onboarding uses one database-owned 30-day trial", async ()
   assert.match(trialMigration, /product_type IN \('platform_module', 'service_addon'\)/);
   assert.match(scalarFix, /LEAST\(GREATEST\(v_trial_days, 1\), 30\)/);
 });
+
+
+test("AI Copilot routes through the Vercel OIDC backend with business-aware subscription permissions", async () => {
+  const copilot = await read("../src/AICopilot.jsx");
+  const api = await read("../api/autointel-ai-assistant.ts");
+
+  assert.match(copilot, /fetch\("\/api\/autointel-ai-assistant"/);
+  assert.match(copilot, /Authorization":"Bearer "\+sessionData\.session\.access_token/);
+  assert.doesNotMatch(copilot, /functions\.invoke\("autointel-ai-assistant"/);
+
+  assert.match(api, /getVercelOidcToken/);
+  assert.match(api, /openai\/gpt-5\.6-terra/);
+  assert.match(api, /organization_type/);
+  for (const type of ["dealer", "body_shop", "mechanic_shop", "rental_company", "fleet", "towing_company"]) {
+    assert.match(api, new RegExp(type + ":"));
+  }
+  assert.match(api, /organization_member_permissions/);
+  assert.match(api, /employeePermissions\.financials=false/);
+  assert.match(api, /ai_copilot_advanced/);
+  assert.match(api, /transportation_center/);
+  assert.match(api, /subscription_enforcement_enabled/);
+  assert.match(api, /60 AI requests per 24 hours/);
+  assert.match(api, /You have read-only access/);
+  assert.match(api, /You cannot send messages/);
+});
