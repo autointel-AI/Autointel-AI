@@ -85,14 +85,30 @@ Deno.serve(async (request: Request) => {
       return respond({ error: "Your account is already connected to a workspace. Contact support if you need another company workspace." }, 409, origin);
     }
 
-    const { data: trialPlan, error: planError } = await admin
-      .from("subscription_plans")
-      .select("id,trial_days")
-      .eq("plan_code", "autointel_30_day_trial")
-      .eq("is_active", true)
+    const { data: founderRecord, error: founderLookupError } = await admin
+      .from("platform_founding_owner_users")
+      .select("user_id")
+      .eq("user_id", user.id)
       .maybeSingle();
-    if (planError || !trialPlan) {
-      return respond({ error: "The 30-day free-trial plan is not configured. Please contact AutoIntel support." }, 503, origin);
+    if (founderLookupError) {
+      console.error("Founding-owner entitlement lookup failed", founderLookupError.message);
+      return respond({ error: "Workspace ownership benefits could not be verified. Please try again." }, 503, origin);
+    }
+    // The founding owner's permanent benefit applies to Prestige Automotive divisions only.
+    const isFoundingOwner = Boolean(founderRecord) && /^prestige\\s+/i.test(name);
+
+    let trialPlan: { id: string; trial_days: number | null } | null = null;
+    if (!isFoundingOwner) {
+      const { data, error: planError } = await admin
+        .from("subscription_plans")
+        .select("id,trial_days")
+        .eq("plan_code", "autointel_30_day_trial")
+        .eq("is_active", true)
+        .maybeSingle();
+      if (planError || !data) {
+        return respond({ error: "The 30-day free-trial plan is not configured. Please contact AutoIntel support." }, 503, origin);
+      }
+      trialPlan = data;
     }
 
     const { data: organization, error: organizationError } = await admin
@@ -102,8 +118,9 @@ Deno.serve(async (request: Request) => {
         organization_type: organizationType,
         created_by: user.id,
         subscription_enforcement_enabled: false,
+        is_founding_owner: isFoundingOwner,
       })
-      .select("id,name,organization_type,subscription_enforcement_enabled,created_at")
+      .select("id,name,organization_type,subscription_enforcement_enabled,is_founding_owner,created_at")
       .single();
     if (organizationError || !organization) {
       return respond({ error: "Could not create your company workspace." }, 500, origin);
@@ -118,6 +135,13 @@ Deno.serve(async (request: Request) => {
       createdOrganizationId = null;
       console.error("Workspace owner membership setup failed", ownerError.message);
       return respond({ error: "Could not finish workspace setup. Please try again." }, 500, origin);
+    }
+
+    if (isFoundingOwner) {
+      return respond({
+        organization: { ...organization, subscription_enforcement_enabled: false, is_founding_owner: true },
+        trial: { status: "founding_owner", trial_days: 0, included_modules: ["all_autoIntel_platform_modules"] },
+      }, 201, origin);
     }
 
     // The database trigger is the single source of truth for trial claims and included modules.
