@@ -39,3 +39,12 @@ These are source-level smoke checks. They do not replace browser-based end-to-en
 ## Production safety
 
 No production migrations, Edge Function deployments, secret changes, domain changes, PR merge, or production deployment were performed during this QA pass.
+
+## Founding-owner access and isolated preview
+
+- The Prestige Automotive founding-owner workspace is flagged with `organizations.is_founding_owner=true`.
+- Founding-owner access bypasses the 30-day trial/subscription gate for first-party AutoIntel platform modules and service add-ons, including AI Copilot Advanced.
+- Third-party software integrations remain subject to vendor licensing, credentials, and fees; founding-owner status does not grant vendor data rights.
+- The web app, Subscription Center, and AI Copilot API must all honor the same founding-owner rule.
+- The `release-prep/founding-owner-access` Vercel Preview is explicitly overridden to use development Supabase project `nucesjqlrtejvotqyhch` only. Do not test this branch against the global production environment.
+- Required manual verification: sign in with the Prestige Automotive development owner account, confirm first-party modules remain accessible, and submit an AI Copilot business-overview prompt. Do not simulate trial expiry by changing the live development owner's subscription dates.
