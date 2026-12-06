@@ -60,7 +60,7 @@ export default async function handler(req:any,res:any){
     if(question.length>8000)return res.status(413).json({error:"Please keep each question under 8,000 characters."});
 
     const {data:membership,error:membershipError}=await db.from("organization_memberships")
-      .select("role,organizations(name,organization_type,subscription_enforcement_enabled)")
+      .select("role,organizations(name,organization_type,subscription_enforcement_enabled,is_founding_owner)")
       .eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
     if(membershipError||!membership)return res.status(403).json({error:"You do not have access to this AutoIntel workspace."});
     const role=String(membership.role||"staff");
@@ -68,6 +68,7 @@ export default async function handler(req:any,res:any){
     const orgName=organization.name||"your automotive business";
     const organizationType=String(organization.organization_type||"dealer");
     const businessType=businessTypeLabels[organizationType]||"automotive business";
+    const isFoundingOwner=organization.is_founding_owner===true;
     const {data:employeeProfile,error:employeePermissionError}=await db.from("organization_member_permissions")
       .select("permissions").eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
     if(employeePermissionError)return res.status(500).json({error:"Could not verify your employee module permissions."});
@@ -85,9 +86,9 @@ export default async function handler(req:any,res:any){
     const {data:profile,error:profileError}=await db.from("ai_agent_profiles").select("*").eq("organization_id",organizationId).maybeSingle();
     if(profileError)return res.status(500).json({error:"Could not load the AutoIntel AI settings."});
     if(profile?.enabled===false)return res.status(403).json({error:"The workspace administrator has disabled the AI assistant."});
-    const configuredModules=Array.isArray(profile?.allowed_modules)?profile.allowed_modules.map(String):roleModules;
+    const configuredModules=isFoundingOwner?roleModules:(Array.isArray(profile?.allowed_modules)?profile.allowed_modules.map(String):roleModules);
     let subscribedProducts:string[]=[];
-    if(Boolean(organization.subscription_enforcement_enabled)){
+    if(Boolean(organization.subscription_enforcement_enabled)&&!isFoundingOwner){
       const [planResult,moduleResult]=await Promise.all([
         db.from("organization_plan_subscriptions").select("status,ends_at").eq("organization_id",organizationId).in("status",["active","trialing"]),
         db.from("organization_subscriptions").select("status,ends_at,subscription_catalog(product_code)").eq("organization_id",organizationId).in("status",["active","trialing"])
@@ -100,7 +101,7 @@ export default async function handler(req:any,res:any){
     const allowed=roleModules.filter(module=>{
       if(!configuredModules.includes(module))return false;
       const requiredProduct=requiredProductByModule[module];
-      return !organization.subscription_enforcement_enabled||!requiredProduct||subscribedProducts.includes(requiredProduct);
+      return !organization.subscription_enforcement_enabled||isFoundingOwner||!requiredProduct||subscribedProducts.includes(requiredProduct);
     });
     if(!allowed.length)return res.status(403).json({error:"No AI-enabled modules are currently available for your role and subscription. Check your AI Copilot add-on and module access."});
 
