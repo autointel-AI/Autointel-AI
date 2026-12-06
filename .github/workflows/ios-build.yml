@@ -64,7 +64,9 @@ jobs:
         run: |
           /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription AutoIntel uses the camera to scan vehicle VIN barcodes." ios/App/App/Info.plist 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string AutoIntel uses the camera to scan vehicle VIN barcodes." ios/App/App/Info.plist
           perl -0pi -e "s/platform :ios, ['\"][^'\"]+['\"]/platform :ios, '15.5'/" ios/App/Podfile
+          perl -0pi -e "s/IPHONEOS_DEPLOYMENT_TARGET = 14\\.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.5;/g" ios/App/App.xcodeproj/project.pbxproj
           grep "platform :ios" ios/App/Podfile
+          grep "IPHONEOS_DEPLOYMENT_TARGET" ios/App/App.xcodeproj/project.pbxproj
       - name: Sync Capacitor iOS project
         run: npx cap sync ios
       - name: Validate Xcode project
