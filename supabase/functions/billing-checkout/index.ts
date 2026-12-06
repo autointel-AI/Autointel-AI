@@ -53,7 +53,7 @@ Deno.serve(async request=>{
    if(plan.pricing_status==="quote_required") return respond({error:"This platform plan requires a custom quote and cannot be purchased online."},409,origin);
    itemType="plan";itemId=plan.id;itemName=plan.plan_name;
    priceId=interval==="annual"?plan.stripe_annual_price_id:plan.stripe_monthly_price_id;
-   amount=interval==="annual"?plan.annual_price_cents:plan.monthly_price_cents;
+   amount=interval==="annual"?(plan.annual_price_cents??(plan.monthly_price_cents==null?null:Math.round(plan.monthly_price_cents*12*0.85))):plan.monthly_price_cents;
   }else{
    const {data:product,error}=await admin.from("subscription_catalog").select("id,product_code,product_name,product_type,monthly_price_cents,annual_price_cents,pricing_status,requires_vendor_account,stripe_monthly_price_id,stripe_annual_price_id,is_active").eq("product_code",productCode).eq("is_active",true).maybeSingle();
    if(error) throw error;
@@ -63,7 +63,7 @@ Deno.serve(async request=>{
    if(org.is_founding_owner) return respond({error:"Prestige Automotive has permanent no-fee access to first-party AutoIntel modules. Third-party charges are handled separately."},409,origin);
    itemType="module";itemId=product.id;itemName=product.product_name;
    priceId=interval==="annual"?product.stripe_annual_price_id:product.stripe_monthly_price_id;
-   amount=interval==="annual"?product.annual_price_cents:product.monthly_price_cents;
+   amount=interval==="annual"?(product.annual_price_cents??(product.monthly_price_cents==null?null:Math.round(product.monthly_price_cents*12*0.85))):product.monthly_price_cents;
   }
   if(!priceId||!Number.isInteger(amount)||Number(amount)<=0) return respond({error:"This plan or module is not connected to an approved Stripe test price yet. No payment was taken."},503,origin);
   const price=await stripeRequest("prices/"+encodeURIComponent(priceId),stripeSecret);
