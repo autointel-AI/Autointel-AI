@@ -51,6 +51,9 @@ Deno.serve(async request=>{
    if(!plan) return respond({error:"The selected platform plan is not available."},404,origin);
    if(org.is_founding_owner) return respond({error:"Prestige Automotive has permanent no-fee access to AutoIntel platform plans and modules."},409,origin);
    if(plan.pricing_status==="quote_required") return respond({error:"This platform plan requires a custom quote and cannot be purchased online."},409,origin);
+   const {data:activeRows,error:activeError}=await admin.from("organization_plan_subscriptions").select("id,ends_at").eq("organization_id",organizationId).eq("plan_id",plan.id).in("status",["active","trialing"]);
+   if(activeError)throw activeError;
+   if((activeRows||[]).some(row=>!row.ends_at||new Date(row.ends_at).getTime()>Date.now()))return respond({error:"This workspace already has an active subscription to that plan."},409,origin);
    itemType="plan";itemId=plan.id;itemName=plan.plan_name;
    priceId=interval==="annual"?plan.stripe_annual_price_id:plan.stripe_monthly_price_id;
    amount=interval==="annual"?(plan.annual_price_cents??(plan.monthly_price_cents==null?null:Math.round(plan.monthly_price_cents*12*0.85))):plan.monthly_price_cents;
@@ -61,6 +64,9 @@ Deno.serve(async request=>{
    if(product.product_type==="software_integration"||product.pricing_status==="quote_required"||product.requires_vendor_account) return respond({error:"This third-party integration requires vendor approval and a separate quote. It cannot be purchased through AutoIntel checkout."},409,origin);
    if(!["platform_module","service_addon"].includes(product.product_type)) return respond({error:"This catalog item is not eligible for online checkout."},409,origin);
    if(org.is_founding_owner) return respond({error:"Prestige Automotive has permanent no-fee access to first-party AutoIntel modules. Third-party charges are handled separately."},409,origin);
+   const {data:activeRows,error:activeError}=await admin.from("organization_subscriptions").select("id,ends_at").eq("organization_id",organizationId).eq("catalog_product_id",product.id).in("status",["active","trialing"]);
+   if(activeError)throw activeError;
+   if((activeRows||[]).some(row=>!row.ends_at||new Date(row.ends_at).getTime()>Date.now()))return respond({error:"This workspace already has an active subscription to that module."},409,origin);
    itemType="module";itemId=product.id;itemName=product.product_name;
    priceId=interval==="annual"?product.stripe_annual_price_id:product.stripe_monthly_price_id;
    amount=interval==="annual"?(product.annual_price_cents??(product.monthly_price_cents==null?null:Math.round(product.monthly_price_cents*12*0.85))):product.monthly_price_cents;
@@ -81,6 +87,12 @@ Deno.serve(async request=>{
    const {error:saveCustomerError}=await admin.from("billing_customer_profiles").upsert({organization_id:organizationId,stripe_customer_id:customerId,billing_email:user.email||null,updated_at:new Date().toISOString()},{onConflict:"organization_id"});
    if(saveCustomerError) throw saveCustomerError;
   }
+  const checkoutQuery=itemType==="plan"
+   ?admin.from("billing_checkout_sessions").select("checkout_url,stripe_checkout_session_id").eq("organization_id",organizationId).eq("item_type","plan").eq("plan_id",itemId).eq("status","open").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle()
+   :admin.from("billing_checkout_sessions").select("checkout_url,stripe_checkout_session_id").eq("organization_id",organizationId).eq("item_type","module").eq("catalog_product_id",itemId).eq("status","open").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  const {data:openCheckout,error:openCheckoutError}=await checkoutQuery;
+  if(openCheckoutError)throw openCheckoutError;
+  if(openCheckout?.checkout_url)return respond({checkout_url:openCheckout.checkout_url,session_id:openCheckout.stripe_checkout_session_id,item_name:itemName,reused:true},200,origin);
   const previewBase="https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app";
   const configuredBase=(Deno.env.get("APP_BASE_URL")||previewBase).replace(/\/+$/,"");
   const parsedBase=new URL(configuredBase);
