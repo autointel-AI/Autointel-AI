@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS public.customer_email_consent_events_org_customer_idx;
