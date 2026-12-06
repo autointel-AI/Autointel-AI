@@ -51,3 +51,9 @@ jobs:
         run: deno check --config supabase/functions/collision-damage-assessment/deno.json supabase/functions/collision-damage-assessment/index.ts
       - name: Type-check workspace trial onboarding Edge Function
         run: deno check supabase/functions/create-workspace-with-trial/index.ts
+      - name: Type-check SaaS billing checkout Edge Function
+        run: deno check supabase/functions/billing-checkout/index.ts
+      - name: Type-check SaaS billing portal Edge Function
+        run: deno check supabase/functions/billing-portal/index.ts
+      - name: Type-check SaaS billing webhook Edge Function
+        run: deno check supabase/functions/billing-webhook/index.ts
