@@ -33,7 +33,8 @@ Last reviewed: 2026-12-05 (staging security hardening)
 
 ## Release gates still open
 
-- [ ] Create a fresh Vercel Preview for the latest release candidate and verify it against staging. Vercel's current 24-hour deployment quota block is being rechecked by the scheduled retry.\n- [ ] Complete a real signed-in staging AI Copilot request and verify response, conversation persistence, usage logging, and role/module restrictions. Server-side quota and message-persistence error handling have been hardened; a real owner session is still required for end-to-end proof.
+- [ ] Create a fresh Vercel Preview for the latest release candidate and verify it against staging. Vercel's current 24-hour deployment quota block is being rechecked by the scheduled retry.
+- [ ] Complete a real signed-in staging AI Copilot request and verify response, conversation persistence, usage logging, and role/module restrictions. Server-side quota and message-persistence error handling have been hardened; a real owner session is still required for end-to-end proof.
 - [ ] Test all six business types with real owner/admin/staff test accounts. Static navigation maps are present for dealer, body shop, mechanic shop, rental company, fleet, and towing company; real-account acceptance remains open.
 - [ ] Test employee permission and branch-scope boundaries with representative test accounts.
 - [ ] Test customer portal isolation and invoice/payment visibility with a customer test account.
