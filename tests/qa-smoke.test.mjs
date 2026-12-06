@@ -727,6 +727,6 @@ test("Prestige founding owner receives permanent platform access without trial o
   assert.match(moduleAccess, /CREATE OR REPLACE FUNCTION private\.has_org_module_access/);
   assert.match(moduleAccess, /IF COALESCE\(founding_owner, false\) THEN\s+RETURN true/);
   assert.match(moduleAccess, /Existing membership, branch, role and tenant RLS policies still apply/);
-  assert.match(firstPartyScope, /c\.product_type IN \\(\x27platform_module\x27, \x27service_addon\x27\\)/);
+  assert.match(firstPartyScope, /c\.product_type IN \('platform_module', 'service_addon'\)/);
   assert.match(firstPartyScope, /Third-party software integrations remain subject to vendor charges/);
 });
