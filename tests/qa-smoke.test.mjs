@@ -700,3 +700,17 @@ test("AI Copilot routes through the Vercel OIDC backend with business-aware subs
   assert.match(api, /You have read-only access/);
   assert.match(api, /You cannot send messages/);
 });
+
+test("founding owner access is permanent and excludes third-party vendor fees", async () => {
+  const app = await read("../src/App.jsx");
+  const api = await read("../api/autointel-ai-assistant.ts");
+  const subscriptions = await read("../src/SubscriptionCenter.jsx");
+
+  assert.match(app, /subscription_enforcement_enabled,is_founding_owner/);
+  assert.match(app, /org\\?\\.is_founding_owner/);
+  assert.match(api, /subscription_enforcement_enabled,is_founding_owner/);
+  assert.match(api, /subscription_enforcement_enabled\\)\\&\\&!isFoundingOwner/);
+  assert.match(subscriptions, /Founding owner access/);
+  assert.match(subscriptions, /includedForFounder/);
+  assert.match(subscriptions, /Third-party software integrations remain subject to vendor agreements and fees/);
+});
