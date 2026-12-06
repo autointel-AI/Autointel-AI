@@ -1,0 +1,10 @@
+{
+  "appId": "online.autointel.ai",
+  "appName": "AutoIntel AI",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#080808",
+    "preferredContentMode": "mobile"
+  }
+}

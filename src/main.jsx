@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import AuthGate from "./AuthGate.jsx";
 import "./style.css";
+import "./mobile.css";
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {

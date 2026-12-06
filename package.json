@@ -6,17 +6,25 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "cap:sync": "cap sync ios",
+    "cap:open:ios": "cap open ios",
+    "ios:build": "npm run build && cap sync ios"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.57.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "lucide-react": "^0.468.0",
-    "@vercel/oidc": "^5.0.0"
+    "@vercel/oidc": "^5.0.0",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/ios": "^7.4.3",
+    "@capacitor/camera": "^7.0.2",
+    "@capacitor-mlkit/barcode-scanning": "7.0.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^6.0.5"
+    "vite": "^6.0.5",
+    "@capacitor/cli": "^7.4.3"
   }
 }
