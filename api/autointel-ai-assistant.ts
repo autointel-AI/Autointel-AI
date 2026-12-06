@@ -105,6 +105,11 @@ export default async function handler(req:any,res:any){
     });
     if(!allowed.length)return res.status(403).json({error:"No AI-enabled modules are currently available for your role and subscription. Check your AI Copilot add-on and module access."});
 
+    const {count:dailyCount,error:usageReadError}=await db.from("ai_usage_events").select("id",{count:"exact",head:true})
+      .eq("organization_id",organizationId).eq("user_id",user.id).gte("created_at",new Date(Date.now()-24*60*60*1000).toISOString());
+    if(usageReadError)return res.status(500).json({error:"Could not verify your AI usage allowance."});
+    if((dailyCount||0)>=60)return res.status(429).json({error:"You've reached the current limit of 60 AI requests per 24 hours. Please try again later."});
+
     if(conversationId){
       const {data:existing,error}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).maybeSingle();
       if(error||!existing)return res.status(404).json({error:"That conversation is unavailable in this workspace."});
@@ -116,10 +121,7 @@ export default async function handler(req:any,res:any){
     const {error:userMessageError}=await db.from("ai_messages").insert({organization_id:organizationId,conversation_id:conversationId,role:"user",content:question});
     if(userMessageError)return res.status(500).json({error:"Could not save your message."});
 
-    const {count:dailyCount,error:usageReadError}=await db.from("ai_usage_events").select("id",{count:"exact",head:true})
-      .eq("organization_id",organizationId).eq("user_id",user.id).gte("created_at",new Date(Date.now()-24*60*60*1000).toISOString());
-    if(usageReadError)return res.status(500).json({error:"Could not verify your AI usage allowance."});
-    if((dailyCount||0)>=60)return res.status(429).json({error:"You've reached the current limit of 60 AI requests per 24 hours. Please try again later."});
+
 
     const snapshots:Record<string,unknown>={},jobs:Promise<void>[]=[];
     const load=async(key:string,table:string,fields:string[],orderBy="created_at",ascending=false)=>{
@@ -190,11 +192,22 @@ ${JSON.stringify(snapshots).slice(0,24000)}`;
       return res.status(502).json({error:response.status===401?"AI Gateway authentication failed. Check Vercel OIDC configuration.":"The AI model provider could not complete this request. Please try again.",conversationId});
     }
     const result=await response.json(),answer=result?.choices?.[0]?.message?.content;
-    if(typeof answer!=="string"||!answer.trim())return res.status(502).json({error:"The AI provider returned an empty response. Please try again."});
+    if(typeof answer!=="string"||!answer.trim()){
+      await db.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,request_status:"failed"});
+      return res.status(502).json({error:"The AI provider returned an empty response. Please try again.",conversationId});
+    }
     const usage=result.usage||{};
     const {error:saveError}=await db.from("ai_messages").insert({organization_id:organizationId,conversation_id:conversationId,role:"assistant",content:answer,usage:{model,prompt_tokens:usage.prompt_tokens||0,completion_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0}});
-    if(saveError)console.error("Could not persist assistant response",saveError.message);
-    await db.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,input_tokens:usage.prompt_tokens||0,output_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0,request_status:"success"});
+    if(saveError){
+      console.error("Could not persist assistant response",saveError.message);
+      await db.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,request_status:"failed"});
+      return res.status(500).json({error:"AutoIntel AI generated a response but could not save it to your conversation. Please retry.",conversationId});
+    }
+    const {error:usageWriteError}=await db.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,input_tokens:usage.prompt_tokens||0,output_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0,request_status:"success"});
+    if(usageWriteError){
+      console.error("Could not record AI usage",usageWriteError.message);
+      return res.status(500).json({error:"Your AI response was saved, but usage tracking needs attention. Please refresh your conversation.",conversationId});
+    }
     return res.status(200).json({answer,conversationId,model,usage:{inputTokens:usage.prompt_tokens||0,outputTokens:usage.completion_tokens||0}});
   }catch(error){
     console.error("AutoIntel AI request failed",error);
