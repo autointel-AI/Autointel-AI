@@ -714,3 +714,29 @@ test("founding owner access is permanent and excludes third-party vendor fees", 
   assert.match(subscriptions, /includedForFounder/);
   assert.match(subscriptions, /Third-party software integrations remain subject to vendor agreements and fees/);
 });
+
+
+test("vehicle, appraisal, deal, and report access require branch and module permission guards", async () => {
+  const migration = await read("../supabase/migrations/20261206090000_restrict_vehicle_branch_permission_bypass.sql");
+
+  for (const policy of [
+    "vehicles_release_select_guard",
+    "vehicles_release_insert_guard",
+    "vehicles_release_update_guard",
+    "vehicles_release_delete_guard",
+    "vehicle_appraisals_release_guard",
+    "vehicle_deal_records_release_guard",
+    "vehicle_reports_release_guard",
+  ]) {
+    assert.ok(migration.includes(policy), `Missing restrictive RLS policy: ${policy}`);
+  }
+
+  assert.equal((migration.match(/as restrictive/gi) || []).length, 7);
+  assert.match(migration, /private\.has_org_permission\(organization_id, 'vehicles'\)/);
+  assert.match(migration, /private\.has_org_branch_access\(organization_id, branch_id, null\)/);
+  assert.match(migration, /customer_portal_access/);
+  assert.match(migration, /private\.has_org_permission\(organization_id, 'sales'\)/);
+  assert.match(migration, /v\.organization_id = vehicle_appraisals\.organization_id/);
+  assert.match(migration, /v\.organization_id = vehicle_deal_records\.organization_id/);
+  assert.match(migration, /v\.organization_id = vehicle_reports\.organization_id/);
+});
