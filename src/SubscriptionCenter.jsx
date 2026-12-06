@@ -47,7 +47,8 @@ export default function SubscriptionCenter({supabase,org,user}){
  const isCurrentSubscription=x=>["active","trialing"].includes(x.status)&&(!x.ends_at||new Date(x.ends_at).getTime()>Date.now());
  const activeByProduct=useMemo(()=>Object.fromEntries(subscriptions.filter(isCurrentSubscription).map(x=>[x.catalog_product_id,x])),[subscriptions]);
  const activePlans=useMemo(()=>planSubscriptions.filter(isCurrentSubscription),[planSubscriptions]);
- const hasExpiredTrial=useMemo(()=>planSubscriptions.some(x=>x.status==="trialing"&&x.ends_at&&new Date(x.ends_at).getTime()<=Date.now()),[planSubscriptions]);
+ const isFoundingOwner=Boolean(org?.is_founding_owner);
+ const hasExpiredTrial=useMemo(()=>!isFoundingOwner&&planSubscriptions.some(x=>x.status==="trialing"&&x.ends_at&&new Date(x.ends_at).getTime()<=Date.now()),[planSubscriptions,isFoundingOwner]);
 
  const startCheckout=async(product)=>{
   if(!canManage||!product?.product_code)return;
@@ -110,7 +111,7 @@ export default function SubscriptionCenter({supabase,org,user}){
   </div>
   {error&&<div role="alert" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>{error}</div>}
   {notice&&<div role="status" style={{...panel,borderColor:"#426b46",color:"#b8e5bd"}}>{notice}</div>}
-  {hasExpiredTrial&&<div role="status" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>Your 30-day trial has ended. Premium modules are unavailable in the app until a subscription is activated. No automatic charge was made.</div>}
+  {!isFoundingOwner&&hasExpiredTrial&&<div role="status" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>Your 30-day trial has ended. Premium modules are unavailable in the app until a subscription is activated. No automatic charge was made.</div>}
   <div style={{...panel,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
    <div><strong style={{color:"#fff"}}>Billing preference</strong><div style={muted}>Annual billing includes a 15% discount on configured prices.</div></div>
    <div style={{display:"flex",gap:6}}>
@@ -119,9 +120,9 @@ export default function SubscriptionCenter({supabase,org,user}){
   </div>
   <section style={panel}>
    <h2 style={{color:gold,fontSize:19,marginTop:0}}>Current company subscriptions</h2>
-   {!activePlans.length&&!subscriptions.some(x=>["active","trialing"].includes(x.status))?<p style={muted}>No active plan or add-on has been activated yet. Requests do not start billing or grant access.</p>:<div style={{display:"grid",gap:8}}>{activePlans.map(x=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderBottom:"1px solid #403316",padding:"8px 0"}}><strong>{x.subscription_plans?.plan_name||"Platform plan"}</strong><span style={muted}>{x.status === "trialing" && x.ends_at ? "Trial ends " + new Date(x.ends_at).toLocaleDateString() : x.status} · {x.billing_interval} · {money(x.agreed_price_cents)}</span></div>)}{subscriptions.filter(x=>["active","trialing"].includes(x.status)).map(x=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderBottom:"1px solid #403316",padding:"8px 0"}}><strong>{productById[x.catalog_product_id]?.product_name||"Module / integration"}</strong><span style={muted}>{x.status} · {x.billing_interval} · {money(x.agreed_price_cents)}</span></div>)}</div>}
+   {isFoundingOwner?<div style={{...panel,borderColor:"#426b46",color:"#b8e5bd"}}><strong>Founding owner access</strong><p style={muted}>All first-party AutoIntel platform modules and service add-ons are included at no charge. This access does not expire with the introductory trial. Third-party software integrations remain subject to vendor agreements and fees.</p></div>:!activePlans.length&&!subscriptions.some(x=>["active","trialing"].includes(x.status))?<p style={muted}>No active plan or add-on has been activated yet. Requests do not start billing or grant access.</p>:<div style={{display:"grid",gap:8}}>{activePlans.map(x=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderBottom:"1px solid #403316",padding:"8px 0"}}><strong>{x.subscription_plans?.plan_name||"Platform plan"}</strong><span style={muted}>{x.status === "trialing" && x.ends_at ? "Trial ends " + new Date(x.ends_at).toLocaleDateString() : x.status} · {x.billing_interval} · {money(x.agreed_price_cents)}</span></div>)}{subscriptions.filter(x=>["active","trialing"].includes(x.status)).map(x=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderBottom:"1px solid #403316",padding:"8px 0"}}><strong>{productById[x.catalog_product_id]?.product_name||"Module / integration"}</strong><span style={muted}>{x.status} · {x.billing_interval} · {money(x.agreed_price_cents)}</span></div>)}</div>}
   </section>
-  <section>
+  {!isFoundingOwner&&<section>
    <h2 style={{color:gold,fontSize:19}}>Platform plans</h2>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
     {plans.map(plan=>{
@@ -137,7 +138,7 @@ export default function SubscriptionCenter({supabase,org,user}){
      </div>;
     })}
    </div>
-  </section>
+  </section>}
   {moduleGroups.map(group=><section key={group.title}>
    <h2 style={{color:gold,fontSize:19}}>{group.title}</h2>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:12}}>
@@ -145,13 +146,14 @@ export default function SubscriptionCenter({supabase,org,user}){
      const price=interval==="annual"?(product.annual_price_cents??annualFromMonthly(product.monthly_price_cents)):product.monthly_price_cents;
      const pending=pendingKeys.has(product.id);
      const active=activeByProduct[product.id];
+     const includedForFounder=isFoundingOwner&&product.product_type!=="software_integration";
      const isQuote=product.pricing_status==="quote_required"||price==null;
      return <div key={product.id} style={{...panel,display:"flex",flexDirection:"column",gap:9}}>
       <div><strong>{product.product_name}</strong><p style={muted}>{product.description||"Optional AutoIntel AI module or integration."}</p></div>
       <div style={{fontSize:23,fontWeight:800,color:gold}}>{isQuote?"Quote required":money(price)}<span style={{fontSize:12,color:"#aaa",fontWeight:400}}>{isQuote?"":interval==="annual"?" / year":" / month"}</span></div>
       {product.requires_vendor_account&&<span style={chip}>Requires vendor account</span>}
-      {active&&<span style={chip}>Current status: {active.status}</span>}
-      <button disabled={busy||pending||!!active||!canManage} onClick={()=>request({type:product.product_type==="software_integration"?"integration":"module",product})} style={{...button,marginTop:"auto",opacity:(busy||pending||!!active||!canManage)?0.55:1}}>{active?"Already subscribed":pending?"Request pending":!canManage?"Owner/admin only":(isQuote?"Request a quote":"Request activation")}</button>
+      {!includedForFounder&&active&&<span style={chip}>Current status: {active.status}</span>}
+      <button disabled={busy||pending||!!active||!canManage||includedForFounder} onClick={()=>request({type:product.product_type==="software_integration"?"integration":"module",product})} style={{...button,marginTop:"auto",opacity:(busy||pending||!!active||!canManage||includedForFounder)?0.55:1}}>{includedForFounder?"Included — no charge":active?"Already subscribed":pending?"Request pending":!canManage?"Owner/admin only":(isQuote?"Request a quote":"Request activation")}</button>
      </div>;
     })}
    </div>
