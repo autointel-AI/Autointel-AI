@@ -30,6 +30,13 @@ test("AI assistant authenticates the caller and verifies organization membership
   assert.match(source, /eq\("user_id",user\.id\)/);
 });
 
+test("founding owners bypass subscription expiry for first-party AI modules", async () => {
+  const source = await read("../api/autointel-ai-assistant.ts");
+  assert.match(source, /const isFoundingOwner=Boolean\(organization\.is_founding_owner\)/);
+  assert.match(source, /const subscriptionRequired=Boolean\(organization\.subscription_enforcement_enabled\)&&!isFoundingOwner/);
+  assert.match(source, /return !subscriptionRequired\|\|!requiredProduct\|\|subscribedProducts\.includes\(requiredProduct\)/);
+});
+
 test("Vehicle Lifecycle is reachable from the main application navigation", async () => {
   const source = await read("../src/App.jsx");
   assert.match(source, /\["vehicle_lifecycle","Vehicle Lifecycle"\]/);
