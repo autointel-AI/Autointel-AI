@@ -164,13 +164,15 @@ export default function App(){
  };
  const searchTowNetwork=async e=>{e?.preventDefault?.();setBusy(true);setError("");try{let q=supabase.from("tow_company_profiles").select("organization_id,company_name,phone,email,city,state,service_radius_miles,service_types,verification_status").eq("is_network_listed",true).eq("verification_status","verified");if(towSearch.city.trim())q=q.ilike("city","%"+towSearch.city.trim()+"%");if(towSearch.state.trim())q=q.ilike("state","%"+towSearch.state.trim()+"%");const {data:d,error:e2}=await q.limit(30);if(e2)throw e2;setNetworkProviders(d||[]);}catch(e){setError(e.message||"Could not search tow providers.");}finally{setBusy(false);}};
  const createOrg=async e=>{
-  e.preventDefault();setBusy(true);setError("");
+  e.preventDefault();setBusy(true);setError("");setNotice("");
   try{
-   const {data:o,error:oe}=await supabase.from("organizations").insert({name:orgName.trim(),organization_type:orgType,created_by:user.id}).select().single();
-   if(oe)throw oe;
-   const {error:me}=await supabase.from("organization_memberships").insert({organization_id:o.id,user_id:user.id,role:"owner"});
-   if(me)throw me;const {data:workspace,error:workspaceError}=await supabase.from("organizations").select("*").eq("id",o.id).single();if(workspaceError)throw workspaceError;setOrg(workspace||o);setNotice("Workspace created. Check Subscription Center for your trial and plan status.");
-  }catch(e){setError(e.message);}finally{setBusy(false);}
+   const {data:result,error:setupError}=await supabase.functions.invoke("create-workspace-with-trial",{body:{name:orgName.trim(),organization_type:orgType}});
+   if(setupError)throw setupError;
+   if(result?.error)throw new Error(result.error);
+   if(!result?.organization?.id)throw new Error("Workspace setup did not return a valid company.");
+   setOrg(result.organization);setOrgRole("owner");setOrgJobTitle("Owner");setOrgPermissions({});setShowWorkspaceSetup(false);
+   setNotice(result.trial?.status==="trialing"?"Workspace created. Your 30-day free trial is active.":result.trial?.status==="not_eligible"?"Workspace created. This account has already used its free trial; choose a subscription plan to unlock modules.":"Workspace created. Trial activation is being verified; refresh Subscription Center shortly.");
+  }catch(e){setError(e.message||"Could not create your workspace.");}finally{setBusy(false);}
  };
  const save=async e=>{
   e.preventDefault();if(!org)return;setBusy(true);setError("");const f=new FormData(e.currentTarget);const v=Object.fromEntries(f.entries());let table,payload;
