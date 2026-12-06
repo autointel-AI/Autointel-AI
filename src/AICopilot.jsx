@@ -66,7 +66,15 @@ export default function AICopilot({org,user,supabase,role,permissions={}}){
   const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
   if(sessionError||!sessionData.session?.access_token){setError("Your login session expired. Please sign in again.");setMessages(items=>items.filter(x=>!String(x.id).startsWith("pending-")));setLoading(false);return;}
   let response,data;
-  try{const result=await supabase.functions.invoke("autointel-ai-assistant",{body:{organizationId:org.id,conversationId,question:text}});if(result.error)throw result.error;data=result.data;response={ok:!data?.error};}catch(e){data={error:e.message||"Could not reach AutoIntel AI."};response={ok:false};}
+  try{
+   const apiResponse=await fetch("/api/autointel-ai-assistant",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionData.session.access_token},
+    body:JSON.stringify({organizationId:org.id,conversationId,question:text})
+   });
+   data=await apiResponse.json().catch(()=>({error:"AutoIntel AI returned an unreadable response."}));
+   response={ok:apiResponse.ok};
+  }catch(e){data={error:e.message||"Could not reach the AutoIntel AI service."};response={ok:false};}
   if(!response?.ok||data?.error){
    if(data?.conversationId){setConversationId(data.conversationId);await loadConversations();}
    setError(data?.error||"The AI assistant could not respond.");
@@ -144,7 +152,7 @@ export default function AICopilot({org,user,supabase,role,permissions={}}){
  const lowStock=workflow.parts.filter(p=>Number(p.on_hand)<=Number(p.reorder_point));
  return <div style={{color:"#fff"}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}>
-   <div><h1 style={{color:gold,marginBottom:3}}>AutoIntel AI Assistant</h1><p style={{color:"#aaa",marginTop:0}}>Your dealership's business-aware assistant · {org?.name}</p></div>
+   <div><h1 style={{color:gold,marginBottom:3}}>AutoIntel AI Assistant</h1><p style={{color:"#aaa",marginTop:0}}>Your {({dealer:"dealership",body_shop:"body shop",mechanic_shop:"mechanic shop",rental_company:"rental company",fleet:"fleet operation",towing_company:"towing company"})[org?.organization_type]||"automotive business"} copilot · {org?.name}</p></div>
    <button style={button} onClick={newConversation}>+ New chat</button>
   </div>
   <section style={panel}>
@@ -241,7 +249,7 @@ export default function AICopilot({org,user,supabase,role,permissions={}}){
   <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:12}}>
    <section style={panel}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><strong style={{color:gold}}>Ask AutoIntel</strong><span style={{fontSize:11,color:"#888"}}>{user?.email||"Workspace member"}</span></div>
-    {!messages.length&&<div style={{padding:"24px 4px 10px",textAlign:"center"}}><div style={{fontSize:32,marginBottom:8}}>✦</div><h2 style={{fontSize:20,margin:"0 0 8px"}}>How can I help your dealership?</h2><p style={{color:"#999",fontSize:13}}>Review authorized workspace data, connect repair and collision estimates to parts inventory, explain supplier quote evidence, identify priorities and prepare approval-ready next steps.</p><div style={{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap",marginTop:14}}>{prompts.map(p=><button key={p} style={{...button,background:"#30250d",color:"#e7cb71",border:"1px solid #705820",fontSize:12}} onClick={()=>send(p)}>{p}</button>)}</div></div>}
+    {!messages.length&&<div style={{padding:"24px 4px 10px",textAlign:"center"}}><div style={{fontSize:32,marginBottom:8}}>✦</div><h2 style={{fontSize:20,margin:"0 0 8px"}}>How can I help your {({dealer:"dealership",body_shop:"body shop",mechanic_shop:"mechanic shop",rental_company:"rental company",fleet:"fleet operation",towing_company:"towing company"})[org?.organization_type]||"automotive business"}?</h2><p style={{color:"#999",fontSize:13}}>Review authorized workspace data, connect repair and collision estimates to parts inventory, explain supplier quote evidence, identify priorities and prepare approval-ready next steps.</p><div style={{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap",marginTop:14}}>{prompts.map(p=><button key={p} style={{...button,background:"#30250d",color:"#e7cb71",border:"1px solid #705820",fontSize:12}} onClick={()=>send(p)}>{p}</button>)}</div></div>}
     {messages.map((m,i)=><div key={m.id||i} style={{display:"flex",justifyContent:m.role==="user"?"flex-end":"flex-start",marginTop:14}}><div style={{maxWidth:"92%",padding:13,borderRadius:12,background:m.role==="user"?"#30250d":"#090909",border:m.role==="user"?"1px solid #705820":"1px solid #403316",whiteSpace:"pre-wrap",lineHeight:1.55,overflowWrap:"anywhere"}}><div style={{color:gold,fontSize:11,fontWeight:800,marginBottom:5}}>{m.role==="user"?"YOU":"AUTOINTEL AI"}</div>{m.content}</div></div>)}
     {loading&&<div style={{color:"#d8c27a",padding:12}}>AutoIntel is reviewing your workspace…</div>}
     {error&&<div style={{marginTop:12,padding:12,border:"1px solid #754040",borderRadius:8,color:"#ffaaaa",fontSize:13}}>{error}</div>}
