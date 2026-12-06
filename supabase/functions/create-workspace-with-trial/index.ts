@@ -168,7 +168,7 @@ Deno.serve(async (request: Request) => {
       .eq("status", "trialing");
     if (moduleError) console.error("Trial module list could not be verified", moduleError.message);
     const includedModules = (moduleRows || [])
-      .map((row: { subscription_catalog?: { product_code?: string } | null }) => row.subscription_catalog?.product_code)
+      .map((row) => row.subscription_catalog?.[0]?.product_code)
       .filter((code: string | undefined): code is string => Boolean(code));
 
     return respond({
@@ -177,7 +177,7 @@ Deno.serve(async (request: Request) => {
         status: trialSubscription.status,
         starts_at: trialSubscription.starts_at,
         ends_at: trialSubscription.ends_at,
-        trial_days: trialSubscription.subscription_plans?.trial_days ?? 30,
+        trial_days: trialSubscription.subscription_plans?.[0]?.trial_days ?? 30,
         included_modules: includedModules,
       },
     }, 201, origin);
