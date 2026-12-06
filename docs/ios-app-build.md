@@ -20,3 +20,6 @@ Before enabling VIN camera scanning in a signed device build, add clear camera a
 - Verify role and organization access on the server; never rely on a selected client-side workspace type.
 - Test all five business workspaces, customer access, AI Copilot, payments in test mode, and sign-out/session expiry on a physical device.
 - App Store submission still requires Apple Developer enrollment, app privacy disclosures, screenshots, support URL, review notes, signing, and Apple's review. No enrollment or paid service is initiated by this repository change.
+
+
+CI builds must use `ios/App/App.xcworkspace` after `npx cap sync ios`, because CocoaPods supplies the Capacitor native modules through the workspace. Building the `.xcodeproj` directly omits those pods.
