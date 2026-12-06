@@ -700,3 +700,26 @@ test("AI Copilot routes through the Vercel OIDC backend with business-aware subs
   assert.match(api, /You have read-only access/);
   assert.match(api, /You cannot send messages/);
 });
+
+
+test("Prestige founding owner receives permanent platform access without trial or subscription gating", async () => {
+  const app = await read("../src/App.jsx");
+  const subscriptions = await read("../src/SubscriptionCenter.jsx");
+  const api = await read("../api/autointel-ai-assistant.ts");
+  const onboarding = await read("../supabase/functions/create-workspace-with-trial/index.ts");
+  const migration = await read("../supabase/migrations/20261206024843_prestige_founding_owner_entitlement.sql");
+
+  assert.match(app, /is_founding_owner/);
+  assert.match(app, /org\?\.is_founding_owner/);
+  assert.match(app, /isFoundingOwner=\{Boolean\(org\?\.is_founding_owner\)\}/);
+  assert.match(subscriptions, /permanent founding-owner access/);
+  assert.match(subscriptions, /if\(isFoundingOwner&&type!=="integration"\)/);
+  assert.match(api, /isFoundingOwner=organization\.is_founding_owner===true/);
+  assert.match(api, /subscription_enforcement_enabled\)&&!isFoundingOwner/);
+  assert.match(onboarding, /platform_founding_owner_users/);
+  assert.match(onboarding, /is_founding_owner: isFoundingOwner/);
+  assert.match(onboarding, /status: "founding_owner"/);
+  assert.match(migration, /guard_organization_founding_owner_flag/);
+  assert.match(migration, /platform_founding_owner_users ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /COALESCE\(v_is_founding_owner, false\)/);
+});
