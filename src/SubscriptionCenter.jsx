@@ -124,7 +124,10 @@ export default function SubscriptionCenter({supabase,org,user,isFoundingOwner=fa
    </div>
   </div>}
   {!isFoundingOwner&&<section style={panel}>
-   <h2 style={{color:gold,fontSize:19,marginTop:0}}>Current company subscriptions</h2>
+   <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}>
+    <h2 style={{color:gold,fontSize:19,margin:"0"}}>Current company subscriptions</h2>
+    {canManage&&(activePlans.length>0||subscriptions.some(isCurrentSubscription))&&<button type="button" onClick={openBillingPortal} disabled={busy} style={{...button,background:"#222",color:"#e5ce80",border:"1px solid #57451d"}}>{busy?"Opening…":"Manage billing"}</button>}
+   </div>
    {!activePlans.length&&!subscriptions.some(x=>["active","trialing"].includes(x.status))?<p style={muted}>No active plan or add-on has been activated yet. Requests do not start billing or grant access.</p>:<div style={{display:"grid",gap:8}}>{activePlans.map(x=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderBottom:"1px solid #403316",padding:"8px 0"}}><strong>{x.subscription_plans?.plan_name||"Platform plan"}</strong><span style={muted}>{x.status === "trialing" && x.ends_at ? "Trial ends " + new Date(x.ends_at).toLocaleDateString() : x.status} · {x.billing_interval} · {money(x.agreed_price_cents)}</span></div>)}{subscriptions.filter(x=>["active","trialing"].includes(x.status)).map(x=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderBottom:"1px solid #403316",padding:"8px 0"}}><strong>{productById[x.catalog_product_id]?.product_name||"Module / integration"}</strong><span style={muted}>{x.status} · {x.billing_interval} · {money(x.agreed_price_cents)}</span></div>)}</div>}
   </section>}
   {!isFoundingOwner&&<section>
