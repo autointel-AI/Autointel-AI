@@ -723,7 +723,7 @@ test("Prestige founding owner receives permanent platform access without trial o
   assert.match(migration, /guard_organization_founding_owner_flag/);
   assert.match(migration, /platform_founding_owner_users ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /COALESCE\(v_is_founding_owner, false\)/);
-  assert.match(moduleAccess, /CREATE OR REPLACE FUNCTION private\\.has_org_module_access/);
-  assert.match(moduleAccess, /IF COALESCE\(founding_owner, false\) THEN\\s+RETURN true/);
+  assert.match(moduleAccess, /CREATE OR REPLACE FUNCTION private\.has_org_module_access/);
+  assert.match(moduleAccess, /IF COALESCE\(founding_owner, false\) THEN\s+RETURN true/);
   assert.match(moduleAccess, /Existing membership, branch, role and tenant RLS policies still apply/);
 });
