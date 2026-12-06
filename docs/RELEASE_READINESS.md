@@ -1,0 +1,48 @@
+# AutoIntel AI — Release Readiness
+
+Last reviewed: 2026-12-05
+
+## Release policy
+
+- Target release: only after all release gates below pass.
+- First audience: Prestige Automotive private pilot.
+- Production domain and production database must remain untouched until release approval.
+- Development work is performed on `feature/collections-hardening`; staging Supabase project is `nucesjqlrtejvotqyhch`.
+- Prestige Automotive's first-party AutoIntel platform modules are permanently fee-exempt. Third-party data, software, licensing, and payment-provider charges remain separate.
+
+## Verified
+
+- [x] Latest reviewed development commit: `a8447e07ecea53b63ea3f321dcd6d99e463e5b35`.
+- [x] GitHub Actions build check and build verification passed for that commit.
+- [x] Vercel Preview deployment is READY: `https://autointel-ai-r9ge-b1srxjpl4-auto-29e4.vercel.app`.
+- [x] Preview deployment points to `feature/collections-hardening` at the reviewed commit.
+- [x] Preview environment uses the staging Supabase URL and publishable key, not production.
+- [x] Preview homepage returns HTTP 200; AI Copilot, subscription center, parts, and collision bundles are served.
+- [x] AI Copilot backend route is deployed; GET returns method-not-allowed, as expected for its POST-only contract.
+- [x] AI Gateway model connectivity was separately smoke-tested; authenticated in-app request is not yet proven.
+- [x] Staging workspace-creation Edge Function deployed at version 3 with JWT verification enabled.
+- [x] Existing Prestige workspace is registered as the founding-owner workspace; the associated owner user is present in the server-controlled founding-owner registry.
+- [x] First-party module entitlement bypass is limited to active catalog products classified as platform modules or service add-ons; Carfax and AutoCheck remain separately licensed integrations.
+- [x] Staging SQL checks verified outsider isolation for organizations, vehicles, financial documents, parts inventory, and collision estimates.
+- [x] Staging trial plan is active and configured for 30 days.
+- [x] Production deployment/domain was not changed.
+
+## Release gates still open
+
+- [ ] Complete a real signed-in staging AI Copilot request and verify response, conversation persistence, usage logging, and role/module restrictions.
+- [ ] Test all six business types with real owner/admin/staff test accounts.
+- [ ] Test employee permission and branch-scope boundaries with representative test accounts.
+- [ ] Test customer portal isolation and invoice/payment visibility with a customer test account.
+- [ ] Complete Stripe test-mode onboarding, checkout, webhook, refund/reversal, and credit-note tests. Do not use live payment credentials for QA.
+- [ ] Test collections reminders, statements, payment links, vendor approvals, recurring bills, and parts purchase-order approval end to end.
+- [ ] Verify every Prestige division/workspace that should receive founding-owner access. Only one Prestige workspace is currently present in staging; do not infer that uncreated divisions are configured.
+- [ ] Review remaining Supabase RLS/performance findings. The advisor currently reports 48 multiple-permissive-policy findings; do not drop or merge policies without preserving equivalent USING/WITH CHECK semantics and testing.
+- [ ] Enable Supabase leaked-password protection when the staging project plan supports it; the current project reports it disabled. No billing-plan upgrade has been made.
+- [ ] Confirm third-party provider contracts, account entitlements, data-use permissions, and credentials (CARFAX, AutoCheck, NMVTIS, Black Book, CCC ONE, Mitchell, vAuto, KBB, dispatch/parts providers).
+- [ ] Complete mobile/tablet/desktop browser testing, accessibility review, backup/restore drill, monitoring/alerting, and privacy/terms review.
+- [ ] Complete iOS packaging, Apple Developer signing, App Store metadata, privacy declarations, and TestFlight/App Store review preparation.
+- [ ] Run final regression suite against the exact release candidate and obtain explicit production-release approval.
+
+## Do not release until
+
+All open gates have evidence attached, the exact release candidate passes CI and staging acceptance, and production promotion is explicitly approved.
