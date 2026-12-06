@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/collections-hardening
+      - release-prep/founding-owner-access
   pull_request:
     branches:
       - main
