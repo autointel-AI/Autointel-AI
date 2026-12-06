@@ -12,9 +12,9 @@ Last reviewed: 2026-12-05 (staging security hardening)
 
 ## Verified
 
-- [x] Latest reviewed application-code baseline: `a8447e07ecea53b63ea3f321dcd6d99e463e5b35`; subsequent commits are release documentation and staging security hardening.
-- [x] GitHub Actions build check and build verification passed for that commit, including Vite production build, application smoke tests, Vercel API TypeScript validation, and Deno type checks for seven Edge Functions.
-- [x] Vercel Preview deployment for that commit is READY: `https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app`.
+- [x] Latest reviewed application-code baseline: `e596f437badb18053e98fb13907b4622400f1514`; this includes the new Subscription Center checkout routing and staging SaaS billing functions.
+- [x] GitHub Actions build check passed for the current billing code; the expanded build-verification run now also type-checks all three new SaaS billing Edge Functions and is being confirmed.
+- [x] Earlier Vercel Preview deployment for the prior application baseline is READY: `https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app`. A fresh Preview for the new billing UI is still required.
 - [x] Preview environment uses the staging Supabase URL and publishable key, not production.
 - [x] Preview homepage returns HTTP 200; AI Copilot API route is present and rejects GET with the expected 405 for its POST-only contract.
 - [x] AI Gateway model connectivity was separately smoke-tested; authenticated in-app request is not yet proven.
