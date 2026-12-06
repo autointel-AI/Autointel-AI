@@ -19,6 +19,7 @@ Deno.serve(async req=>{
  const raw=await req.text();
  if(!await verifySignature(raw,req.headers.get("stripe-signature")||"",webhookSecret))return respond({error:"Invalid Stripe webhook signature."},400);
  let event:any;try{event=JSON.parse(raw);}catch{return respond({error:"Invalid webhook payload."},400);}
+ if(typeof event.id!=="string"||!event.id||typeof event.type!=="string"||!event.type)return respond({error:"Webhook event identity is missing."},400);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:prior}=await admin.from("billing_webhook_events").select("id,processed_at,processing_status").eq("stripe_event_id",String(event.id||"")).maybeSingle();
  if(prior?.processed_at)return respond({received:true,already_processed:true});
@@ -60,22 +61,24 @@ Deno.serve(async req=>{
    const metadata=obj.metadata||{};
    const sub=await stripeGet("subscriptions/"+encodeURIComponent(String(obj.subscription)),stripeSecret);
    await persistSubscription(sub,metadata,String(obj.customer));
-   await admin.from("billing_checkout_sessions").update({status:"completed",updated_at:new Date().toISOString()}).eq("stripe_checkout_session_id",String(obj.id));
+   const {error:checkoutUpdateError}=await admin.from("billing_checkout_sessions").update({status:"completed",updated_at:new Date().toISOString()}).eq("stripe_checkout_session_id",String(obj.id));
+   if(checkoutUpdateError)throw checkoutUpdateError;
   }else if(["customer.subscription.created","customer.subscription.updated","customer.subscription.deleted"].includes(event.type)){
    if(!obj.customer)throw new Error("Subscription event has no Stripe customer.");
    await persistSubscription(obj,obj.metadata||{},String(obj.customer));
   }else if(event.type==="invoice.payment_succeeded"||event.type==="invoice.payment_failed"){
-   const subId=typeof obj.subscription==="string"?obj.subscription:obj.subscription?.id;
-   if(subId){
-    const status=event.type==="invoice.payment_succeeded"?"active":"past_due";
-    const {error:e1}=await admin.from("organization_plan_subscriptions").update({status,updated_at:new Date().toISOString()}).eq("external_subscription_id",subId);
-    const {error:e2}=await admin.from("organization_subscriptions").update({status,updated_at:new Date().toISOString()}).eq("external_subscription_id",subId);
-    if(e1||e2)throw new Error("Could not update subscription payment status.");
+   const parentSub=obj.parent?.subscription_details?.subscription;
+   const subId=typeof obj.subscription==="string"?obj.subscription:obj.subscription?.id||(typeof parentSub==="string"?parentSub:parentSub?.id);
+   const customerId=typeof obj.customer==="string"?obj.customer:obj.customer?.id;
+   if(subId&&customerId){
+    const sub=await stripeGet("subscriptions/"+encodeURIComponent(String(subId)),stripeSecret);
+    await persistSubscription(sub,sub.metadata||{},String(customerId));
    }
   }else if(event.type==="checkout.session.expired"){
    await admin.from("billing_checkout_sessions").update({status:"expired",updated_at:new Date().toISOString()}).eq("stripe_checkout_session_id",String(obj.id));
   }
-  await admin.from("billing_webhook_events").update({processed_at:new Date().toISOString(),processing_status:"processed",error_message:null}).eq("stripe_event_id",String(event.id));
+  const {error:processedError}=await admin.from("billing_webhook_events").update({processed_at:new Date().toISOString(),processing_status:"processed",error_message:null}).eq("stripe_event_id",String(event.id));
+  if(processedError)throw processedError;
   return respond({received:true,processed:true});
  }catch(error){
   const message=error instanceof Error?error.message:"Webhook processing failed.";
