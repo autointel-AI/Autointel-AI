@@ -24,12 +24,18 @@ jobs:
       - name: Generate iOS project if absent
         run: |
           if [ ! -d ios ]; then npx cap add ios; fi
+      - name: Configure native camera permission and iOS deployment target
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription AutoIntel uses the camera to scan vehicle VIN barcodes." ios/App/App/Info.plist 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string AutoIntel uses the camera to scan vehicle VIN barcodes." ios/App/App/Info.plist
+          perl -0pi -e "s/platform :ios, ['\"][^'\"]+['\"]/platform :ios, '15.5'/" ios/App/Podfile
+          grep "platform :ios" ios/App/Podfile
       - name: Sync Capacitor iOS project
         run: npx cap sync ios
       - name: Validate Xcode project
         run: |
           test -d ios/App
           test -d ios/App/App.xcworkspace
+          /usr/libexec/PlistBuddy -c "Print :NSCameraUsageDescription" ios/App/App/Info.plist
           xcodebuild -list -workspace ios/App/App.xcworkspace
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Upload generated Xcode project

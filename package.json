@@ -19,7 +19,8 @@
     "@vercel/oidc": "^5.0.0",
     "@capacitor/core": "^7.4.3",
     "@capacitor/ios": "^7.4.3",
-    "@capacitor/camera": "^7.0.2"
+    "@capacitor/camera": "^7.0.2",
+    "@capacitor-mlkit/barcode-scanning": "7.0.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
