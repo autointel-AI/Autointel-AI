@@ -7,7 +7,7 @@ The existing React/Vite application is packaged with Capacitor so the web and iP
 1. Install Node.js 20+ and Xcode (current App Store-supported version).
 2. Run `npm install` (this repository does not currently commit a package lockfile).
 3. Run `npm run build`.
-4. Run `npx cap add ios` once if the `ios/` directory does not exist.
+4. If `ios/` does not exist, temporarily remove `@capacitor-mlkit/barcode-scanning` from `dependencies` in `package.json`, run `npx cap add ios`, then restore the dependency and run `npm install`. Capacitor's add command performs an immediate sync, so the plugin must be added only after the native project has its iOS deployment target configured.
 5. Set the iOS deployment target in `ios/App/Podfile` to `15.5` or later.
 6. Add `NSCameraUsageDescription` to `ios/App/App/Info.plist` with the value: `AutoIntel uses the camera to scan vehicle VIN barcodes.`
 7. Run `npm run cap:sync`.
