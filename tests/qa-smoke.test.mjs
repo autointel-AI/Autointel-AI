@@ -709,6 +709,7 @@ test("Prestige founding owner receives permanent platform access without trial o
   const onboarding = await read("../supabase/functions/create-workspace-with-trial/index.ts");
   const migration = await read("../supabase/migrations/20261206024843_prestige_founding_owner_entitlement.sql");
   const moduleAccess = await read("../supabase/migrations/20261206025032_founding_owner_module_access_bypass.sql");
+  const firstPartyScope = await read("../supabase/migrations/20261206025224_limit_founding_owner_exemption_to_first_party_modules.sql");
 
   assert.match(app, /is_founding_owner/);
   assert.match(app, /org\?\.is_founding_owner/);
@@ -726,4 +727,6 @@ test("Prestige founding owner receives permanent platform access without trial o
   assert.match(moduleAccess, /CREATE OR REPLACE FUNCTION private\.has_org_module_access/);
   assert.match(moduleAccess, /IF COALESCE\(founding_owner, false\) THEN\s+RETURN true/);
   assert.match(moduleAccess, /Existing membership, branch, role and tenant RLS policies still apply/);
+  assert.match(firstPartyScope, /c\.product_type IN \\(\x27platform_module\x27, \x27service_addon\x27\\)/);
+  assert.match(firstPartyScope, /Third-party software integrations remain subject to vendor charges/);
 });
