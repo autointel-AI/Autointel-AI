@@ -51,7 +51,7 @@ Deno.serve(async request=>{
    if(!plan) return respond({error:"The selected platform plan is not available."},404,origin);
    if(org.is_founding_owner) return respond({error:"Prestige Automotive has permanent no-fee access to AutoIntel platform plans and modules."},409,origin);
    if(plan.pricing_status==="quote_required") return respond({error:"This platform plan requires a custom quote and cannot be purchased online."},409,origin);
-   const {data:activeRows,error:activeError}=await admin.from("organization_plan_subscriptions").select("id,ends_at").eq("organization_id",organizationId).eq("plan_id",plan.id).in("status",["active","trialing"]);
+   const {data:activeRows,error:activeError}=await admin.from("organization_plan_subscriptions").select("id,ends_at").eq("organization_id",organizationId).eq("plan_id",plan.id).in("status",["active","trialing","past_due"]);
    if(activeError)throw activeError;
    if((activeRows||[]).some(row=>!row.ends_at||new Date(row.ends_at).getTime()>Date.now()))return respond({error:"This workspace already has an active subscription to that plan."},409,origin);
    itemType="plan";itemId=plan.id;itemName=plan.plan_name;
