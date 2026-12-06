@@ -1,6 +1,6 @@
 # AutoIntel AI — Release Readiness
 
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-05 (staging security hardening)
 
 ## Release policy
 
@@ -12,7 +12,7 @@ Last reviewed: 2026-12-05
 
 ## Verified
 
-- [x] Latest reviewed development commit: `2b274ca0aa33bd488fb38c2ad94fd696ab9df47f`.
+- [x] Latest reviewed application-code baseline: `a8447e07ecea53b63ea3f321dcd6d99e463e5b35`; subsequent commits are release documentation and staging security hardening.
 - [x] GitHub Actions build check and build verification passed for that commit, including Vite production build, application smoke tests, Vercel API TypeScript validation, and Deno type checks for seven Edge Functions.
 - [x] Vercel Preview deployment for that commit is READY: `https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app`.
 - [x] Preview environment uses the staging Supabase URL and publishable key, not production.
@@ -22,6 +22,7 @@ Last reviewed: 2026-12-05
 - [x] Existing Prestige workspace is registered as the founding-owner workspace; the associated owner user is present in the server-controlled founding-owner registry.
 - [x] Transactional staging test: all 9 active first-party catalog modules remained allowed with simulated expired subscription dates; Carfax and AutoCheck remained denied.
 - [x] Staging SQL checks verified outsider isolation for organizations, vehicles, financial documents, parts inventory, and collision estimates (zero rows visible to an unrelated user).
+- [x] Hardened the founding-owner registry with an explicit deny-all RLS policy for `anon` and `authenticated`; verified that only `service_role` retains table privileges. The earlier no-policy advisor finding is cleared.
 - [x] Staging trial plan is active and configured for 30 days.
 - [x] Production deployment/domain was not changed.
 
@@ -31,11 +32,12 @@ Last reviewed: 2026-12-05
 - [ ] Test all six business types with real owner/admin/staff test accounts.
 - [ ] Test employee permission and branch-scope boundaries with representative test accounts.
 - [ ] Test customer portal isolation and invoice/payment visibility with a customer test account.
-- [ ] Complete Stripe test-mode subscription checkout, webhook, renewal, cancellation, and billing portal flow. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/7
+- [ ] Complete Stripe test-mode subscription checkout, webhook, renewal, cancellation, and billing portal flow. `SubscriptionCenter.jsx` currently uses manual activation requests; `billing-checkout` and `billing-portal` Edge Functions are not deployed. Subscription plan rows have no Stripe price-ID columns, while the catalog has nullable Stripe price IDs. Existing `stripe-payments` is for organization customer invoice payments, not AutoIntel SaaS subscriptions. No test-mode Stripe secrets were verified. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/7
 - [ ] Complete Stripe Connect test-mode onboarding, invoice payment, webhook, refund/reversal, and credit-note tests. Do not use live payment credentials for QA.
 - [ ] Test collections reminders, statements, payment links, vendor approvals, recurring bills, and parts purchase-order approval end to end.
 - [ ] Verify every Prestige division/workspace that should receive founding-owner access. Only one Prestige workspace is currently present in staging; do not infer that uncreated divisions are configured.
-- [ ] Review remaining Supabase RLS/performance findings. The advisor currently reports 48 multiple-permissive-policy findings; do not drop or merge policies without preserving equivalent USING/WITH CHECK semantics and testing. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/9
+- [ ] Review remaining Supabase performance/RLS findings. Do not drop or merge policies without preserving equivalent USING/WITH CHECK semantics and testing. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/9
+- [ ] Enable leaked-password protection when the staging project plan supports it; current Supabase security advisor still reports it disabled.
 - [ ] Enable Supabase leaked-password protection when the staging project plan supports it; the current project reports it disabled. No billing-plan upgrade has been made.
 - [ ] Confirm third-party provider contracts, account entitlements, data-use permissions, and credentials (CARFAX, AutoCheck, NMVTIS, Black Book, CCC ONE, Mitchell, vAuto, KBB, dispatch/parts providers).
 - [ ] Complete mobile/tablet/desktop browser testing, accessibility review, backup/restore drill, monitoring/alerting, and privacy/terms review.
