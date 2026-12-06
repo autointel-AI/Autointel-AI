@@ -685,8 +685,8 @@ test("AI Copilot routes through the Vercel OIDC backend with business-aware subs
   assert.doesNotMatch(copilot, /functions\.invoke\("autointel-ai-assistant"/);
 
   assert.match(api, /getVercelOidcToken/);
-  assert.match(api, /const model="openai\/gpt-5\.6-terra"/);
-  assert.match(api, /Vercel AI Gateway billing is not enabled/);
+  assert.match(api, /const model="nvidia\/nemotron-3\.5-lightning-free"/);
+  assert.match(api, /Vercel AI Gateway rejected the selected model/);
   assert.match(api, /organization_type/);
   for (const type of ["dealer", "body_shop", "mechanic_shop", "rental_company", "fleet", "towing_company"]) {
     assert.match(api, new RegExp(type + ":"));
