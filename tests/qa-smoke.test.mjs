@@ -708,6 +708,7 @@ test("Prestige founding owner receives permanent platform access without trial o
   const api = await read("../api/autointel-ai-assistant.ts");
   const onboarding = await read("../supabase/functions/create-workspace-with-trial/index.ts");
   const migration = await read("../supabase/migrations/20261206024843_prestige_founding_owner_entitlement.sql");
+  const moduleAccess = await read("../supabase/migrations/20261206025032_founding_owner_module_access_bypass.sql");
 
   assert.match(app, /is_founding_owner/);
   assert.match(app, /org\?\.is_founding_owner/);
@@ -722,4 +723,7 @@ test("Prestige founding owner receives permanent platform access without trial o
   assert.match(migration, /guard_organization_founding_owner_flag/);
   assert.match(migration, /platform_founding_owner_users ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /COALESCE\(v_is_founding_owner, false\)/);
+  assert.match(moduleAccess, /CREATE OR REPLACE FUNCTION private\\.has_org_module_access/);
+  assert.match(moduleAccess, /IF COALESCE\(founding_owner, false\) THEN\\s+RETURN true/);
+  assert.match(moduleAccess, /Existing membership, branch, role and tenant RLS policies still apply/);
 });
