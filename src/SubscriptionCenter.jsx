@@ -7,7 +7,7 @@ const muted={color:"#aaa",fontSize:13};
 const money=c=>c==null?"Contact us":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(c/100);
 const annualFromMonthly=c=>c==null?null:Math.round(c*12*.85);
 
-export default function SubscriptionCenter({supabase,org,user}){
+export default function SubscriptionCenter({supabase,org,user,isFoundingOwner=false}){
  const [plans,setPlans]=useState([]);
  const [catalog,setCatalog]=useState([]);
  const [requests,setRequests]=useState([]);
@@ -82,6 +82,7 @@ export default function SubscriptionCenter({supabase,org,user}){
   finally{setBusy(false);}
  };
  const request=async({type,plan,product})=>{
+  if(isFoundingOwner&&type!=="integration"){setError("Prestige Automotive receives all AutoIntel platform modules without AutoIntel subscription fees. Third-party integrations are handled separately.");return;}
   if(!canManage){setError("Only an organization owner or admin can request subscription changes.");return;}
   setBusy(true);setError("");setNotice("");
   try{
@@ -102,26 +103,28 @@ export default function SubscriptionCenter({supabase,org,user}){
   {title:"Automotive business modules",types:["platform_module","service_addon"]},
   {title:"Third-party software integrations",types:["software_integration"]}
  ];
+ const visibleModuleGroups=isFoundingOwner?moduleGroups.filter(group=>group.types.includes("software_integration")):moduleGroups;
 
  return <div style={{display:"grid",gap:18}}>
   <div>
    <h1 style={sectionTitle}>Subscription Center</h1>
-   <p style={muted}>Review platform plans and modules, submit activation requests, and track your workspace trial. Paid subscription checkout is not enabled yet. Third-party integrations require separate vendor approval.</p>
+   <p style={muted}>{isFoundingOwner?"Prestige Automotive has permanent founding-owner access to all AutoIntel platform modules with no AutoIntel subscription fees. Third-party software, vehicle-history reports, payment processing and other external providers may charge separately.":"Review platform plans and modules, submit activation requests, and track your workspace trial. Paid subscription checkout is not enabled yet. Third-party integrations require separate vendor approval."}</p>
   </div>
   {error&&<div role="alert" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>{error}</div>}
   {notice&&<div role="status" style={{...panel,borderColor:"#426b46",color:"#b8e5bd"}}>{notice}</div>}
-  {hasExpiredTrial&&<div role="status" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>Your 30-day trial has ended. Premium modules are unavailable in the app until a subscription is activated. No automatic charge was made.</div>}
-  <div style={{...panel,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+  {!isFoundingOwner&&hasExpiredTrial&&<div role="status" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>Your 30-day trial has ended. Premium modules are unavailable in the app until a subscription is activated. No automatic charge was made.</div>}
+  {isFoundingOwner&&<section style={{...panel,borderColor:"#8a702c"}}><h2 style={{color:gold,fontSize:19,marginTop:0}}>Prestige Automotive founding-owner access</h2><p style={{color:"#eee",marginBottom:6}}>All AutoIntel platform modules are included permanently at no AutoIntel subscription cost.</p><p style={muted}>This exemption does not cover third-party provider charges, including Carfax, AutoCheck, payment processing, licensed data, or external software services.</p></section>}
+  {!isFoundingOwner&&<div style={{...panel,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
    <div><strong style={{color:"#fff"}}>Billing preference</strong><div style={muted}>Annual billing includes a 15% discount on configured prices.</div></div>
    <div style={{display:"flex",gap:6}}>
     {["monthly","annual"].map(v=><button key={v} onClick={()=>setInterval(v)} style={{...button,background:interval===v?"linear-gradient(135deg,#f0d477,#b58b24)":"#222",color:interval===v?"#111":"#ddd",border:interval===v?0:"1px solid #57451d"}}>{v==="monthly"?"Monthly":"Annual · save 15%"}</button>)}
    </div>
-  </div>
-  <section style={panel}>
+  </div>}
+  {!isFoundingOwner&&<section style={panel}>
    <h2 style={{color:gold,fontSize:19,marginTop:0}}>Current company subscriptions</h2>
    {!activePlans.length&&!subscriptions.some(x=>["active","trialing"].includes(x.status))?<p style={muted}>No active plan or add-on has been activated yet. Requests do not start billing or grant access.</p>:<div style={{display:"grid",gap:8}}>{activePlans.map(x=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderBottom:"1px solid #403316",padding:"8px 0"}}><strong>{x.subscription_plans?.plan_name||"Platform plan"}</strong><span style={muted}>{x.status === "trialing" && x.ends_at ? "Trial ends " + new Date(x.ends_at).toLocaleDateString() : x.status} · {x.billing_interval} · {money(x.agreed_price_cents)}</span></div>)}{subscriptions.filter(x=>["active","trialing"].includes(x.status)).map(x=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderBottom:"1px solid #403316",padding:"8px 0"}}><strong>{productById[x.catalog_product_id]?.product_name||"Module / integration"}</strong><span style={muted}>{x.status} · {x.billing_interval} · {money(x.agreed_price_cents)}</span></div>)}</div>}
-  </section>
-  <section>
+  </section>}
+  {!isFoundingOwner&&<section>
    <h2 style={{color:gold,fontSize:19}}>Platform plans</h2>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
     {plans.map(plan=>{
@@ -137,8 +140,8 @@ export default function SubscriptionCenter({supabase,org,user}){
      </div>;
     })}
    </div>
-  </section>
-  {moduleGroups.map(group=><section key={group.title}>
+  </section>}
+  {visibleModuleGroups.map(group=><section key={group.title}>
    <h2 style={{color:gold,fontSize:19}}>{group.title}</h2>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:12}}>
     {catalog.filter(p=>group.types.includes(p.product_type)).map(product=>{
