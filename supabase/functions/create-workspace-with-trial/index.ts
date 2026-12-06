@@ -144,6 +144,10 @@ Deno.serve(async (request: Request) => {
       }, 201, origin);
     }
 
+    if (!trialPlan) {
+      return respond({ error: "The 30-day free-trial plan could not be verified. Please contact AutoIntel support." }, 503, origin);
+    }
+
     // The database trigger is the single source of truth for trial claims and included modules.
     // Do not create a second plan or module subscription here.
     const { data: trialSubscription, error: trialLookupError } = await admin
