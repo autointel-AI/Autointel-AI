@@ -14,7 +14,7 @@ The existing React/Vite application is packaged with Capacitor so the web and iP
 8. Run `npm run cap:open:ios`, select a signing team, and run on a physical iPhone.
 
 ## VIN scanning
-- The native iPhone app uses the pinned Capacitor ML Kit barcode scanner for Code 39 and Code 128 VIN labels.
+- The native iPhone app uses the pinned Capacitor ML Kit barcode scanner for Code 39 and Code 128 VIN labels. Version 7.0.0 is pinned for the current Capacitor 7 runtime; upgrade Capacitor and this plugin together before adopting the actively maintained plugin major.
 - Camera access is requested only after the user taps Open camera scanner.
 - The web app uses the browser Barcode Detection API where supported.
 - Manual 17-character VIN entry remains available if camera permission is denied, the barcode is damaged, or browser scanning is unavailable.
