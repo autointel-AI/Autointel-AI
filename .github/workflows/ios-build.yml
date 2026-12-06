@@ -30,6 +30,7 @@ jobs:
         run: |
           test -d ios/App
           xcodebuild -list -project ios/App/App.xcodeproj
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Upload generated Xcode project
         uses: actions/upload-artifact@v4
         with:
