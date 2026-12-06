@@ -13,7 +13,7 @@ Last reviewed: 2026-12-05 (staging security hardening)
 ## Verified
 
 - [x] Latest reviewed development branch code: `842ad8307726e8d2fc0d40f64ea763b0d7f3a265`; includes Subscription Center checkout/portal routing, Copilot quota/persistence hardening, and Stripe webhook event filtering. Staging RLS migrations are applied separately.
-- [x] GitHub Actions build check and expanded build-verification passed for the prior billing/RLS baseline, including Vite build, app smoke tests, Vercel API TypeScript, and Deno type checks for all three SaaS billing Edge Functions. Latest checkout/webhook hardening is being rechecked.
+- [x] GitHub Actions build check and expanded build-verification passed for the latest checkout/webhook hardening, including Vite build, app smoke tests, Vercel API TypeScript, and Deno type checks for all three SaaS billing Edge Functions.
 - [x] Earlier Vercel Preview deployment for the prior application baseline is READY: `https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app`. A fresh Preview for the new billing UI is still required; Vercel returned HTTP 402 (`api-deployments-free-per-day`) and a 24-hour retry window. No quota bypass or plan change was attempted.
 - [x] Preview environment uses the staging Supabase URL and publishable key, not production.
 - [x] Preview homepage returns HTTP 200; AI Copilot API route is present and rejects GET with the expected 405 for its POST-only contract.
