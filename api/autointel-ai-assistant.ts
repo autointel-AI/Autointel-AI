@@ -178,11 +178,14 @@ CURRENT WORKSPACE SNAPSHOT:
 ${JSON.stringify(snapshots).slice(0,24000)}`;
 
     const oidcToken=await getVercelOidcToken();
-    const model=process.env.AUTOINTEL_AI_MODEL||"openai/gpt-5.6-terra";
+    const model="openai/gpt-5.6-terra";
     const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":`Bearer ${oidcToken}`,"Content-Type":"application/json","X-Vercel-AI-App-Name":"AutoIntel AI"},body:JSON.stringify({model,messages:[{role:"system",content:systemPrompt},...history,{role:"user",content:question}],max_tokens:1600}),signal:AbortSignal.timeout(25000)});
     if(!response.ok){
       const detail=await response.text().catch(()=>"");console.error("AI Gateway error",response.status,detail.slice(0,500));
       await db.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,request_status:"failed"});
+      if((response.status===402||response.status===403)&&/credit card|billing|credits/i.test(detail)){
+        return res.status(503).json({error:"AutoIntel AI is ready, but Vercel AI Gateway billing is not enabled for this team. Add a payment method to the team's AI Gateway billing page, then try again.",conversationId});
+      }
       return res.status(502).json({error:response.status===401?"AI Gateway authentication failed. Check Vercel OIDC configuration.":"The AI model provider could not complete this request. Please try again.",conversationId});
     }
     const result=await response.json(),answer=result?.choices?.[0]?.message?.content;
