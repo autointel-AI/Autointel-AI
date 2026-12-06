@@ -130,7 +130,7 @@ export default function SubscriptionCenter({supabase,org,user,isFoundingOwner=fa
   {!isFoundingOwner&&<section>
    <h2 style={{color:gold,fontSize:19}}>Platform plans</h2>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
-    {plans.map(plan=>{
+    {plans.filter(plan=>plan.plan_code!=="autointel_30_day_trial").map(plan=>{
      const price=interval==="annual"?(plan.annual_price_cents??annualFromMonthly(plan.monthly_price_cents)):plan.monthly_price_cents;
      const alreadyPending=pendingKeys.has(plan.id);
      const current=activePlans.find(x=>x.subscription_plans?.plan_code===plan.plan_code);
