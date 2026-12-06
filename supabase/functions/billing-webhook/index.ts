@@ -57,22 +57,31 @@ Deno.serve(async req=>{
    }
   };
   if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){
-   if(obj.mode!=="subscription"||!obj.subscription||!obj.customer)throw new Error("Checkout session is not a valid subscription checkout.");
    const metadata=obj.metadata||{};
-   const sub=await stripeGet("subscriptions/"+encodeURIComponent(String(obj.subscription)),stripeSecret);
+   if(obj.mode!=="subscription"||!metadata.autointel_organization_id){
+    // This endpoint may receive unrelated Stripe checkout events; only process
+    // sessions explicitly created by AutoIntel SaaS billing.
+   }else{
+    if(!obj.subscription||!obj.customer)throw new Error("AutoIntel subscription checkout is missing its Stripe subscription or customer.");
+    const sub=await stripeGet("subscriptions/"+encodeURIComponent(String(obj.subscription)),stripeSecret);
    await persistSubscription(sub,metadata,String(obj.customer));
-   const {error:checkoutUpdateError}=await admin.from("billing_checkout_sessions").update({status:"completed",updated_at:new Date().toISOString()}).eq("stripe_checkout_session_id",String(obj.id));
-   if(checkoutUpdateError)throw checkoutUpdateError;
+    const {error:checkoutUpdateError}=await admin.from("billing_checkout_sessions").update({status:"completed",updated_at:new Date().toISOString()}).eq("stripe_checkout_session_id",String(obj.id));
+    if(checkoutUpdateError)throw checkoutUpdateError;
+   }
   }else if(["customer.subscription.created","customer.subscription.updated","customer.subscription.deleted"].includes(event.type)){
-   if(!obj.customer)throw new Error("Subscription event has no Stripe customer.");
-   await persistSubscription(obj,obj.metadata||{},String(obj.customer));
+   if(!(obj.metadata||{}).autointel_organization_id){
+    // Ignore subscriptions not created by AutoIntel.
+   }else{
+    if(!obj.customer)throw new Error("AutoIntel subscription event has no Stripe customer.");
+    await persistSubscription(obj,obj.metadata||{},String(obj.customer));
+   }
   }else if(event.type==="invoice.payment_succeeded"||event.type==="invoice.payment_failed"){
    const parentSub=obj.parent?.subscription_details?.subscription;
    const subId=typeof obj.subscription==="string"?obj.subscription:obj.subscription?.id||(typeof parentSub==="string"?parentSub:parentSub?.id);
    const customerId=typeof obj.customer==="string"?obj.customer:obj.customer?.id;
    if(subId&&customerId){
     const sub=await stripeGet("subscriptions/"+encodeURIComponent(String(subId)),stripeSecret);
-    await persistSubscription(sub,sub.metadata||{},String(customerId));
+    if((sub.metadata||{}).autointel_organization_id)await persistSubscription(sub,sub.metadata||{},String(customerId));
    }
   }else if(event.type==="checkout.session.expired"){
    await admin.from("billing_checkout_sessions").update({status:"expired",updated_at:new Date().toISOString()}).eq("stripe_checkout_session_id",String(obj.id));
