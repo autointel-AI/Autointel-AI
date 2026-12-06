@@ -88,7 +88,8 @@ export default async function handler(req:any,res:any){
     if(profile?.enabled===false)return res.status(403).json({error:"The workspace administrator has disabled the AI assistant."});
     const configuredModules=Array.isArray(profile?.allowed_modules)?profile.allowed_modules.map(String):roleModules;
     let subscribedProducts:string[]=[];
-    if(Boolean(organization.subscription_enforcement_enabled)&&!isFoundingOwner){
+    const subscriptionRequired=Boolean(organization.subscription_enforcement_enabled)&&!isFoundingOwner;
+    if(subscriptionRequired){
       const [planResult,moduleResult]=await Promise.all([
         db.from("organization_plan_subscriptions").select("status,ends_at").eq("organization_id",organizationId).in("status",["active","trialing"]),
         db.from("organization_subscriptions").select("status,ends_at,subscription_catalog(product_code)").eq("organization_id",organizationId).in("status",["active","trialing"])
@@ -101,7 +102,7 @@ export default async function handler(req:any,res:any){
     const allowed=roleModules.filter(module=>{
       if(!configuredModules.includes(module))return false;
       const requiredProduct=requiredProductByModule[module];
-      return !organization.subscription_enforcement_enabled||!requiredProduct||subscribedProducts.includes(requiredProduct);
+      return !subscriptionRequired||!requiredProduct||subscribedProducts.includes(requiredProduct);
     });
     if(!allowed.length)return res.status(403).json({error:"No AI-enabled modules are currently available for your role and subscription. Check your AI Copilot add-on and module access."});
 
