@@ -50,6 +50,7 @@ Deno.serve(async request=>{
    if(error) throw error;
    if(!plan) return respond({error:"The selected platform plan is not available."},404,origin);
    if(org.is_founding_owner) return respond({error:"Prestige Automotive has permanent no-fee access to AutoIntel platform plans and modules."},409,origin);
+   if(plan.pricing_status==="quote_required") return respond({error:"This platform plan requires a custom quote and cannot be purchased online."},409,origin);
    itemType="plan";itemId=plan.id;itemName=plan.plan_name;
    priceId=interval==="annual"?plan.stripe_annual_price_id:plan.stripe_monthly_price_id;
    amount=interval==="annual"?plan.annual_price_cents:plan.monthly_price_cents;
@@ -72,7 +73,8 @@ Deno.serve(async request=>{
   if(customerError) throw customerError;
   let customerId=customer?.stripe_customer_id||"";
   if(!customerId){
-   const customerBody=new URLSearchParams({name:org.name,email:user.email||"", "metadata[autointel_organization_id]":organizationId});
+   const customerBody=new URLSearchParams({name:org.name, "metadata[autointel_organization_id]":organizationId});
+   if(user.email)customerBody.set("email",user.email);
    const created=await stripeRequest("customers",stripeSecret,customerBody,"autointel-customer-"+organizationId);
    customerId=String(created.id||"");
    if(!customerId) throw new Error("Stripe did not return a customer record.");
