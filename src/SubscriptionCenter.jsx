@@ -49,14 +49,17 @@ export default function SubscriptionCenter({supabase,org,user,isFoundingOwner=fa
  const activePlans=useMemo(()=>planSubscriptions.filter(isCurrentSubscription),[planSubscriptions]);
  const hasExpiredTrial=useMemo(()=>planSubscriptions.some(x=>x.status==="trialing"&&x.ends_at&&new Date(x.ends_at).getTime()<=Date.now()),[planSubscriptions]);
 
- const startCheckout=async(product)=>{
-  if(!canManage||!product?.product_code)return;
+ const startCheckout=async(item,kind="module")=>{
+  if(!canManage||!item)return;
+  const itemCode=kind==="plan"?item.plan_code:item.product_code;
+  if(!itemCode)return;
   setBusy(true);setError("");setNotice("");
   try{
    const {data:{session}}=await supabase.auth.getSession();
    if(!session?.access_token)throw new Error("Please sign in again before checkout.");
+   const payload={organization_id:org.id,billing_interval:interval,...(kind==="plan"?{plan_code:itemCode}:{product_code:itemCode})};
    const {data,error:e}=await supabase.functions.invoke("billing-checkout",{
-    body:{organization_id:org.id,product_code:product.product_code,billing_interval:interval},
+    body:payload,
     headers:{Authorization:"Bearer "+session.access_token}
    });
    if(e)throw e;
@@ -108,7 +111,7 @@ export default function SubscriptionCenter({supabase,org,user,isFoundingOwner=fa
  return <div style={{display:"grid",gap:18}}>
   <div>
    <h1 style={sectionTitle}>Subscription Center</h1>
-   <p style={muted}>{isFoundingOwner?"Prestige Automotive has permanent founding-owner access to all AutoIntel platform modules with no AutoIntel subscription fees. Third-party software, vehicle-history reports, payment processing and other external providers may charge separately.":"Review platform plans and modules, submit activation requests, and track your workspace trial. Paid subscription checkout is not enabled yet. Third-party integrations require separate vendor approval."}</p>
+   <p style={muted}>{isFoundingOwner?"Prestige Automotive has permanent founding-owner access to all AutoIntel platform modules with no AutoIntel subscription fees. Third-party software, vehicle-history reports, payment processing and other external providers may charge separately.":"Review platform plans and modules, start secure checkout where a Stripe price is configured, and track your workspace trial. Items without an approved price remain request-only. Third-party integrations require separate vendor approval."}</p>
   </div>
   {error&&<div role="alert" style={{...panel,borderColor:"#8d3535",color:"#ffaaaa"}}>{error}</div>}
   {notice&&<div role="status" style={{...panel,borderColor:"#426b46",color:"#b8e5bd"}}>{notice}</div>}
@@ -136,7 +139,7 @@ export default function SubscriptionCenter({supabase,org,user,isFoundingOwner=fa
       <div style={{fontSize:27,fontWeight:800,color:gold}}>{plan.pricing_status==="quote_required"?"Custom":money(price)}<span style={{fontSize:12,color:"#aaa",fontWeight:400}}>{price==null?"":interval==="annual"?" / year":" / month"}</span></div>
       <div style={muted}>{plan.trial_days}-day free trial for eligible new workspaces · no automatic charge · third-party integrations require separate vendor access</div>
       <div style={{display:"flex",flexWrap:"wrap",gap:6}}>{(plan.included_modules||[]).map(x=><span key={x} style={chip}>{x.replaceAll("_"," ")}</span>)}</div>
-      <button disabled={busy||alreadyPending||!!current||!canManage} onClick={()=>request({type:"plan",plan})} style={{...button,marginTop:"auto",opacity:(busy||alreadyPending||!!current||!canManage)?0.55:1}}>{current?"Current plan: "+current.status:alreadyPending?"Request pending":canManage?"Request this plan":"Owner/admin only"}</button>
+      <button disabled={busy||alreadyPending||!!current||!canManage} onClick={()=>interval==="annual"?plan.stripe_annual_price_id?startCheckout(plan,"plan"):request({type:"plan",plan}):plan.stripe_monthly_price_id?startCheckout(plan,"plan"):request({type:"plan",plan})} style={{...button,marginTop:"auto",opacity:(busy||alreadyPending||!!current||!canManage)?0.55:1}}>{current?"Current plan: "+current.status:alreadyPending?"Request pending":!canManage?"Owner/admin only":(interval==="annual"?plan.stripe_annual_price_id:plan.stripe_monthly_price_id)?"Continue to secure checkout":"Request this plan"}</button>
      </div>;
     })}
    </div>
@@ -154,7 +157,7 @@ export default function SubscriptionCenter({supabase,org,user,isFoundingOwner=fa
       <div style={{fontSize:23,fontWeight:800,color:gold}}>{isQuote?"Quote required":money(price)}<span style={{fontSize:12,color:"#aaa",fontWeight:400}}>{isQuote?"":interval==="annual"?" / year":" / month"}</span></div>
       {product.requires_vendor_account&&<span style={chip}>Requires vendor account</span>}
       {active&&<span style={chip}>Current status: {active.status}</span>}
-      <button disabled={busy||pending||!!active||!canManage} onClick={()=>request({type:product.product_type==="software_integration"?"integration":"module",product})} style={{...button,marginTop:"auto",opacity:(busy||pending||!!active||!canManage)?0.55:1}}>{active?"Already subscribed":pending?"Request pending":!canManage?"Owner/admin only":(isQuote?"Request a quote":"Request activation")}</button>
+      <button disabled={busy||pending||!!active||!canManage} onClick={()=>!isQuote&&(interval==="annual"?product.stripe_annual_price_id:product.stripe_monthly_price_id)?startCheckout(product,"module"):request({type:product.product_type==="software_integration"?"integration":"module",product})} style={{...button,marginTop:"auto",opacity:(busy||pending||!!active||!canManage)?0.55:1}}>{active?"Already subscribed":pending?"Request pending":!canManage?"Owner/admin only":!isQuote&&(interval==="annual"?product.stripe_annual_price_id:product.stripe_monthly_price_id)?"Continue to secure checkout":(isQuote?"Request a quote":"Request activation")}</button>
      </div>;
     })}
    </div>
