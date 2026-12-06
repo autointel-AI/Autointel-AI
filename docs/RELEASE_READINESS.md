@@ -36,7 +36,7 @@ Last reviewed: 2026-12-05 (staging security hardening)
 - [ ] Complete Stripe Connect test-mode onboarding, invoice payment, webhook, refund/reversal, and credit-note tests. Do not use live payment credentials for QA.
 - [ ] Test collections reminders, statements, payment links, vendor approvals, recurring bills, and parts purchase-order approval end to end.
 - [ ] Verify every Prestige division/workspace that should receive founding-owner access. Only one Prestige workspace is currently present in staging; do not infer that uncreated divisions are configured.
-- [ ] Review remaining Supabase performance/RLS findings. Do not drop or merge policies without preserving equivalent USING/WITH CHECK semantics and testing. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/9
+- [ ] Review remaining Supabase performance/RLS findings: the current advisor reports 125 unindexed foreign keys and multiple permissive-policy combinations. These are not automatically security defects; review by table and preserve the intended owner/admin/employee permission unions. Do not drop or merge policies without proving equivalent USING/WITH CHECK semantics and testing. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/9
 - [ ] Enable leaked-password protection when the staging project plan supports it; current Supabase security advisor still reports it disabled.
 - [ ] Enable Supabase leaked-password protection when the staging project plan supports it; the current project reports it disabled. No billing-plan upgrade has been made.
 - [ ] Confirm third-party provider contracts, account entitlements, data-use permissions, and credentials (CARFAX, AutoCheck, NMVTIS, Black Book, CCC ONE, Mitchell, vAuto, KBB, dispatch/parts providers).
