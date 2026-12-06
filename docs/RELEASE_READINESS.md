@@ -13,8 +13,8 @@ Last reviewed: 2026-12-05 (staging security hardening)
 ## Verified
 
 - [x] Latest reviewed application-code baseline: `eb55d3ef43157213b741afb87f8de581a3593821`; this includes Subscription Center checkout routing and Copilot quota/persistence hardening. Staging RLS migrations are applied separately.
-- [x] GitHub Actions build check passed for the current billing code; expanded build-verification is running against the Copilot hardening and AI conversation RLS migration. The previous expanded run passed all three SaaS billing Edge Function type checks.
-- [x] Earlier Vercel Preview deployment for the prior application baseline is READY: `https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app`. A fresh Preview for the new billing UI is still required.
+- [x] GitHub Actions build check and expanded build-verification passed for the current application, including Vite build, app smoke tests, Vercel API TypeScript, and Deno type checks for all three new SaaS billing Edge Functions.
+- [x] Earlier Vercel Preview deployment for the prior application baseline is READY: `https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app`. A fresh Preview for the new billing UI is still required; Vercel returned HTTP 402 (`api-deployments-free-per-day`) and a 24-hour retry window. No quota bypass or plan change was attempted.
 - [x] Preview environment uses the staging Supabase URL and publishable key, not production.
 - [x] Preview homepage returns HTTP 200; AI Copilot API route is present and rejects GET with the expected 405 for its POST-only contract.
 - [x] AI Gateway model connectivity was separately smoke-tested; authenticated in-app request is not yet proven.
@@ -27,7 +27,7 @@ Last reviewed: 2026-12-05 (staging security hardening)
 - [x] Restricted `billing_customer_profiles` to service-role access; verified no `anon` or `authenticated` table grants remain.
 - [x] Deployed staging `billing-checkout` v3 and `billing-portal` v1 with JWT verification, plus `billing-webhook` v2 with Stripe signature verification. Checkout rejects live Stripe keys and only accepts `sk_test_` credentials.
 - [x] Updated Subscription Center so plans/modules with configured Stripe Price IDs use secure checkout; third-party integrations remain quote-only. The internal 30-day trial plan is not offered as a paid plan.
-- [x] Scoped AI conversation and message history to the conversation creator and workspace owner, preventing ordinary employees from reading other employees' Copilot conversations. Applied the migration to staging.
+- [x] Scoped AI conversation and message history to the conversation creator and workspace owner, preventing ordinary employees from reading other employees' Copilot conversations. Applied the migration to staging and verified temporary RLS tests: owner saw 2/2 test conversations/messages; unrelated user saw 0/2; temporary rows rolled back.
 - [x] Staging trial plan is active and configured for 30 days.
 - [x] Production deployment/domain was not changed.
 
