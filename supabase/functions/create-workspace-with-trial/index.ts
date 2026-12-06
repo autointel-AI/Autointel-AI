@@ -1,0 +1,192 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+
+const allowedOrigins = new Set([
+  "https://autointel-ai.online",
+  "https://www.autointel-ai.online",
+]);
+const isAllowedOrigin = (origin: string | null) => {
+  if (!origin) return false;
+  try {
+    const parsed = new URL(origin);
+    const host = parsed.hostname.toLowerCase();
+    return parsed.protocol === "https:" && (
+      allowedOrigins.has(parsed.origin) ||
+      host === "autointel-ai-r9ge.vercel.app" ||
+      (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app"))
+    );
+  } catch {
+    return false;
+  }
+};
+const headersFor = (origin: string | null) => ({
+  "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin! : "https://autointel-ai.online",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+  "Content-Type": "application/json",
+});
+const respond = (body: unknown, status = 200, origin: string | null = null) =>
+  new Response(JSON.stringify(body), { status, headers: headersFor(origin) });
+
+const allowedTypes = new Set([
+  "dealer",
+  "body_shop",
+  "mechanic_shop",
+  "rental_company",
+  "fleet",
+  "towing_company",
+]);
+
+Deno.serve(async (request: Request) => {
+  const origin = request.headers.get("origin");
+  if (request.method === "OPTIONS") {
+    if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed." }, 403, origin);
+    return new Response("ok", { headers: headersFor(origin) });
+  }
+  if (request.method !== "POST") return respond({ error: "Method not allowed." }, 405, origin);
+  if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed." }, 403, origin);
+
+  const authorization = request.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return respond({ error: "Sign in to create a workspace." }, 401, origin);
+  const token = authorization.slice(7);
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY");
+  if (!url || !serviceKey) return respond({ error: "Workspace setup is temporarily unavailable." }, 503, origin);
+
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  let createdOrganizationId: string | null = null;
+
+  try {
+    const { data: authData, error: authError } = await admin.auth.getUser(token);
+    if (authError || !authData.user) {
+      return respond({ error: "Your session is invalid or expired. Please sign in again." }, 401, origin);
+    }
+    const user = authData.user;
+    const body = await request.json().catch(() => ({}));
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const organizationType = typeof body.organization_type === "string" ? body.organization_type : "";
+
+    if (name.length < 2 || name.length > 160) {
+      return respond({ error: "Enter a company name between 2 and 160 characters." }, 400, origin);
+    }
+    if (!allowedTypes.has(organizationType)) {
+      return respond({ error: "Choose a supported business type." }, 400, origin);
+    }
+
+    const { data: existingMemberships, error: membershipLookupError } = await admin
+      .from("organization_memberships")
+      .select("organization_id")
+      .eq("user_id", user.id)
+      .limit(1);
+    if (membershipLookupError) {
+      return respond({ error: "Could not verify your existing workspace access." }, 500, origin);
+    }
+    if (existingMemberships?.length) {
+      return respond({ error: "Your account is already connected to a workspace. Contact support if you need another company workspace." }, 409, origin);
+    }
+
+    const { data: trialPlan, error: planError } = await admin
+      .from("subscription_plans")
+      .select("id,trial_days")
+      .eq("plan_code", "autointel_30_day_trial")
+      .eq("is_active", true)
+      .maybeSingle();
+    if (planError || !trialPlan) {
+      return respond({ error: "The 30-day free-trial plan is not configured. Please contact AutoIntel support." }, 503, origin);
+    }
+
+    const { data: organization, error: organizationError } = await admin
+      .from("organizations")
+      .insert({
+        name,
+        organization_type: organizationType,
+        created_by: user.id,
+        subscription_enforcement_enabled: false,
+      })
+      .select("id,name,organization_type,subscription_enforcement_enabled,created_at")
+      .single();
+    if (organizationError || !organization) {
+      return respond({ error: "Could not create your company workspace." }, 500, origin);
+    }
+    createdOrganizationId = organization.id;
+
+    const { error: ownerError } = await admin
+      .from("organization_memberships")
+      .insert({ organization_id: organization.id, user_id: user.id, role: "owner", job_title: "Owner" });
+    if (ownerError) {
+      await admin.from("organizations").delete().eq("id", organization.id);
+      createdOrganizationId = null;
+      console.error("Workspace owner membership setup failed", ownerError.message);
+      return respond({ error: "Could not finish workspace setup. Please try again." }, 500, origin);
+    }
+
+    // The database trigger is the single source of truth for trial claims and included modules.
+    // Do not create a second plan or module subscription here.
+    const { data: trialSubscription, error: trialLookupError } = await admin
+      .from("organization_plan_subscriptions")
+      .select("status,starts_at,ends_at,subscription_plans(plan_code,plan_name,trial_days)")
+      .eq("organization_id", organization.id)
+      .eq("plan_id", trialPlan.id)
+      .maybeSingle();
+
+    if (trialLookupError) {
+      console.error("Workspace trial verification needs follow-up", trialLookupError.message);
+      return respond({
+        organization: { ...organization, subscription_enforcement_enabled: true },
+        trial: { status: "verification_pending", trial_days: 30, included_modules: [] },
+      }, 201, origin);
+    }
+
+    if (!trialSubscription) {
+      const { data: priorClaim, error: claimError } = await admin
+        .from("organization_trial_claims")
+        .select("ends_at")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (claimError) {
+        console.error("Workspace trial claim lookup failed", claimError.message);
+        return respond({
+          organization: { ...organization, subscription_enforcement_enabled: true },
+          trial: { status: "verification_pending", trial_days: 30, included_modules: [] },
+        }, 201, origin);
+      }
+      if (!priorClaim) {
+        await admin.from("organizations").delete().eq("id", organization.id);
+        createdOrganizationId = null;
+        return respond({ error: "The workspace was not activated because its free trial could not be created. Please try again or contact support." }, 500, origin);
+      }
+      return respond({
+        organization: { ...organization, subscription_enforcement_enabled: true },
+        trial: { status: "not_eligible", ends_at: priorClaim.ends_at, trial_days: 0, included_modules: [] },
+      }, 201, origin);
+    }
+
+    const { data: moduleRows, error: moduleError } = await admin
+      .from("organization_subscriptions")
+      .select("subscription_catalog(product_code)")
+      .eq("organization_id", organization.id)
+      .eq("status", "trialing");
+    if (moduleError) console.error("Trial module list could not be verified", moduleError.message);
+    const includedModules = (moduleRows || [])
+      .map((row: { subscription_catalog?: { product_code?: string } | null }) => row.subscription_catalog?.product_code)
+      .filter((code: string | undefined): code is string => Boolean(code));
+
+    return respond({
+      organization: { ...organization, subscription_enforcement_enabled: true },
+      trial: {
+        status: trialSubscription.status,
+        starts_at: trialSubscription.starts_at,
+        ends_at: trialSubscription.ends_at,
+        trial_days: trialSubscription.subscription_plans?.trial_days ?? 30,
+        included_modules: includedModules,
+      },
+    }, 201, origin);
+  } catch (error) {
+    if (createdOrganizationId) {
+      const { error: cleanupError } = await admin.from("organizations").delete().eq("id", createdOrganizationId);
+      if (cleanupError) console.error("Workspace cleanup failed after setup error", cleanupError.message);
+    }
+    console.error("Workspace creation failed", error instanceof Error ? error.message : "unknown error");
+    return respond({ error: error instanceof Error ? error.message : "Could not finish workspace setup. Please try again." }, 500, origin);
+  }
+});
