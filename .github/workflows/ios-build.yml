@@ -53,6 +53,10 @@ jobs:
           retention-days: 7
       - name: Build web app
         run: npm run build
+      - name: Run application smoke tests
+        run: npm test
+      - name: Validate Vercel AI assistant API bundle
+        run: npx esbuild api/autointel-ai-assistant.ts --bundle --platform=node --packages=external --outfile=/tmp/autointel-ai-assistant.js
       - name: Generate iOS project without the ML Kit plugin
         run: |
           if [ ! -d ios ]; then
