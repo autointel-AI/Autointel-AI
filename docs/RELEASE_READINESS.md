@@ -25,7 +25,7 @@ Last reviewed: 2026-12-05 (staging security hardening)
 - [x] Hardened the founding-owner registry with an explicit deny-all RLS policy for `anon` and `authenticated`; verified that only `service_role` retains table privileges. The earlier no-policy advisor finding is cleared.
 - [x] Added SaaS billing schema in staging: Stripe Price ID columns for plans and a private `billing_checkout_sessions` audit table with RLS enabled and service-role-only grants.
 - [x] Restricted `billing_customer_profiles` to service-role access; verified no `anon` or `authenticated` table grants remain.
-- [x] Deployed staging `billing-checkout` v3 and `billing-portal` v1 with JWT verification, plus `billing-webhook` v2 with Stripe signature verification. Checkout rejects live Stripe keys and only accepts `sk_test_` credentials.
+- [x] Deployed staging `billing-checkout` v4 and `billing-portal` v1 with JWT verification, plus `billing-webhook` v2 with Stripe signature verification. Checkout rejects live Stripe keys and only accepts `sk_test_` credentials.
 - [x] Updated Subscription Center so plans/modules with configured Stripe Price IDs use secure checkout; third-party integrations remain quote-only. The internal 30-day trial plan is not offered as a paid plan.
 - [x] Scoped AI conversation and message history to the conversation creator and workspace owner, preventing ordinary employees from reading other employees' Copilot conversations. Applied the migration to staging and verified temporary RLS tests: owner saw 2/2 test conversations/messages; unrelated user saw 0/2; temporary rows rolled back.
 - [x] Staging trial plan is active and configured for 30 days.
