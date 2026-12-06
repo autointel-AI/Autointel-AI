@@ -95,7 +95,7 @@ Deno.serve(async (request: Request) => {
       return respond({ error: "Workspace ownership benefits could not be verified. Please try again." }, 503, origin);
     }
     // The founding owner's permanent benefit applies to Prestige Automotive divisions only.
-    const isFoundingOwner = Boolean(founderRecord) && /^prestige\\s+/i.test(name);
+    const isFoundingOwner = Boolean(founderRecord) && /^prestige\s+/i.test(name);
 
     let trialPlan: { id: string; trial_days: number | null } | null = null;
     if (!isFoundingOwner) {
