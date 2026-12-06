@@ -19,6 +19,12 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Trace vulnerable dependency and preview compatible fixes
+        run: |
+          npm explain tar || true
+          npm ls tar --all || true
+          npm audit fix --dry-run --json > npm-audit-fix-preview.json || true
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('npm-audit-fix-preview.json','utf8')); console.log('Audit fix preview:', JSON.stringify({added:p.added, removed:p.removed, changed:p.changed, audited:p.audit?.metadata?.vulnerabilities || p.metadata?.vulnerabilities}, null, 2))"
       - name: Report dependency security findings
         run: |
           npm audit --json > npm-audit.json || true
