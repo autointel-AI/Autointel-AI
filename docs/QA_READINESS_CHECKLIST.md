@@ -48,3 +48,24 @@ No production migrations, Edge Function deployments, secret changes, domain chan
 - The web app, Subscription Center, and AI Copilot API must all honor the same founding-owner rule.
 - The `release-prep/founding-owner-access` Vercel Preview is explicitly overridden to use development Supabase project `nucesjqlrtejvotqyhch` only. Do not test this branch against the global production environment.
 - Required manual verification: sign in with the Prestige Automotive development owner account, confirm first-party modules remain accessible, and submit an AI Copilot business-overview prompt. Do not simulate trial expiry by changing the live development owner's subscription dates.
+
+## 2026-12-06 release verification update
+
+### Completed in development
+- GitHub Actions run `47634523066` passed the production build, application smoke tests, Vercel API TypeScript bundle check, and Deno checks for all 12 deployed Supabase Edge Functions.
+- Added source-controlled copies of billing checkout, billing portal, billing webhook, and supplier-provider-connections Edge Functions; CI now type-checks all 12 deployed functions.
+- Billing checkout, billing portal, and billing webhook now use an explicit `STRIPE_MODE` setting. It defaults to `test`; a production deployment must deliberately set `STRIPE_MODE=live` and provide matching live credentials and the matching webhook signing secret.
+- Deployed those three updated billing functions to the development Supabase project only. Production Supabase and production Vercel deployments were not changed.
+- Applied migration `restrict_vehicle_branch_permission_bypass` to development only. Restrictive policies now require both vehicle/sales permissions and branch access for vehicles, reports, appraisals, and deal records; linked customer portal vehicle reads remain read-only.
+- Transactional RLS checks passed for owner access, staff with vehicle permission, staff without vehicle permission, staff assigned to a branch, staff without branch assignment, and anonymous denial. All temporary role, permission, branch, and vehicle changes were rolled back.
+- Verified the development workspace returned to owner role, with no test branches or branch memberships left behind.
+
+### Remaining release blockers
+- Supabase Auth leaked-password protection is still disabled. Enable it in the development project's Auth password-security settings and re-run the security advisor before release. This setting cannot be changed using the connected Supabase project/database actions currently available.
+- A fresh Vercel Preview for the current release-prep commit remains blocked by the team's daily deployment-rate limit. Do not use the older READY preview; it does not contain the current fixes.
+- Real authenticated UI/API tests still require a fresh Preview and valid development test accounts for dealer, body shop, mechanic, rental, towing, employees, and customer portal roles. The current development database contains only one owner workspace (named `Prestige Auto Finance`, type `dealer`), so separate business-type identities have not been verified end-to-end.
+- Stripe checkout, customer portal, webhook signature handling, refunds, Resend delivery, and vendor integrations still require sandbox credentials and end-to-end requests. CI type-checking is not a substitute for live sandbox tests.
+- Reconcile the remote Supabase migration history with the repository's source-controlled migrations/baseline so a clean production project can be recreated deterministically.
+- iOS packaging, TestFlight, App Store metadata, privacy disclosures, and final mobile-device testing remain outstanding.
+
+Keep PR #12 draft and unmerged. Keep Production deployments and Production Supabase untouched until every release blocker is closed.
