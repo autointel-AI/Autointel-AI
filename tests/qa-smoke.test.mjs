@@ -740,3 +740,27 @@ test("vehicle, appraisal, deal, and report access require branch and module perm
   assert.match(migration, /v\.organization_id = vehicle_deal_records\.organization_id/);
   assert.match(migration, /v\.organization_id = vehicle_reports\.organization_id/);
 });
+
+
+test("all deployed billing and supplier Edge Functions are source-controlled and mode-safe", async () => {
+  const checkout = await read("../supabase/functions/billing-checkout/index.ts");
+  const portal = await read("../supabase/functions/billing-portal/index.ts");
+  const webhook = await read("../supabase/functions/billing-webhook/index.ts");
+  const suppliers = await read("../supabase/functions/supplier-provider-connections/index.ts");
+  const workflow = await read("../.github/workflows/autointel-build.yml");
+
+  for (const source of [checkout, portal, webhook]) {
+    assert.match(source, /STRIPE_MODE/);
+    assert.match(source, /sk_live_/);
+    assert.match(source, /sk_test_/);
+    assert.match(source, /stripeMode.*\|\|.*"test"/);
+  }
+  assert.match(webhook, /stripe-signature/);
+  assert.match(webhook, /verifySignature/);
+  assert.match(checkout, /admin\.auth\.getUser/);
+  assert.match(portal, /admin\.auth\.getUser/);
+  assert.match(suppliers, /admin\.auth\.getUser/);
+  for (const slug of ["billing-checkout", "billing-portal", "billing-webhook", "supplier-provider-connections"]) {
+    assert.ok(workflow.includes(`supabase/functions/${slug}/index.ts`), `Missing CI type-check for ${slug}`);
+  }
+});
