@@ -653,3 +653,24 @@ test("parts explorer searches inventory and recorded supplier alternatives acros
   assert.match(center, /const visibleSupplierQuotes=useMemo/);
   assert.match(center, /supplierQuotes=\{visibleSupplierQuotes\}/);
 });
+
+
+test("first-workspace onboarding uses one database-owned 30-day trial", async () => {
+  const app = await read("../src/App.jsx");
+  const onboarding = await read("../supabase/functions/create-workspace-with-trial/index.ts");
+  const trialMigration = await read("../supabase/migrations/20261206020423_align_first_workspace_trial_with_catalog_plan.sql");
+  const scalarFix = await read("../supabase/migrations/20261206020439_fix_trial_initializer_scalar_function_calls.sql");
+
+  assert.match(app, /functions\.invoke\("create-workspace-with-trial"/);
+  assert.match(app, /setOrgRole\("owner"\)/);
+  assert.match(onboarding, /admin\.auth\.getUser\(token\)/);
+  assert.match(onboarding, /organization_memberships/);
+  assert.match(onboarding, /organization_trial_claims/);
+  assert.match(onboarding, /organization_plan_subscriptions/);
+  assert.doesNotMatch(onboarding, /from\("organization_plan_subscriptions"\)\.insert/);
+  assert.doesNotMatch(onboarding, /from\("organization_subscriptions"\)\.insert/);
+  assert.match(trialMigration, /plan_code = 'autointel_30_day_trial'/);
+  assert.match(trialMigration, /ON CONFLICT \(user_id\) DO NOTHING/);
+  assert.match(trialMigration, /product_type IN \('platform_module', 'service_addon'\)/);
+  assert.match(scalarFix, /LEAST\(GREATEST\(v_trial_days, 1\), 30\)/);
+});
