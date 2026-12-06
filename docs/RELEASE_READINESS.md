@@ -12,9 +12,9 @@ Last reviewed: 2026-12-05 (staging security hardening)
 
 ## Verified
 
-- [x] Latest reviewed development branch: `319469021166976d107a432744e57ac86722d286`; includes Subscription Center checkout/portal routing, Copilot quota/persistence hardening, and Stripe webhook event filtering. Staging RLS migrations are applied separately.
+- [x] Latest reviewed development branch: `dd9de3e291933109b5141c6a58924606e12e8c6b`; includes Subscription Center checkout/portal routing, Copilot quota/persistence hardening, and Stripe webhook event filtering. Staging RLS migrations are applied separately.
 - [x] GitHub Actions build check and expanded build-verification passed for the latest checkout/webhook hardening, including Vite build, app smoke tests, Vercel API TypeScript, and Deno type checks for all three SaaS billing Edge Functions.
-- [x] Earlier Vercel Preview deployment for the prior application baseline is READY: `https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app`. A fresh Preview for the new billing UI is still required; Vercel returned HTTP 402 (`api-deployments-free-per-day`) and a 24-hour retry window. No quota bypass or plan change was attempted.
+- [x] Earlier Vercel Preview deployment for the prior application baseline is READY: `https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app`. A fresh Preview for the new billing UI is still required; Vercel returned HTTP 402 (`api-deployments-free-per-day`) and a 24-hour retry window. A one-time automated retry is scheduled; no quota bypass or plan change was attempted.
 - [x] Preview environment uses the staging Supabase URL and publishable key, not production.
 - [x] Preview homepage returns HTTP 200; AI Copilot API route is present and rejects GET with the expected 405 for its POST-only contract.
 - [x] AI Gateway model connectivity was separately smoke-tested; authenticated in-app request is not yet proven.
@@ -25,7 +25,7 @@ Last reviewed: 2026-12-05 (staging security hardening)
 - [x] Hardened the founding-owner registry with an explicit deny-all RLS policy for `anon` and `authenticated`; verified that only `service_role` retains table privileges. The earlier no-policy advisor finding is cleared.
 - [x] Added SaaS billing schema in staging: Stripe Price ID columns for plans and a private `billing_checkout_sessions` audit table with RLS enabled and service-role-only grants.
 - [x] Restricted `billing_customer_profiles` to service-role access; verified no `anon` or `authenticated` table grants remain.
-- [x] Deployed staging `billing-checkout` v4 and `billing-portal` v1 with JWT verification, plus `billing-webhook` v2 with Stripe signature verification. Checkout rejects live Stripe keys and only accepts `sk_test_` credentials.
+- [x] Deployed staging `billing-checkout` v5 and `billing-portal` v1 with JWT verification, plus `billing-webhook` v3 with Stripe signature verification. Checkout rejects live Stripe keys and only accepts `sk_test_` credentials.
 - [x] Updated Subscription Center so plans/modules with configured Stripe Price IDs use secure checkout; third-party integrations remain quote-only. The internal 30-day trial plan is not offered as a paid plan. Paid active/past-due subscriptions expose the billing portal; expired/free trials do not.
 - [x] Scoped AI conversation and message history to the conversation creator and workspace owner, preventing ordinary employees from reading other employees' Copilot conversations. Applied the migration to staging and verified temporary RLS tests: owner saw 2/2 test conversations/messages; unrelated user saw 0/2; temporary rows rolled back.
 - [x] Staging trial plan is active and configured for 30 days.
@@ -33,7 +33,7 @@ Last reviewed: 2026-12-05 (staging security hardening)
 
 ## Release gates still open
 
-- [ ] Complete a real signed-in staging AI Copilot request and verify response, conversation persistence, usage logging, and role/module restrictions. Server-side quota and message-persistence error handling have been hardened; a real owner session is still required for end-to-end proof.
+- [ ] Create a fresh Vercel Preview for the latest release candidate and verify it against staging. Vercel's current 24-hour deployment quota block is being rechecked by the scheduled retry.\n- [ ] Complete a real signed-in staging AI Copilot request and verify response, conversation persistence, usage logging, and role/module restrictions. Server-side quota and message-persistence error handling have been hardened; a real owner session is still required for end-to-end proof.
 - [ ] Test all six business types with real owner/admin/staff test accounts. Static navigation maps are present for dealer, body shop, mechanic shop, rental company, fleet, and towing company; real-account acceptance remains open.
 - [ ] Test employee permission and branch-scope boundaries with representative test accounts.
 - [ ] Test customer portal isolation and invoice/payment visibility with a customer test account.
