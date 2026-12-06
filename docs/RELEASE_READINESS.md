@@ -12,18 +12,16 @@ Last reviewed: 2026-12-05
 
 ## Verified
 
-- [x] Latest reviewed development commit: `a8447e07ecea53b63ea3f321dcd6d99e463e5b35`.
-- [x] GitHub Actions build check and build verification passed for that commit.
-- [x] Vercel Preview deployment is READY: `https://autointel-ai-r9ge-b1srxjpl4-auto-29e4.vercel.app`.
-- [x] Preview deployment points to `feature/collections-hardening` at the reviewed commit.
+- [x] Latest reviewed development commit: `2b274ca0aa33bd488fb38c2ad94fd696ab9df47f`.
+- [x] GitHub Actions build check and build verification passed for that commit, including Vite production build, application smoke tests, Vercel API TypeScript validation, and Deno type checks for seven Edge Functions.
+- [x] Vercel Preview deployment for that commit is READY: `https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app`.
 - [x] Preview environment uses the staging Supabase URL and publishable key, not production.
-- [x] Preview homepage returns HTTP 200; AI Copilot, subscription center, parts, and collision bundles are served.
-- [x] AI Copilot backend route is deployed; GET returns method-not-allowed, as expected for its POST-only contract.
+- [x] Preview homepage returns HTTP 200; AI Copilot API route is present and rejects GET with the expected 405 for its POST-only contract.
 - [x] AI Gateway model connectivity was separately smoke-tested; authenticated in-app request is not yet proven.
 - [x] Staging workspace-creation Edge Function deployed at version 3 with JWT verification enabled.
 - [x] Existing Prestige workspace is registered as the founding-owner workspace; the associated owner user is present in the server-controlled founding-owner registry.
-- [x] First-party module entitlement bypass is limited to active catalog products classified as platform modules or service add-ons; Carfax and AutoCheck remain separately licensed integrations.
-- [x] Staging SQL checks verified outsider isolation for organizations, vehicles, financial documents, parts inventory, and collision estimates.
+- [x] Transactional staging test: all 9 active first-party catalog modules remained allowed with simulated expired subscription dates; Carfax and AutoCheck remained denied.
+- [x] Staging SQL checks verified outsider isolation for organizations, vehicles, financial documents, parts inventory, and collision estimates (zero rows visible to an unrelated user).
 - [x] Staging trial plan is active and configured for 30 days.
 - [x] Production deployment/domain was not changed.
 
@@ -33,14 +31,15 @@ Last reviewed: 2026-12-05
 - [ ] Test all six business types with real owner/admin/staff test accounts.
 - [ ] Test employee permission and branch-scope boundaries with representative test accounts.
 - [ ] Test customer portal isolation and invoice/payment visibility with a customer test account.
-- [ ] Complete Stripe test-mode onboarding, checkout, webhook, refund/reversal, and credit-note tests. Do not use live payment credentials for QA.
+- [ ] Complete Stripe test-mode subscription checkout, webhook, renewal, cancellation, and billing portal flow. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/7
+- [ ] Complete Stripe Connect test-mode onboarding, invoice payment, webhook, refund/reversal, and credit-note tests. Do not use live payment credentials for QA.
 - [ ] Test collections reminders, statements, payment links, vendor approvals, recurring bills, and parts purchase-order approval end to end.
 - [ ] Verify every Prestige division/workspace that should receive founding-owner access. Only one Prestige workspace is currently present in staging; do not infer that uncreated divisions are configured.
-- [ ] Review remaining Supabase RLS/performance findings. The advisor currently reports 48 multiple-permissive-policy findings; do not drop or merge policies without preserving equivalent USING/WITH CHECK semantics and testing.
+- [ ] Review remaining Supabase RLS/performance findings. The advisor currently reports 48 multiple-permissive-policy findings; do not drop or merge policies without preserving equivalent USING/WITH CHECK semantics and testing. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/9
 - [ ] Enable Supabase leaked-password protection when the staging project plan supports it; the current project reports it disabled. No billing-plan upgrade has been made.
 - [ ] Confirm third-party provider contracts, account entitlements, data-use permissions, and credentials (CARFAX, AutoCheck, NMVTIS, Black Book, CCC ONE, Mitchell, vAuto, KBB, dispatch/parts providers).
 - [ ] Complete mobile/tablet/desktop browser testing, accessibility review, backup/restore drill, monitoring/alerting, and privacy/terms review.
-- [ ] Complete iOS packaging, Apple Developer signing, App Store metadata, privacy declarations, and TestFlight/App Store review preparation.
+- [ ] Complete iOS packaging, Apple Developer signing, App Store metadata, privacy declarations, and TestFlight/App Store review preparation. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/8
 - [ ] Run final regression suite against the exact release candidate and obtain explicit production-release approval.
 
 ## Do not release until
