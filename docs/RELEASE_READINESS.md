@@ -12,7 +12,7 @@ Last reviewed: 2026-12-05 (staging security hardening)
 
 ## Verified
 
-- [x] Latest reviewed development branch code: `842ad8307726e8d2fc0d40f64ea763b0d7f3a265`; includes Subscription Center checkout/portal routing, Copilot quota/persistence hardening, and Stripe webhook event filtering. Staging RLS migrations are applied separately.
+- [x] Latest reviewed development branch: `319469021166976d107a432744e57ac86722d286`; includes Subscription Center checkout/portal routing, Copilot quota/persistence hardening, and Stripe webhook event filtering. Staging RLS migrations are applied separately.
 - [x] GitHub Actions build check and expanded build-verification passed for the latest checkout/webhook hardening, including Vite build, app smoke tests, Vercel API TypeScript, and Deno type checks for all three SaaS billing Edge Functions.
 - [x] Earlier Vercel Preview deployment for the prior application baseline is READY: `https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app`. A fresh Preview for the new billing UI is still required; Vercel returned HTTP 402 (`api-deployments-free-per-day`) and a 24-hour retry window. No quota bypass or plan change was attempted.
 - [x] Preview environment uses the staging Supabase URL and publishable key, not production.
@@ -34,13 +34,13 @@ Last reviewed: 2026-12-05 (staging security hardening)
 ## Release gates still open
 
 - [ ] Complete a real signed-in staging AI Copilot request and verify response, conversation persistence, usage logging, and role/module restrictions. Server-side quota and message-persistence error handling have been hardened; a real owner session is still required for end-to-end proof.
-- [ ] Test all six business types with real owner/admin/staff test accounts.
+- [ ] Test all six business types with real owner/admin/staff test accounts. Static navigation maps are present for dealer, body shop, mechanic shop, rental company, fleet, and towing company; real-account acceptance remains open.
 - [ ] Test employee permission and branch-scope boundaries with representative test accounts.
 - [ ] Test customer portal isolation and invoice/payment visibility with a customer test account.
 - [ ] Complete Stripe test-mode subscription checkout, webhook, renewal, cancellation, and billing portal flow. `billing-checkout`, `billing-portal`, and `billing-webhook` are now deployed in staging. The checkout/portal endpoints intentionally return unavailable until Stripe test-mode secrets are configured. All plan and module Stripe Price IDs are currently NULL, so no checkout can be initiated yet. Existing `stripe-payments` remains the separate organization customer invoice/Stripe Connect flow. No test-mode Stripe secret or webhook secret has been verified. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/7
 - [ ] Complete Stripe Connect test-mode onboarding, invoice payment, webhook, refund/reversal, and credit-note tests. Do not use live payment credentials for QA.
 - [ ] Test collections reminders, statements, payment links, vendor approvals, recurring bills, and parts purchase-order approval end to end.
-- [ ] Verify every Prestige division/workspace that should receive founding-owner access. Only one Prestige workspace is currently present in staging; do not infer that uncreated divisions are configured.
+- [ ] Verify every Prestige division/workspace that should receive founding-owner access. Only one Prestige workspace is currently present in staging; do not infer that uncreated divisions are configured. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/10
 - [ ] Review remaining Supabase performance/RLS findings: the current advisor reports 125 unindexed foreign keys and multiple permissive-policy combinations. These are not automatically security defects; review by table and preserve the intended owner/admin/employee permission unions. Do not drop or merge policies without proving equivalent USING/WITH CHECK semantics and testing. Tracking issue: https://github.com/autointel-AI/Autointel-AI/issues/9
 - [ ] Enable leaked-password protection when the staging project plan supports it; current Supabase security advisor still reports it disabled.
 - [ ] Enable Supabase leaked-password protection when the staging project plan supports it; the current project reports it disabled. No billing-plan upgrade has been made.
