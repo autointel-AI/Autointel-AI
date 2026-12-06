@@ -49,6 +49,7 @@ Deno.serve(async request=>{
    const {data:plan,error}=await admin.from("subscription_plans").select("id,plan_code,plan_name,monthly_price_cents,annual_price_cents,pricing_status,stripe_monthly_price_id,stripe_annual_price_id,is_active").eq("plan_code",planCode).eq("is_active",true).maybeSingle();
    if(error) throw error;
    if(!plan) return respond({error:"The selected platform plan is not available."},404,origin);
+   if(org.is_founding_owner) return respond({error:"Prestige Automotive has permanent no-fee access to AutoIntel platform plans and modules."},409,origin);
    itemType="plan";itemId=plan.id;itemName=plan.plan_name;
    priceId=interval==="annual"?plan.stripe_annual_price_id:plan.stripe_monthly_price_id;
    amount=interval==="annual"?plan.annual_price_cents:plan.monthly_price_cents;
@@ -81,7 +82,7 @@ Deno.serve(async request=>{
   const previewBase="https://autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app";
   const configuredBase=(Deno.env.get("APP_BASE_URL")||previewBase).replace(/\/+$/,"");
   const parsedBase=new URL(configuredBase);
-  if(parsedBase.protocol!=="https:"||(!allowedOrigins.has(parsedBase.origin)&&!allowedPreviewHost(parsedBase.hostname))) return respond({error:"Billing return URL is not an approved AutoIntel host."},503,origin);
+  if(parsedBase.protocol!=="https:"||!allowedPreviewHost(parsedBase.hostname)) return respond({error:"Billing return URL is not an approved AutoIntel host."},503,origin);
   const metadata:Record<string,string>={autointel_organization_id:organizationId,autointel_item_type:itemType,autointel_item_id:itemId,autointel_billing_interval:interval,autointel_user_id:user.id};
   const values=new URLSearchParams({mode:"subscription",customer:customerId,success_url:configuredBase+"/?billing=success&session_id={CHECKOUT_SESSION_ID}",cancel_url:configuredBase+"/?billing=cancelled",allow_promotion_codes:"true","line_items[0][price]":priceId,"line_items[0][quantity]":"1",client_reference_id:organizationId});
   for(const [key,value] of Object.entries(metadata)){values.set("metadata["+key+"]",value);values.set("subscription_data[metadata]["+key+"]",value);}
