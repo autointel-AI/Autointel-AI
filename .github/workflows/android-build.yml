@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - release-qa/mobile-android-foundation
+      - mobile-app-foundation
 
 jobs:
   android-shell:
