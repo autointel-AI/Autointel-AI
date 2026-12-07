@@ -243,10 +243,11 @@ export default function App(){
   vehicles:"vehicles",vin:"vehicles",vehicle_intel:"vehicles",vehicle_lifecycle:"vehicles",inspections:"vehicles",data_import:"vehicles",
   customers:"customers",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",visual_repair:["service","collision","parts"],
   parts:"parts",rentals:"rentals",tow:"tow",branch_reports:"reports",executive:"reports",profit_leaks:"financials",
-  team:"manage_team",settings:"manage_team",time_clock:"tasks",finance:"financials",accounts:"financials",collections:"financials",subscriptions:"subscriptions",integrations:"manage_team"
+  team:"manage_team",settings:"manage_team",time_clock:"tasks",finance:"financials",accounts:"financials",collections:"financials",subscriptions:"subscriptions"
  };
  const canAccessSection=id=>{
   if(orgRole==="owner")return true;
+  if(id==="integrations")return true; // All organization members may view vendor options; only owners/admins can submit requests.
   if(id==="platform_admin")return isPlatformAdmin;
   if(["ai_studio","settings","executive","acquisition_sales","appraisal_pricing"].includes(id))return ["owner","admin"].includes(orgRole);
   if(["subscriptions","profit_leaks"].includes(id)&&orgRole!=="owner")return false;
