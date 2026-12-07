@@ -61,6 +61,7 @@ export default function LanguageSelector() {
               { onConflict: "user_id" }
             );
           if (saveError) throw saveError;
+          notifyLocaleChange(initial);
         }
         if (active) setSyncState("synced");
       } catch {
