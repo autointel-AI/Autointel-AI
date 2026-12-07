@@ -60,3 +60,12 @@ Catalog entries are not a representation that a vendor has approved AutoIntel. E
 - The customer can identify vendor fees separately from AutoIntel fees.
 - A provider remains unavailable until legal approval, sandbox verification, and applicable tenant entitlements pass.
 - Prestige Auto Finance Inc. receives the first-party AutoIntel modules at $0; third-party vendor fees remain payable under vendor agreements.
+
+
+## Development schema correction — 2026-12-07
+- Added migration `20261207194100_create_dealer_provider_connections.sql` and applied it to the designated development Supabase project `iseyjqytytbsdzshsqpz`.
+- The table stores organization-scoped request/status metadata only. It has no vendor-password, API-key, or OAuth-token columns.
+- RLS permits organization members to read their own organization's status; only organization owners/admins can create or update pending `requested` rows.
+- Client-side users cannot write `connected` or other provider-verified states. Those transitions require a trusted server-side provider verification path.
+- Verified: table columns, RLS policies, and grants; owner request insert succeeded inside a rolled-back test transaction; staff request insert was denied; client attempt to mark a provider connected was denied. All temporary test data and role changes were rolled back.
+- Production Supabase was not changed. This schema correction enables request tracking only; it does not create OAuth/API adapters or a live vendor connection.
