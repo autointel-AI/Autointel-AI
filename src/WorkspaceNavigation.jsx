@@ -5,7 +5,7 @@ const groups = [
   { label: "INVENTORY & BUYING", items: [["vehicles","Vehicle Inventory"],["auctions","Auction Center"],["vehicle_intel","Vehicle Intelligence"],["vehicle_lifecycle","Vehicle Lifecycle"],["inspections","Inspections"],["vin","VIN & Recalls"]] },
   { label: "SERVICE & COLLISION", items: [["service_schedule","Service Scheduling"],["repairs","Repair Orders"],["estimates","Estimates"],["collision","Collision Center"],["parts","Parts & Purchasing"],["visual_repair","Diagrams & Repair"]] },
   { label: "CUSTOMERS & FLEET", items: [["customers","Customer Hub"],["rentals","Rentals"],["tow","Tow Center"],["network","AutoIntel Network"]] },
-  { label: "BUSINESS MANAGEMENT", items: [["branch_reports","Branch Reports"],["time_clock","Time Clock"],["subscriptions","Subscriptions"],["settings","Settings"]] },
+  { label: "BUSINESS MANAGEMENT", items: [["branch_reports","Branch Reports"],["time_clock","Time Clock"],["subscriptions","Subscriptions"],["integrations","Vendor Integrations"],["settings","Settings"]] },
   { label: "OWNER TOOLS", items: [["executive","Owner Command Center"],["profit_leaks","Profit Leak Detector"],["finance","Financial Intelligence"],["accounts","Receivables & Payables"],["collections","Collections & Payments"],["acquisition_sales","Acquisition & Sales"],["appraisal_pricing","Appraisal & Pricing"],["team","Employees"],["data_import","Data Import"],["ai_studio","AI Studio"]] },
 ];
 
@@ -22,12 +22,12 @@ export default function WorkspaceNavigation({ section, onNavigate, orgType="deal
   const allowed = roleSections[orgType] || null;
   const owner = role === "owner";
   const ownerOrAdmin = ["owner","admin"].includes(role);
-  const permissionFor = {dashboard:"dashboard",tasks:"tasks",opportunities:"sales",copilot:"dashboard",vehicles:"vehicles",auctions:"sales",vehicle_intel:"vehicles",vehicle_lifecycle:"vehicles",inspections:"vehicles",vin:"vehicles",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",parts:"parts",visual_repair:["service","collision","parts"],customers:"customers",rentals:"rentals",tow:"tow",branch_reports:"reports",time_clock:"tasks",settings:"manage_team",subscriptions:"subscriptions",executive:"reports",profit_leaks:"financials",finance:"financials",accounts:"financials",collections:"financials",acquisition_sales:"sales",appraisal_pricing:"sales",team:"manage_team",data_import:"vehicles",ai_studio:"manage_team"};
+  const permissionFor = {dashboard:"dashboard",tasks:"tasks",opportunities:"sales",copilot:"dashboard",vehicles:"vehicles",auctions:"sales",vehicle_intel:"vehicles",vehicle_lifecycle:"vehicles",inspections:"vehicles",vin:"vehicles",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",parts:"parts",visual_repair:["service","collision","parts"],customers:"customers",rentals:"rentals",tow:"tow",branch_reports:"reports",time_clock:"tasks",settings:"manage_team",subscriptions:"subscriptions",integrations:"manage_team",executive:"reports",profit_leaks:"financials",finance:"financials",accounts:"financials",collections:"financials",acquisition_sales:"sales",appraisal_pricing:"sales",team:"manage_team",data_import:"vehicles",ai_studio:"manage_team"};
   const visibleGroups = groups.map(group => ({
     ...group,
     items: group.items.filter(([id]) => {
       if (group.label === "OWNER TOOLS" && !ownerOrAdmin && permissions?.manage_team !== true && permissions?.financials !== true && permissions?.reports !== true) return false;
-      if (["settings","ai_studio","executive","acquisition_sales","appraisal_pricing"].includes(id) && !ownerOrAdmin) return false;
+      if (["settings","ai_studio","executive","acquisition_sales","appraisal_pricing","integrations"].includes(id) && !ownerOrAdmin) return false;
       if (["collections","profit_leaks"].includes(id) && !owner) return false;
       if (["finance","accounts"].includes(id) && !owner && permissions?.financials !== true) return false;
       const ownerExtras = ["executive","profit_leaks","finance","accounts","collections","team","data_import","ai_studio"];
