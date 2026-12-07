@@ -105,11 +105,11 @@ export default function App(){
    setData({...empty,...Object.fromEntries(pairs)});setError("");
   }catch(e){setError(e.message||"Could not load records.");}finally{setLoading(false);}
  },[orgRole,orgPermissions]);;
- const activateWorkspace=async membership=>{
+ const activateWorkspace=async (membership,userId=user?.id)=>{
   const workspace=membership?.organizations;
   if(!workspace)return;
   setLoading(true);setError("");setOrg(workspace);setOrgRole(membership.role||"");setOrgJobTitle(membership.job_title||(membership.role==="owner"?"Owner":membership.role==="admin"?"General Manager":"Employee"));setWorkspaceSelectionRequired(false);
-  try{const {data:permissionProfile,error:permissionError}=await supabase.from("organization_member_permissions").select("permissions").eq("organization_id",workspace.id).eq("user_id",user?.id).maybeSingle();if(permissionError)throw permissionError;setOrgPermissions(permissionProfile?.permissions||{});}catch(e){setOrg(null);setError(e.message||"Could not load workspace permissions.");}finally{setLoading(false);}
+  try{const {data:permissionProfile,error:permissionError}=await supabase.from("organization_member_permissions").select("permissions").eq("organization_id",workspace.id).eq("user_id",userId).maybeSingle();if(permissionError)throw permissionError;setOrgPermissions(permissionProfile?.permissions||{});}catch(e){setOrg(null);setError(e.message||"Could not load workspace permissions.");}finally{setLoading(false);}
  };
  useEffect(()=>{(async()=>{
   try{
@@ -123,7 +123,7 @@ export default function App(){
    if(typeof requestedCompany==="string"&&requestedCompany.trim())setOrgName(requestedCompany.trim());
    const hasEmployeeInvite=Boolean(a.user.user_metadata?.autointel_invitation_id);const {data:inviteResult,error:inviteError}=await supabase.functions.invoke("organization-employees",{body:{action:"accept"}});if(hasEmployeeInvite&&(inviteError||inviteResult?.error))throw new Error("Could not verify your employee invitation. Please refresh or contact your workspace owner.");
    const {data:m,error:me}=await supabase.from("organization_memberships").select("organization_id,role,job_title,organizations(id,name,organization_type,subscription_enforcement_enabled,is_founding_owner)").eq("user_id",a.user.id);
-   if(me)throw me;const memberships=(m||[]).filter(x=>x.organizations);setAvailableWorkspaces(memberships);if(memberships.length===1){await activateWorkspace(memberships[0]);}else if(memberships.length>1){setOrg(null);setOrgRole("");setOrgJobTitle("Employee");setOrgPermissions({});setWorkspaceSelectionRequired(true);}else{setOrg(null);setOrgRole("");setOrgJobTitle("Employee");setOrgPermissions({});setWorkspaceSelectionRequired(false); }
+   if(me)throw me;const memberships=(m||[]).filter(x=>x.organizations);setAvailableWorkspaces(memberships);if(memberships.length===1){await activateWorkspace(memberships[0],a.user.id);}else if(memberships.length>1){setOrg(null);setOrgRole("");setOrgJobTitle("Employee");setOrgPermissions({});setWorkspaceSelectionRequired(true);}else{setOrg(null);setOrgRole("");setOrgJobTitle("Employee");setOrgPermissions({});setWorkspaceSelectionRequired(false); }
   }catch(e){setError(e.message);}finally{setLoading(false);}
  })();},[]);
  useEffect(()=>{if(org)load(org,orgRole,orgPermissions);},[org,orgRole,orgPermissions,load]);
