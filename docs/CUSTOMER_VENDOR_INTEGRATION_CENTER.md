@@ -1,7 +1,7 @@
 # AutoIntel customer-owned Vendor Integration Center
 
 ## Product decision
-Every customer organization connects and manages its own third-party vendor accounts from inside AutoIntel. AutoIntel must not collect or reuse a customer's vendor website password. The connection belongs to exactly one AutoIntel organization and, where applicable, one branch. Prestige Automotive remains the founding owner and receives AutoIntel first-party modules at $0; that entitlement does not grant free third-party vendor licenses.
+Every customer organization connects and manages its own third-party vendor accounts from inside AutoIntel. AutoIntel must not collect or reuse a customer's vendor website password. The connection belongs to exactly one AutoIntel organization and, where applicable, one branch. Prestige Auto Finance Inc. remains the founding owner and receives AutoIntel first-party modules at $0; that entitlement does not grant free third-party vendor licenses.
 
 ## Customer experience
 1. An authorized organization owner/admin opens **Vendor Integrations**.
@@ -59,4 +59,4 @@ Catalog entries are not a representation that a vendor has approved AutoIntel. E
 - Status transitions and credential actions are server-validated and auditable.
 - The customer can identify vendor fees separately from AutoIntel fees.
 - A provider remains unavailable until legal approval, sandbox verification, and applicable tenant entitlements pass.
-- Prestige Automotive receives the first-party AutoIntel modules at $0; third-party vendor fees remain payable under vendor agreements.
+- Prestige Auto Finance Inc. receives the first-party AutoIntel modules at $0; third-party vendor fees remain payable under vendor agreements.
