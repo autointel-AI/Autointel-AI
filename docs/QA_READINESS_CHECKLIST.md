@@ -16,9 +16,9 @@ These are source-level smoke checks. They do not replace browser-based end-to-en
 - The latest Vercel Preview could not be created during this QA pass because the Vercel deployment API returned `api-deployments-free-per-day` (over 100 deployments in the 24-hour period).
 - The most recent Vercel build failure before the cron fix was caused by the legacy `schedules` configuration and an unsupported experimental trigger declaration. The root configuration was changed to the standard `crons` array.
 - The Vercel project currently exposes only the public Supabase URL and publishable key in its environment-variable listing. The daily workflow requires server-only `CRON_SECRET`, `SUPABASE_URL` (or `VITE_SUPABASE_URL`), and `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`). The missing server-side values must be configured by the project owner before the cron can run.
-- Supabase project `Autointel AI` is healthy. Its migration history currently ends at `20261202164407`. The 12 later feature migrations from `20261202180000` through `20261202241000` are not applied.
+- The designated AutoIntel development Supabase project is `iseyjqytytbsdzshsqpz`. Its migration history was extended through `20261207182504` during the 2026-12-07 continuation. The historical migration baseline still needs full reconciliation; do not assume every source migration has been applied.
 - Live schema inspection confirmed that the current database does not yet contain `customer_repair_updates`, `parts_supplier_quotes`, or `supplier_provider_requests`; collision-claim, supplement, branch, and final-invoice columns/RPC are also not present.
-- The deployed Supabase Edge Function list does not yet include `stripe-payments` or `customer-notifications`.
+- The designated development project currently has 10 active Edge Functions, including `stripe-payments`, `customer-notifications`, `organization-employees`, `parts-inventory`, `autointel-ai-assistant`, and `create-workspace-with-trial`.
 - Supabase security advisors report leaked-password protection disabled and one RLS-enabled service-only table with no policies. Performance advisors report unindexed foreign keys and overlapping permissive policies; review before scaling.
 - Vercel's latest production deployment is from `feature/supabase-auth`, not the current development branch. It is older than the current feature work.
 - `autointel-ai.online` and `prestigeaf.com` are both attached to the same Vercel project. Confirm this is intentional before changing domain assignments.
@@ -69,3 +69,25 @@ No production migrations, Edge Function deployments, secret changes, domain chan
 - iOS packaging, TestFlight, App Store metadata, privacy disclosures, and final mobile-device testing remain outstanding.
 
 Keep PR #12 draft and unmerged. Keep Production deployments and Production Supabase untouched until every release blocker is closed.
+
+## 2026-12-07 continuation — development recovery and RLS verification
+
+### Completed in the designated AutoIntel development project only
+- Corrected the branch-scoped Vercel Preview environment variables to use https://iseyjqytytbsdzshsqpz.supabase.co and that project's public publishable key. The separate personal project nucesjqlrtejvotqyhch was not modified.
+- Updated the web app so accounts with multiple organization memberships must choose a company. Switching workspaces clears the previous workspace's data before loading the next one.
+- Corrected browser CORS/preflight handling and internal bearer-session validation for organization-employees, parts-inventory, and autointel-ai-assistant; deployed versions 4, 2, and 3 respectively with gateway JWT verification disabled only because each handler validates the bearer session itself.
+- Deployed the previously missing create-workspace-with-trial Edge Function (version 1) with the same internal bearer-session validation. The 30-day trial setup remains server-managed.
+- Applied and source-aligned eight development migrations: employee job titles, employee permission profiles, branch-manager capability/RPC boundary, admin branch assignment management, employee branch scope, vehicle-child branch scope, and restrictive vehicle/appraisal/deal/report guards.
+- Transactional RLS checks passed against the designated project: owner can read the vehicle; a staff identity with the vehicle permission and an assigned branch can read it; the same staff identity without the branch assignment sees zero rows; and a staff identity with the vehicle permission disabled sees zero rows. All temporary membership, branch, vehicle, and permission changes were rolled back.
+- Verified the original owner membership remains owner with job title Owner, one permission profile, and no temporary branch or branch-membership rows.
+- GitHub Actions run 1478 passed the Vite production build, application smoke tests, Vercel API TypeScript validation, and all 12 source-controlled Edge Function type checks. A later run exposed stale test paths after migration-file version alignment; those paths were corrected and a fresh run is required before marking the latest commit green.
+- Vercel Preview for the runtime changes is READY at commit fb568dc3c917fb6ee796a921d1c1fb2ca887c346: https://autointel-ai-r9ge-4krwau0lu-auto-29e4.vercel.app. It remains team-SSO protected. The latest migration/test-only commits need a final CI/preview refresh.
+
+### Remaining release blockers
+- Full historical migration reconciliation remains outstanding. Some feature schema is still absent in the designated development database, including collision damage/photo, service appointment/event, parts supplier quote, and customer repair-progress structures. Do not claim those workflows are end-to-end ready until their prerequisite migrations are reconciled and applied in dependency order.
+- Supabase Auth leaked-password protection remains disabled.
+- Supabase advisors currently report 22 overlapping permissive-policy warnings and 121 unindexed foreign-key warnings. Review and resolve before production scale; one RLS-enabled service-only trial-claims table intentionally has no client policies.
+- Authenticated browser testing with dedicated dealer, body shop, mechanic, rental, towing, employee, and customer accounts is still outstanding.
+- CARFAX, AutoCheck, NMVTIS, RepairLink, auction, Stripe, and email provider workflows require authorized credentials and sandbox/live integration tests. No provider data access is implied by UI placeholders.
+- iOS/Android packaging, TestFlight/App Store requirements, privacy disclosures, and device testing remain.
+- Keep PR #12 draft and unmerged. Production Supabase and production Vercel remain untouched.
