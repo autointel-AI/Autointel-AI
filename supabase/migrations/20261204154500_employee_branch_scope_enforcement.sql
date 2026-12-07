@@ -159,7 +159,11 @@ as restrictive for all to authenticated using (
   or (repair_order_id is null and vehicle_id is null and private.has_org_branch_access(organization_id,null,null))
 );
 
-drop policy if exists employee_branch_scope_gate_collision_damage_photos on public.collision_damage_photos;
+do $$
+begin
+  if to_regclass('public.collision_damage_photos') is not null then
+    execute 'drop policy if exists employee_branch_scope_gate_collision_damage_photos on public.collision_damage_photos';
+    execute $policy$
 create policy employee_branch_scope_gate_collision_damage_photos on public.collision_damage_photos
 as restrictive for all to authenticated using (
   exists(select 1 from public.collision_damage_cases c where c.id=collision_damage_photos.damage_case_id
@@ -170,8 +174,15 @@ as restrictive for all to authenticated using (
     and c.organization_id=collision_damage_photos.organization_id
     and private.has_org_branch_access(c.organization_id,c.branch_id,null))
 );
+    $policy$;
+  end if;
+end $$;
 
-drop policy if exists employee_branch_scope_gate_service_appointment_events on public.service_appointment_events;
+do $$
+begin
+  if to_regclass('public.service_appointment_events') is not null then
+    execute 'drop policy if exists employee_branch_scope_gate_service_appointment_events on public.service_appointment_events';
+    execute $policy$
 create policy employee_branch_scope_gate_service_appointment_events on public.service_appointment_events
 as restrictive for all to authenticated using (
   exists(select 1 from public.service_appointments a where a.id=service_appointment_events.appointment_id
@@ -182,6 +193,9 @@ as restrictive for all to authenticated using (
     and a.organization_id=service_appointment_events.organization_id
     and private.has_org_branch_access(a.organization_id,a.branch_id,null))
 );
+    $policy$;
+  end if;
+end $$;
 
 drop policy if exists employee_branch_scope_gate_ar_ap_payments on public.ar_ap_payments;
 create policy employee_branch_scope_gate_ar_ap_payments on public.ar_ap_payments
