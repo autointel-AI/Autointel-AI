@@ -5,6 +5,7 @@ import WorkspaceNavigation from "./WorkspaceNavigation";
 import WorkspaceDashboard from "./WorkspaceDashboard";
 import { VehicleHistoryAccess } from "./ProviderAccessPanels";
 import LanguageSelector from "./LanguageSelector";
+import { canAccessWorkspaceSection } from "./access/sectionAccess.mjs";
 
 // Load operational workspaces on demand so the initial login/dashboard bundle stays small.
 const CollisionSuite = lazy(() => import("./CollisionSuite"));
@@ -239,24 +240,7 @@ export default function App(){
  };
  const moduleRequirements={service_schedule:["service_management","mechanical_suite"],repairs:["service_management","mechanical_suite"],estimates:["service_management","collision_suite"],rentals:["rental_fleet","loaner_management"],collision:["collision_suite"],tow:["tow_center"]};
  const moduleAllowed=section=>!!org?.is_founding_owner||!org?.subscription_enforcement_enabled||!moduleRequirements[section]||(access.hasPlan&&moduleRequirements[section].some(code=>access.modules.includes(code)));
- const sectionPermissions={
-  dashboard:"dashboard",tasks:"tasks",opportunities:"sales",dealer_tools:"sales",auctions:"sales",acquisition_sales:"sales",appraisal_pricing:"sales",
-  vehicles:"vehicles",vin:"vehicles",vehicle_intel:"vehicles",vehicle_lifecycle:"vehicles",inspections:"vehicles",data_import:"vehicles",
-  customers:"customers",service_schedule:"service",repairs:"service",estimates:["service","collision"],collision:"collision",visual_repair:["service","collision","parts"],
-  parts:"parts",rentals:"rentals",tow:"tow",branch_reports:"reports",executive:"reports",profit_leaks:"financials",
-  team:"manage_team",settings:"manage_team",time_clock:"tasks",finance:"financials",accounts:"financials",collections:"financials",subscriptions:"subscriptions"
- };
- const canAccessSection=id=>{
-  if(orgRole==="owner")return true;
-  if(id==="integrations")return true; // All organization members may view vendor options; only owners/admins can submit requests.
-  if(id==="platform_admin")return isPlatformAdmin;
-  if(["ai_studio","settings","executive","acquisition_sales","appraisal_pricing"].includes(id))return ["owner","admin"].includes(orgRole);
-  if(["subscriptions","profit_leaks"].includes(id)&&orgRole!=="owner")return false;
-  if(["finance","accounts","profit_leaks"].includes(id)&&orgRole==="admin")return false;
-  const required=sectionPermissions[id];
-  if(!required)return true;
-  return Array.isArray(required)?required.some(key=>orgPermissions?.[key]===true):orgPermissions?.[required]===true;
- };
+ const canAccessSection=id=>canAccessWorkspaceSection({section:id,role:orgRole,permissions:orgPermissions,isPlatformAdmin});
  const content=()=>{
   if(!canAccessSection(section))return <div style={panel}><h2 style={heading}>Access not assigned</h2><p style={{color:"#aaa"}}>Your company administrator has not assigned access to this area. Ask your owner or manager to update your employee permissions.</p></div>;
   if(section==="dealer_tools")return org?.organization_type==="dealer"?<DealerToolsCenter supabase={supabase} org={org} user={user}/>:<div style={panel}><h2 style={heading}>Dealer workspace only</h2><p style={{color:"#aaa"}}>Dealer Tools are available to dealership workspaces.</p></div>;
