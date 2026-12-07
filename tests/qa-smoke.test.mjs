@@ -34,17 +34,20 @@ test("browser Edge Functions handle CORS preflight and validate bearer sessions 
   const config = await read("../supabase/config.toml");
   const employees = await read("../supabase/functions/organization-employees/index.ts");
   const parts = await read("../supabase/functions/parts-inventory/index.ts");
-  for (const slug of ["organization-employees", "parts-inventory"]) {
+  const assistant = await read("../supabase/functions/autointel-ai-assistant/index.ts");
+  const workspace = await read("../supabase/functions/create-workspace-with-trial/index.ts");
+  for (const slug of ["organization-employees", "parts-inventory", "autointel-ai-assistant", "create-workspace-with-trial"]) {
     assert.match(config, new RegExp(`\\[functions\\.${slug}\\][\\s\\S]*?verify_jwt = false`));
   }
-  assert.match(employees, /req\.method === "OPTIONS"/);
-  assert.match(employees, /admin\.auth\.getUser\(token\)/);
+  for (const source of [employees, parts, assistant, workspace]) {
+    assert.match(source, /method === "OPTIONS"/);
+    assert.match(source, /auth\.getUser\(token\)/);
+    assert.match(source, /autointel-ai-r9ge-/);
+  }
   assert.match(employees, /organization_memberships/);
-  assert.match(employees, /autointel-ai-r9ge-/);
-  assert.match(parts, /request\.method === "OPTIONS"/);
-  assert.match(parts, /admin\.auth\.getUser\(token\)/);
   assert.match(parts, /organization_memberships/);
-  assert.match(parts, /autointel-ai-r9ge-/);
+  assert.match(assistant, /organization_memberships/);
+  assert.match(workspace, /create-workspace-with-trial|organization_memberships/);
 });
 
 test("multi-company accounts must explicitly select a workspace instead of taking the first membership", async () => {
