@@ -74,7 +74,7 @@ export default function App(){
  const [vehicleMakes,setVehicleMakes]=useState([]);
  const [vehicleModels,setVehicleModels]=useState([]);
 
- const load=useCallback(async (organization,memberRole="",permissions={})=>{
+ const load=useCallback(async (organization,memberRole=orgRole,permissions=orgPermissions)=>{
   const empty={customers:[],vehicles:[],repairs:[],estimates:[],rentals:[],towJobs:[],towDrivers:[],towTrucks:[],towProfiles:[],branches:[]};
   if(!organization){setData(empty);return;}
   setLoading(true);
