@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { readUserLocale, normalizeLocale } from "./i18n/locale.mjs";
+import { getInitialLocale, readUserLocale, normalizeLocale } from "./i18n/locale.mjs";
 import { translateNavigation } from "./i18n/navigation.mjs";
 
 const groups = [
@@ -21,7 +21,7 @@ const roleSections = {
 };
 
 export default function WorkspaceNavigation({ section, onNavigate, orgType="dealer", role="staff", permissions={}, isPlatformAdmin=false }) {
-  const [locale, setLocale] = useState(() => readUserLocale());
+  const [locale, setLocale] = useState(() => getInitialLocale({ savedLocale: readUserLocale(), browserLanguage: typeof navigator !== "undefined" ? navigator.language : "en" }));
   useEffect(() => {
     const handleLocaleChange = (event) => setLocale(normalizeLocale(event.detail));
     window.addEventListener("autointel-locale-change", handleLocaleChange);
