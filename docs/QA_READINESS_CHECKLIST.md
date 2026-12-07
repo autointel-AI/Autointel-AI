@@ -95,7 +95,7 @@ Keep PR #12 draft and unmerged. Keep Production deployments and Production Supab
 ## 2026-12-07 latest release QA checkpoint
 
 ### Corrections completed in development
-- Added `organizations.is_founding_owner` through `20261207193812_add_founding_owner_access.sql`. The field defaults false and a database trigger blocks authenticated clients from self-assigning or changing the entitlement. Verified exactly one workspace is flagged: **Prestige Auto Finance Inc**. The other two Prestige organization records remain unflagged and untouched.
+- Added `organizations.is_founding_owner` through `20261207193812_add_founding_owner_access.sql`. The field defaults false and a database trigger blocks authenticated clients from self-assigning or changing the entitlement. Verified exactly one workspace is flagged: **Prestige Auto Finance Inc**. The other two Prestige organization records remain unflagged and untouched. A test transaction also verified the first-owner-membership trigger enables subscription enforcement for a normal new workspace while leaving `is_founding_owner=false`.
 - Added `public.user_preferences` through `20261207193203_create_user_preferences.sql`. Verified own-row SELECT/INSERT/UPDATE RLS, anon SELECT denied, and cross-user update blocked. Test data was rolled back.
 - Added `public.dealer_provider_connections` through `20261207193506_create_dealer_provider_connections.sql`. Verified organization-scoped reads, owner/admin-only request writes, staff write denial, cross-organization read isolation, and client-side attempts to mark a provider `connected` denied. Test data was rolled back.
 - Corrected the Vercel Preview environment overrides for `release-prep/founding-owner-access`, `mobile-app-foundation`, `feature/customer-vendor-integration-center`, and `feature/globalization-foundation` so their Preview builds target the designated development Supabase project `iseyjqytytbsdzshsqpz`. Production environment variables were not changed.
@@ -104,7 +104,7 @@ Keep PR #12 draft and unmerged. Keep Production deployments and Production Supab
 
 ### Local source validation
 These are local checks on the named feature branches, not authenticated browser tests or GitHub-hosted native build results:
-- `release-prep/founding-owner-access`: 37/37 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
+- `release-prep/founding-owner-access`: 38/38 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
 - `feature/customer-vendor-integration-center`: 35/35 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
 - `feature/globalization-foundation`: 48/48 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
 - `mobile-app-foundation`: 35/35 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
