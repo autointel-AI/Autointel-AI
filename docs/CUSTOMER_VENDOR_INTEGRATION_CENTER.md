@@ -63,7 +63,7 @@ Catalog entries are not a representation that a vendor has approved AutoIntel. E
 
 
 ## Development schema correction — 2026-12-07
-- Added migration `20261207194100_create_dealer_provider_connections.sql` and applied it to the designated development Supabase project `iseyjqytytbsdzshsqpz`.
+- Added migration `20261207193506_create_dealer_provider_connections.sql` and applied it to the designated development Supabase project `iseyjqytytbsdzshsqpz`.
 - The table stores organization-scoped request/status metadata only. It has no vendor-password, API-key, or OAuth-token columns.
 - RLS permits organization members to read their own organization's status; only organization owners/admins can create or update pending `requested` rows.
 - Client-side users cannot write `connected` or other provider-verified states. Those transitions require a trusted server-side provider verification path.
