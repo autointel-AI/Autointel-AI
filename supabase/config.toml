@@ -17,3 +17,11 @@ verify_jwt = false
 [functions.parts-inventory]
 # OPTIONS preflight must reach the function; the handler validates bearer JWTs itself.
 verify_jwt = false
+
+[functions.autointel-ai-assistant]
+# The handler validates the caller's bearer session; allow browser OPTIONS preflight.
+verify_jwt = false
+
+[functions.create-workspace-with-trial]
+# The handler validates the caller's bearer session; allow browser OPTIONS preflight.
+verify_jwt = false
