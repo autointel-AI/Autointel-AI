@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { getInitialLocale, readUserLocale, normalizeLocale } from "./i18n/locale.mjs";
+import { translateNavigation } from "./i18n/navigation.mjs";
 
 const groups = [
   { label: "HOME", items: [["dashboard","Dashboard"],["tasks","Tasks"],["opportunities","Opportunities"],["copilot","AI Copilot"]] },
@@ -19,6 +21,12 @@ const roleSections = {
 };
 
 export default function WorkspaceNavigation({ section, onNavigate, orgType="dealer", role="staff", permissions={}, isPlatformAdmin=false }) {
+  const [locale, setLocale] = useState(() => getInitialLocale({ savedLocale: readUserLocale(), browserLanguage: typeof navigator !== "undefined" ? navigator.language : "en" }));
+  useEffect(() => {
+    const handleLocaleChange = (event) => setLocale(normalizeLocale(event.detail));
+    window.addEventListener("autointel-locale-change", handleLocaleChange);
+    return () => window.removeEventListener("autointel-locale-change", handleLocaleChange);
+  }, []);
   const allowed = roleSections[orgType] || null;
   const owner = role === "owner";
   const ownerOrAdmin = ["owner","admin"].includes(role);
@@ -47,10 +55,10 @@ export default function WorkspaceNavigation({ section, onNavigate, orgType="deal
   const activeItems=visibleGroups.find(group=>group.label===openGroup)?.items||[];
   return <nav aria-label="Main workspace navigation" style={{padding:"10px 14px",background:"#101010",borderBottom:"1px solid #403316"}}>
     <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-      {visibleGroups.map(group=><button key={group.label} type="button" aria-expanded={openGroup===group.label} onClick={()=>setOpenGroup(current=>current===group.label?"":group.label)} style={{padding:"8px 10px",borderRadius:8,border:openGroup===group.label?"1px solid #d4af37":"1px solid #403316",background:openGroup===group.label?"#2a210d":"#151515",color:openGroup===group.label?"#f0d477":"#aaa",fontSize:10,fontWeight:800,letterSpacing:.3,cursor:"pointer"}}>{group.label} <span aria-hidden="true">{openGroup===group.label?"−":"+"}</span></button>)}
+      {visibleGroups.map(group=><button key={group.label} type="button" aria-expanded={openGroup===group.label} onClick={()=>setOpenGroup(current=>current===group.label?"":group.label)} style={{padding:"8px 10px",borderRadius:8,border:openGroup===group.label?"1px solid #d4af37":"1px solid #403316",background:openGroup===group.label?"#2a210d":"#151515",color:openGroup===group.label?"#f0d477":"#aaa",fontSize:10,fontWeight:800,letterSpacing:.3,cursor:"pointer"}}>{translateNavigation(locale, group.label)} <span aria-hidden="true">{openGroup===group.label?"−":"+"}</span></button>)}
     </div>
     {openGroup&&<div style={{display:"flex",gap:6,flexWrap:"wrap",paddingTop:9}}>
-      {activeItems.map(([id,title])=><button key={id} type="button" aria-current={section===id?"page":undefined} onClick={()=>onNavigate(id)} style={{whiteSpace:"nowrap",padding:"8px 10px",borderRadius:8,border:section===id?"1px solid #d4af37":"1px solid #403316",background:section===id?"#2a210d":"#111",color:section===id?"#f0d477":"#aaa",fontSize:12,fontWeight:section===id?800:500,cursor:"pointer"}}>{title}</button>)}
+      {activeItems.map(([id,title])=><button key={id} type="button" aria-current={section===id?"page":undefined} onClick={()=>onNavigate(id)} style={{whiteSpace:"nowrap",padding:"8px 10px",borderRadius:8,border:section===id?"1px solid #d4af37":"1px solid #403316",background:section===id?"#2a210d":"#111",color:section===id?"#f0d477":"#aaa",fontSize:12,fontWeight:section===id?800:500,cursor:"pointer"}}>{translateNavigation(locale, title)}</button>)}
     </div>}
   </nav>;
 }
