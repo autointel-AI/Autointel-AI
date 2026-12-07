@@ -42,12 +42,12 @@ No production migrations, Edge Function deployments, secret changes, domain chan
 
 ## Founding-owner access and isolated preview
 
-- The Prestige Automotive founding-owner workspace is flagged with `organizations.is_founding_owner=true`.
+- The Prestige Auto Finance Inc founding-owner workspace is flagged with `organizations.is_founding_owner=true`.
 - Founding-owner access bypasses the 30-day trial/subscription gate for first-party AutoIntel platform modules and service add-ons, including AI Copilot Advanced.
 - Third-party software integrations remain subject to vendor licensing, credentials, and fees; founding-owner status does not grant vendor data rights.
 - The web app, Subscription Center, and AI Copilot API must all honor the same founding-owner rule.
 - The `release-prep/founding-owner-access` Vercel Preview is explicitly overridden to use the designated AutoIntel development Supabase project `iseyjqytytbsdzshsqpz` only. The separate personal project `nucesjqlrtejvotqyhch` must not be used or modified. Do not test this branch against the global production environment.
-- Required manual verification: sign in with the Prestige Automotive development owner account, confirm first-party modules remain accessible, and submit an AI Copilot business-overview prompt. Do not simulate trial expiry by changing the live development owner's subscription dates.
+- Required manual verification: sign in with the Prestige Auto Finance Inc development owner account, confirm first-party modules remain accessible, and submit an AI Copilot business-overview prompt. Do not simulate trial expiry by changing the live development owner's subscription dates.
 
 ## 2026-12-06 release verification update
 
@@ -63,7 +63,7 @@ No production migrations, Edge Function deployments, secret changes, domain chan
 ### Remaining release blockers
 - Supabase Auth leaked-password protection is still disabled. Enable it in the development project's Auth password-security settings and re-run the security advisor before release. This setting cannot be changed using the connected Supabase project/database actions currently available.
 - A fresh Vercel Preview for the current release-prep commit is available after the preview-only Supabase environment override was corrected to `iseyjqytytbsdzshsqpz`; authenticated browser tests still need to be completed.
-- Real authenticated UI/API tests still require a fresh Preview and valid development test accounts for dealer, body shop, mechanic, rental, towing, employees, and customer portal roles. The current development database contains only one owner workspace (named `Prestige Auto Finance`, type `dealer`), so separate business-type identities have not been verified end-to-end.
+- Real authenticated UI/API tests still require a fresh Preview and valid development test accounts for dealer, body shop, mechanic, rental, towing, employees, and customer portal roles. The current development database contains only one owner workspace (named `Prestige Auto Finance Inc`, type `dealer`), so separate business-type identities have not been verified end-to-end.
 - Stripe checkout, customer portal, webhook signature handling, refunds, Resend delivery, and vendor integrations still require sandbox credentials and end-to-end requests. CI type-checking is not a substitute for live sandbox tests.
 - Reconcile the remote Supabase migration history with the repository's source-controlled migrations/baseline so a clean production project can be recreated deterministically.
 - iOS packaging, TestFlight, App Store metadata, privacy disclosures, and final mobile-device testing remain outstanding.
@@ -91,3 +91,33 @@ Keep PR #12 draft and unmerged. Keep Production deployments and Production Supab
 - CARFAX, AutoCheck, NMVTIS, RepairLink, auction, Stripe, and email provider workflows require authorized credentials and sandbox/live integration tests. No provider data access is implied by UI placeholders.
 - iOS/Android packaging, TestFlight/App Store requirements, privacy disclosures, and device testing remain.
 - Keep PR #12 draft and unmerged. Production Supabase and production Vercel remain untouched.
+
+## 2026-12-07 latest release QA checkpoint
+
+### Corrections completed in development
+- Added `organizations.is_founding_owner` through `20261207193812_add_founding_owner_access.sql`. The field defaults false and a database trigger blocks authenticated clients from self-assigning or changing the entitlement. Verified exactly one workspace is flagged: **Prestige Auto Finance Inc**. The other two Prestige organization records remain unflagged and untouched.
+- Added `public.user_preferences` through `20261207193203_create_user_preferences.sql`. Verified own-row SELECT/INSERT/UPDATE RLS, anon SELECT denied, and cross-user update blocked. Test data was rolled back.
+- Added `public.dealer_provider_connections` through `20261207193506_create_dealer_provider_connections.sql`. Verified organization-scoped reads, owner/admin-only request writes, staff write denial, cross-organization read isolation, and client-side attempts to mark a provider `connected` denied. Test data was rolled back.
+- Corrected the Vercel Preview environment overrides for `release-prep/founding-owner-access`, `mobile-app-foundation`, `feature/customer-vendor-integration-center`, and `feature/globalization-foundation` so their Preview builds target the designated development Supabase project `iseyjqytytbsdzshsqpz`. Production environment variables were not changed.
+- Updated owner naming in the Vendor Integration Center documentation and PR descriptions to **Prestige Auto Finance Inc**.
+- Added Android Capacitor dependency, Android debug build workflow, Android scanner module readiness check, and iOS/Android physical-device acceptance checklist on the mobile feature branch.
+
+### Local source validation
+These are local checks on the named feature branches, not authenticated browser tests or GitHub-hosted native build results:
+- `release-prep/founding-owner-access`: 37/37 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
+- `feature/customer-vendor-integration-center`: 35/35 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
+- `feature/globalization-foundation`: 48/48 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
+- `mobile-app-foundation`: 35/35 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
+
+### Current blockers — do not approve production
+- GitHub Actions iOS and Android workflow attempts ended in `startup_failure` before any job ran. The latest mobile branch has no current-head native build pass. The older iOS run passed on an earlier commit only.
+- Vercel returned HTTP 402 `api-deployments-free-per-day` after more than 100 deployments in the 24-hour period. A new Preview for the latest feature commits could not be created; the existing Preview is older than the current branch heads. Vercel reported a 24-hour retry window. Do not bypass this by changing billing or targeting production.
+- Supabase Auth leaked-password protection remains disabled. The connected Supabase project actions available here cannot change that Auth dashboard setting.
+- The Supabase advisor still reports 22 overlapping permissive-policy warnings and 121 unindexed foreign-key warnings. These need a table-by-table review; do not remove policies or add indexes blindly.
+- Only one development owner membership is present. Dedicated test identities for dealer, body shop, mechanic, rental, towing, employee, and customer roles have not been created or authenticated end-to-end.
+- Physical iPhone and Android camera/VIN tests, app signing, TestFlight, Play internal testing, store privacy disclosures, and store review are not complete.
+- CARFAX, AutoCheck, NMVTIS, RepairLink, auctions, Stripe, and email delivery still need provider credentials and real sandbox handshakes. The vendor table tracks onboarding requests only; it does not connect provider APIs or prove vendor data access.
+- Full historical migration reconciliation is still required before a clean production database can be reproduced. The latest feature migrations are source-controlled and applied to development, but not all historical feature schemas are present or verified.
+
+### Production safety
+Production Supabase schema/data, production Vercel deployment, live payment settings, and public domains remain unchanged. PRs #12, #14, #15, and #16 remain draft/unmerged. No App Store or Play Store submission has been made. Production launch remains **not approved** until every blocker above has evidence of a successful correction and re-test.
