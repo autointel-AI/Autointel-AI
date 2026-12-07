@@ -9,3 +9,11 @@ verify_jwt = false
 
 [functions.collision-damage-assessment]
 verify_jwt = true
+
+[functions.organization-employees]
+# OPTIONS preflight must reach the function; the handler validates bearer JWTs itself.
+verify_jwt = false
+
+[functions.parts-inventory]
+# OPTIONS preflight must reach the function; the handler validates bearer JWTs itself.
+verify_jwt = false
