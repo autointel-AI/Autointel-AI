@@ -151,9 +151,9 @@ test("signup and workspace setup support the platform's distinct automotive busi
 
 test("branch managers receive only assigned-branch time access with audited corrections", async () => {
   const source = await read("../src/EmployeeManagement.jsx");
-  const migration = await read("../supabase/migrations/20261203060000_branch_manager_scoped_time_access.sql");
-  const rpcBoundary = await read("../supabase/migrations/20261203061000_branch_manager_rpc_security_boundary.sql");
-  const assignmentAdmin = await read("../supabase/migrations/20261203062000_admin_manage_branch_manager_flags.sql");
+  const migration = await read("../supabase/migrations/20261207182444_branch_manager_scoped_time_access.sql");
+  const rpcBoundary = await read("../supabase/migrations/20261207182447_branch_manager_rpc_security_boundary.sql");
+  const assignmentAdmin = await read("../supabase/migrations/20261207182450_admin_manage_branch_manager_flags.sql");
   assert.match(source, /is_branch_manager/);
   assert.match(source, /setBranchManager/);
   assert.match(source, /entry\.user_id!==user\?\.id/);
@@ -493,7 +493,7 @@ test("collision damage intake stores private photos, analyzes them, and prepares
 test("employee accounts keep job titles separate from security roles", async () => {
   const employeeUi = await read("../src/EmployeeManagement.jsx");
   const employeeFunction = await read("../supabase/functions/organization-employees/index.ts");
-  const migration = await read("../supabase/migrations/20261204130000_employee_job_titles_and_role_profiles.sql");
+  const migration = await read("../supabase/migrations/20261207182256_employee_job_titles_and_role_profiles.sql");
   const app = await read("../src/App.jsx");
   const dashboard = await read("../src/WorkspaceDashboard.jsx");
   assert.match(employeeUi, /Each person gets their own email login/);
@@ -518,13 +518,13 @@ test("employee accounts keep job titles separate from security roles", async () 
 
 
 test("employee module permissions are enforced in navigation, database and Edge Functions", async () => {
-  const permissionMigration = await read("../supabase/migrations/20261204143000_employee_module_permissions.sql");
+  const permissionMigration = await read("../supabase/migrations/20261207182258_employee_module_permissions.sql");
   const mediaFinanceMigration = await read("../supabase/migrations/20261204144500_employee_permission_media_and_finance_gates.sql");
   const writeMigration = await read("../supabase/migrations/20261204150000_employee_permission_department_writes.sql");
   const vehicleWriteMigration = await read("../supabase/migrations/20261204151500_employee_vehicle_module_writes.sql");
   const serviceFinancePartsMigration = await read("../supabase/migrations/20261204153000_employee_permission_service_finance_and_parts_gates.sql");
-  const branchScopeMigration = await read("../supabase/migrations/20261204154500_employee_branch_scope_enforcement.sql");
-  const vehicleBranchMigration = await read("../supabase/migrations/20261204155000_employee_branch_scope_vehicle_children.sql");
+  const branchScopeMigration = await read("../supabase/migrations/20261207182455_employee_branch_scope_enforcement.sql");
+  const vehicleBranchMigration = await read("../supabase/migrations/20261207182501_employee_branch_scope_vehicle_children.sql");
   const financeBoundaryMigration = await read("../supabase/migrations/20261204160000_employee_finance_write_boundaries.sql");
   const branchManagerFlagMigration = await read("../supabase/migrations/20261204161000_keep_branch_manager_flag_time_only.sql");
   const partsManagerMigration = await read("../supabase/migrations/20261204163000_parts_manager_purchase_order_requests.sql");
@@ -757,7 +757,7 @@ test("founding owner access is permanent and excludes third-party vendor fees", 
 
 
 test("vehicle, appraisal, deal, and report access require branch and module permission guards", async () => {
-  const migration = await read("../supabase/migrations/20261206090000_restrict_vehicle_branch_permission_bypass.sql");
+  const migration = await read("../supabase/migrations/20261207182504_restrict_vehicle_branch_permission_bypass.sql");
 
   for (const policy of [
     "vehicles_release_select_guard",
