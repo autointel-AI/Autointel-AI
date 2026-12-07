@@ -56,6 +56,8 @@ test("multi-company accounts must explicitly select a workspace instead of takin
   assert.match(source, /onClick=\{\(\)=>selectWorkspace\(membership\)\}/);
   assert.doesNotMatch(source, /const firstMembership=m\?\.find\(x=>x\.organizations\)/);
   assert.match(source, /Switch company/);
+  assert.match(source, /const clearWorkspaceState=\(\)=>/);
+  assert.match(source, /clearWorkspaceState\(\);setOrg\(null\)/);
 });
 
 test("founding owners bypass subscription expiry for first-party AI modules", async () => {
