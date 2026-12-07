@@ -120,6 +120,7 @@ These are local checks on the named feature branches, not authenticated browser 
 - Physical iPhone and Android camera/VIN tests, app signing, TestFlight, Play internal testing, store privacy disclosures, and store review are not complete.
 - CARFAX, AutoCheck, NMVTIS, RepairLink, auctions, Stripe, and email delivery still need provider credentials and real sandbox handshakes. The vendor table tracks onboarding requests only; it does not connect provider APIs or prove vendor data access.
 - Full historical migration reconciliation is still required before a clean production database can be reproduced. The latest feature migrations are source-controlled and applied to development, but not all historical feature schemas are present or verified.
+- GitHub currently reports PR #12 and PR #15 as not mergeable; PR #14 and PR #16 are mergeable but remain draft. Resolve/reconcile the branch history and integrate the PRs in dependency order before release. No PR has been merged.
 
 ### Production safety
 Production Supabase schema/data, production Vercel deployment, live payment settings, and public domains remain unchanged. PRs #12, #14, #15, and #16 remain draft/unmerged. No App Store or Play Store submission has been made. Production launch remains **not approved** until every blocker above has evidence of a successful correction and re-test.
