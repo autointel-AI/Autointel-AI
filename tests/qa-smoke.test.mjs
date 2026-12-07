@@ -30,6 +30,17 @@ test("AI assistant authenticates the caller and verifies organization membership
   assert.match(source, /eq\("user_id",user\.id\)/);
 });
 
+test("multi-company accounts must explicitly select a workspace instead of taking the first membership", async () => {
+  const source = await read("../src/App.jsx");
+  assert.match(source, /const memberships=\(m\|\|\)\.filter\(x=>x\.organizations\?\.id\)/);
+  assert.match(source, /if\(memberships\.length>1\)\{setWorkspaceChoices\(memberships\)/);
+  assert.match(source, /Choose your company/);
+  assert.match(source, /workspaceChoices\.map\(\(membership\)/);
+  assert.match(source, /onClick=\{\(\)=>selectWorkspace\(membership\)\}/);
+  assert.doesNotMatch(source, /const firstMembership=m\?\.find\(x=>x\.organizations\)/);
+  assert.match(source, /Switch company/);
+});
+
 test("founding owners bypass subscription expiry for first-party AI modules", async () => {
   const source = await read("../api/autointel-ai-assistant.ts");
   assert.match(source, /const isFoundingOwner=Boolean\(organization\.is_founding_owner\)/);
