@@ -55,6 +55,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Build web app
+        env:
+          VITE_SUPABASE_URL: https://iseyjqytytbsdzshsqpz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_7oFM-gFp1giNdbVMPS4Fdg_bR7VxaAf
         run: npm run build
       - name: Run application smoke tests
         run: npm test
