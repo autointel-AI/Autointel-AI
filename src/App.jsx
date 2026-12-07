@@ -108,7 +108,7 @@ export default function App(){
  const activateWorkspace=async (membership,userId=user?.id)=>{
   const workspace=membership?.organizations;
   if(!workspace)return;
-  setLoading(true);setError("");setOrg(workspace);setOrgRole(membership.role||"");setOrgJobTitle(membership.job_title||(membership.role==="owner"?"Owner":membership.role==="admin"?"General Manager":"Employee"));setWorkspaceSelectionRequired(false);
+  setLoading(true);setError("");setData({customers:[],vehicles:[],repairs:[],estimates:[],rentals:[],towJobs:[],towDrivers:[],towTrucks:[],towProfiles:[],branches:[]});setOrg(workspace);setOrgRole(membership.role||"");setOrgJobTitle(membership.job_title||(membership.role==="owner"?"Owner":membership.role==="admin"?"General Manager":"Employee"));setWorkspaceSelectionRequired(false);
   try{const {data:permissionProfile,error:permissionError}=await supabase.from("organization_member_permissions").select("permissions").eq("organization_id",workspace.id).eq("user_id",userId).maybeSingle();if(permissionError)throw permissionError;setOrgPermissions(permissionProfile?.permissions||{});}catch(e){setOrg(null);setError(e.message||"Could not load workspace permissions.");}finally{setLoading(false);}
  };
  useEffect(()=>{(async()=>{
