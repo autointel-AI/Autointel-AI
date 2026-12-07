@@ -27,11 +27,11 @@ export default function WorkspaceNavigation({ section, onNavigate, orgType="deal
     ...group,
     items: group.items.filter(([id]) => {
       if (group.label === "OWNER TOOLS" && !ownerOrAdmin && permissions?.manage_team !== true && permissions?.financials !== true && permissions?.reports !== true) return false;
-      if (["settings","ai_studio","executive","acquisition_sales","appraisal_pricing","integrations"].includes(id) && !ownerOrAdmin) return false;
+      if (["settings","ai_studio","executive","acquisition_sales","appraisal_pricing"].includes(id) && !ownerOrAdmin) return false;
       if (["collections","profit_leaks"].includes(id) && !owner) return false;
       if (["finance","accounts"].includes(id) && !owner && permissions?.financials !== true) return false;
       const ownerExtras = ["executive","profit_leaks","finance","accounts","collections","team","data_import","ai_studio"];
-      if (allowed && !allowed.has(id) && !(owner && ownerExtras.includes(id)) && !(id === "team" && (ownerOrAdmin || permissions?.manage_team === true)) && !(["finance","accounts"].includes(id) && permissions?.financials === true)) return false;
+      if (allowed && !allowed.has(id) && id !== "integrations" && !(owner && ownerExtras.includes(id)) && !(id === "team" && (ownerOrAdmin || permissions?.manage_team === true)) && !(["finance","accounts"].includes(id) && permissions?.financials === true)) return false;
       if (role === "admin" && ["finance","accounts","collections","profit_leaks","subscriptions"].includes(id)) return false;
       if (!owner) {
         const required = permissionFor[id];
