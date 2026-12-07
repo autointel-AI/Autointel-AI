@@ -46,7 +46,7 @@ No production migrations, Edge Function deployments, secret changes, domain chan
 - Founding-owner access bypasses the 30-day trial/subscription gate for first-party AutoIntel platform modules and service add-ons, including AI Copilot Advanced.
 - Third-party software integrations remain subject to vendor licensing, credentials, and fees; founding-owner status does not grant vendor data rights.
 - The web app, Subscription Center, and AI Copilot API must all honor the same founding-owner rule.
-- The `release-prep/founding-owner-access` Vercel Preview is explicitly overridden to use development Supabase project `nucesjqlrtejvotqyhch` only. Do not test this branch against the global production environment.
+- The `release-prep/founding-owner-access` Vercel Preview is explicitly overridden to use the designated AutoIntel development Supabase project `iseyjqytytbsdzshsqpz` only. The separate personal project `nucesjqlrtejvotqyhch` must not be used or modified. Do not test this branch against the global production environment.
 - Required manual verification: sign in with the Prestige Automotive development owner account, confirm first-party modules remain accessible, and submit an AI Copilot business-overview prompt. Do not simulate trial expiry by changing the live development owner's subscription dates.
 
 ## 2026-12-06 release verification update
@@ -62,7 +62,7 @@ No production migrations, Edge Function deployments, secret changes, domain chan
 
 ### Remaining release blockers
 - Supabase Auth leaked-password protection is still disabled. Enable it in the development project's Auth password-security settings and re-run the security advisor before release. This setting cannot be changed using the connected Supabase project/database actions currently available.
-- A fresh Vercel Preview for the current release-prep commit remains blocked by the team's daily deployment-rate limit. Do not use the older READY preview; it does not contain the current fixes.
+- A fresh Vercel Preview for the current release-prep commit is available after the preview-only Supabase environment override was corrected to `iseyjqytytbsdzshsqpz`; authenticated browser tests still need to be completed.
 - Real authenticated UI/API tests still require a fresh Preview and valid development test accounts for dealer, body shop, mechanic, rental, towing, employees, and customer portal roles. The current development database contains only one owner workspace (named `Prestige Auto Finance`, type `dealer`), so separate business-type identities have not been verified end-to-end.
 - Stripe checkout, customer portal, webhook signature handling, refunds, Resend delivery, and vendor integrations still require sandbox credentials and end-to-end requests. CI type-checking is not a substitute for live sandbox tests.
 - Reconcile the remote Supabase migration history with the repository's source-controlled migrations/baseline so a clean production project can be recreated deterministically.
