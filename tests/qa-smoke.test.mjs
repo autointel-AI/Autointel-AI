@@ -30,6 +30,23 @@ test("AI assistant authenticates the caller and verifies organization membership
   assert.match(source, /eq\("user_id",user\.id\)/);
 });
 
+test("browser Edge Functions handle CORS preflight and validate bearer sessions internally", async () => {
+  const config = await read("../supabase/config.toml");
+  const employees = await read("../supabase/functions/organization-employees/index.ts");
+  const parts = await read("../supabase/functions/parts-inventory/index.ts");
+  for (const slug of ["organization-employees", "parts-inventory"]) {
+    assert.match(config, new RegExp(`\\[functions\\.${slug}\\][\\s\\S]*?verify_jwt = false`));
+  }
+  assert.match(employees, /req\.method === "OPTIONS"/);
+  assert.match(employees, /admin\.auth\.getUser\(token\)/);
+  assert.match(employees, /organization_memberships/);
+  assert.match(employees, /autointel-ai-r9ge-/);
+  assert.match(parts, /request\.method === "OPTIONS"/);
+  assert.match(parts, /admin\.auth\.getUser\(token\)/);
+  assert.match(parts, /organization_memberships/);
+  assert.match(parts, /autointel-ai-r9ge-/);
+});
+
 test("multi-company accounts must explicitly select a workspace instead of taking the first membership", async () => {
   const source = await read("../src/App.jsx");
   assert.match(source, /const memberships=\(m\|\|\)\.filter\(x=>x\.organizations\?\.id\)/);
