@@ -1,0 +1,29 @@
+name: Validate AutoIntel
+
+on:
+  pull_request:
+    branches:
+      - feature/customer-vendor-integration-center
+  push:
+    branches:
+      - feature/globalization-foundation
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-package-lock
+      - name: Run automated tests
+        run: npm test
+      - name: Build production bundle
+        run: npm run build
