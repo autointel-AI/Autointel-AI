@@ -36,6 +36,7 @@ test("persists an individual locale using the user preference key", () => {
   };
   assert.equal(saveUserLocale("pt-BR", storage), "pt");
   assert.equal(readUserLocale(storage), "pt");
+  assert.equal(readUserLocale({ getItem: () => null }), null);
   assert.equal(values.has(USER_LOCALE_STORAGE_KEY), true);
 });
 
