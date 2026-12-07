@@ -4,26 +4,14 @@ const gold="#d4af37";
 const panel={background:"#151515",border:"1px solid #57451d",borderRadius:12,padding:16};
 const statusText={not_connected:"Not connected",requested:"Request submitted",approval_pending:"Vendor approval required",sandbox_testing:"Sandbox testing",connected:"Connected",paused:"Paused",rejected:"Not approved"};
 const catalog=[
- {key:"carfax",name:"CARFAX for Dealers",types:["dealer"],category:"Vehicle history",method:"Vendor account + approved dealer integration",url:"https://www.carfaxonline.com/"},
- {key:"autocheck",name:"AutoCheck",types:["dealer"],category:"Vehicle history",method:"Vendor account + approved integration",url:"https://www.autocheck.com/members/gateway.do"},
- {key:"nmvtis",name:"NMVTIS report provider",types:["dealer","body_shop"],category:"Title & brand history",method:"Authorized NMVTIS data provider"},
- {key:"blackbook",name:"Black Book",types:["dealer"],category:"Valuation",method:"Licensed data/API access"},
- {key:"kbb",name:"Kelley Blue Book",types:["dealer"],category:"Valuation",method:"Licensed data/API access"},
- {key:"vauto",name:"vAuto",types:["dealer"],category:"Inventory & pricing",method:"Approved partner access"},
- {key:"ccc_one",name:"CCC ONE",types:["body_shop"],category:"Estimating & claims",method:"Approved partner/API access"},
- {key:"mitchell",name:"Mitchell",types:["body_shop","mechanic_shop"],category:"Estimating & repair information",method:"Licensed partner access"},
- {key:"repairlink",name:"RepairLink Shop",types:["dealer","body_shop","mechanic_shop"],category:"Parts sourcing",method:"OEConnection approval + account"},
- {key:"partstech",name:"PartsTech",types:["dealer","body_shop","mechanic_shop"],category:"Parts sourcing",method:"Partner approval + sandbox"},
- {key:"nexpart",name:"Nexpart",types:["dealer","body_shop","mechanic_shop"],category:"Parts sourcing",method:"Partner approval + sandbox"},
- {key:"stripe",name:"Stripe",types:["dealer","body_shop","mechanic_shop","rental_company","fleet","towing_company"],category:"Payments",method:"Customer-owned Stripe account / Connect authorization"},
- {key:"resend",name:"Resend",types:["dealer","body_shop","mechanic_shop","rental_company","fleet","towing_company"],category:"Email delivery",method:"Customer-owned account or AutoIntel-managed delivery plan"},
- {key:"super_dispatch",name:"Super Dispatch",types:["dealer","towing_company"],category:"Transport & dispatch",method:"Partner API approval"},
- {key:"central_dispatch",name:"Central Dispatch",types:["dealer","towing_company"],category:"Transport & dispatch",method:"Partner API approval"},
- {key:"fleet_telematics",name:"Fleet / telematics provider",types:["rental_company","fleet","towing_company"],category:"Fleet operations",method:"Provider-specific authorization"}
+ {key:"carfax",name:"CARFAX for Dealers",types:["dealer"],category:"Vehicle history",method:"Customer-owned vendor account + approved dealer integration",url:"https://www.carfaxonline.com/"},
+ {key:"autocheck",name:"AutoCheck",types:["dealer"],category:"Vehicle history",method:"Customer-owned vendor account + approved integration",url:"https://www.autocheck.com/members/gateway.do"},
+ {key:"nmvtis",name:"NMVTIS title reports",types:["dealer","body_shop"],category:"Title & brand history",method:"Authorized NMVTIS data provider and licensed report access"},
+ {key:"repairlink",name:"RepairLink Shop",types:["dealer","body_shop","mechanic_shop"],category:"Parts sourcing",method:"OEConnection approval + customer-owned account",url:"https://www.repairlinkshop.com/Account/Login"}
 ];
 export default function VendorIntegrationCenter({supabase,org,user,role="staff",permissions={}}){
  const [records,setRecords]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(""),[notice,setNotice]=useState(""),[error,setError]=useState("");
- const canManage=["owner","admin"].includes(role)||permissions?.manage_integrations===true;
+ const canManage=["owner","admin"].includes(role);
  const orgType=org?.organization_type||"dealer";
  const providers=useMemo(()=>catalog.filter(p=>p.types.includes(orgType)),[orgType]);
  const load=useCallback(async()=>{
@@ -39,7 +27,7 @@ export default function VendorIntegrationCenter({supabase,org,user,role="staff",
   if(!canManage||!supabase||!org?.id)return;
   setBusy(provider.key);setNotice("");setError("");
   try{
-   const {error}=await supabase.from("dealer_provider_connections").upsert({organization_id:org.id,provider_key:provider.key,status:"requested",connection_mode:"partner_api",updated_at:new Date().toISOString()},{onConflict:"organization_id,provider_key"});
+   const {error}=await supabase.from("dealer_provider_connections").upsert({organization_id:org.id,provider_key:provider.key,status:"requested",connection_mode:"partner_api",created_by:user?.id||null,updated_by:user?.id||null,updated_at:new Date().toISOString()},{onConflict:"organization_id,provider_key"});
    if(error)throw error;
    setNotice(provider.name+" connection request saved. This is not yet an active or verified vendor connection.");
    await load();
