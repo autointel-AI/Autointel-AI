@@ -18,6 +18,12 @@ export default function LanguageSelector() {
   );
   const [syncState, setSyncState] = useState("loading");
 
+  const notifyLocaleChange = (nextLocale) => {
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(new CustomEvent("autointel-locale-change", { detail: nextLocale }));
+    }
+  };
+
   useEffect(() => {
     let active = true;
     applyLocaleToDocument(locale);
@@ -44,6 +50,7 @@ export default function LanguageSelector() {
           if (active) {
             setLocale(saved);
             applyLocaleToDocument(saved);
+            notifyLocaleChange(saved);
           }
         } else {
           const initial = locale;
@@ -69,6 +76,7 @@ export default function LanguageSelector() {
     const saved = saveUserLocale(nextLocale);
     setLocale(saved);
     applyLocaleToDocument(saved);
+    notifyLocaleChange(saved);
     setSyncState("saving");
 
     try {
