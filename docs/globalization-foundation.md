@@ -13,7 +13,7 @@ AutoIntel is a multi-country platform. A user's interface language is an individ
 - German (`de`)
 - Portuguese (`pt`)
 
-The locale foundation in `src/i18n/locale.mjs` normalizes language tags, selects a saved user locale before the browser locale, exposes text direction, persists a per-user preference, updates the document language/direction, and formats money using a supplied organization currency.
+The locale foundation in `src/i18n/locale.mjs` normalizes language tags, selects a saved user locale before the browser locale, exposes text direction, caches a per-user preference locally, updates the document language/direction, and formats money using a supplied organization currency. The authenticated workspace language selector now reads and writes the user's cloud preference.
 
 ## Preference and configuration boundaries
 
@@ -33,7 +33,7 @@ A user's language selection must never change the organization's currency, tax s
 
 ## Account and device behavior
 
-The user's locale preference must be stored against the authenticated user profile in the database. Browser storage may be used as a fast local cache only. On sign-in, the profile preference is authoritative and should synchronize across devices. For a user without a saved preference, use the browser language when supported, otherwise English.
+The user's locale preference is stored in `public.user_preferences`, keyed only by the authenticated `auth.users.id`. Browser storage is a fast local cache. On sign-in, the cloud preference is authoritative and synchronizes across devices. For a user without a saved preference, the supported browser language is used and saved to the cloud.
 
 ## Security and rollout
 
@@ -46,4 +46,6 @@ The user's locale preference must be stored against the authenticated user profi
 
 ## Implementation status
 
-This commit adds a tested locale utility foundation and this product specification. It does not yet translate the application UI, add the profile database field, or provide a visible language selector. Those require integration work and database review before release.
+The visible language selector and cloud preference read/write flow are committed on `feature/globalization-foundation`. The `user_preferences` table and own-row RLS policies have been provisioned and verified on the isolated Supabase preview project (`nucesjqlrtejvotqyhch`) only. Production Supabase was not changed. The table grants Data API access only to `authenticated`; `anon` and `public` privileges are revoked. Policies restrict SELECT, INSERT, UPDATE, and DELETE to `(select auth.uid()) = user_id`, with UPDATE also enforcing the same condition in `WITH CHECK`.
+
+Before production rollout, create and review a formal Supabase migration using the Supabase CLI, apply it to the intended environment, and verify the policy behavior with authenticated test accounts. This work has not been applied to production. Automated locale tests and the application build still need to be executed. The selector changes document language and direction, but most app copy is still English; full translation is a separate milestone.
