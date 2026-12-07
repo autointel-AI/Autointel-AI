@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build web application
+        env:
+          VITE_SUPABASE_URL: https://iseyjqytytbsdzshsqpz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_7oFM-gFp1giNdbVMPS4Fdg_bR7VxaAf
         run: npm run build
       - name: Run application tests
         run: npm test
