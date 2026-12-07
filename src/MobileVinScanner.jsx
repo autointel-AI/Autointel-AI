@@ -16,6 +16,16 @@ export default function MobileVinScanner({onScan}){
   if(Capacitor.isNativePlatform()){
    try{
     const {BarcodeScanner,BarcodeFormat,LensFacing}=await import("@capacitor-mlkit/barcode-scanning");
+    const {supported}=await BarcodeScanner.isSupported();
+    if(!supported)throw new Error("This device does not support the native barcode scanner. Enter the VIN manually.");
+    if(Capacitor.getPlatform()==="android"){
+     const {available}=await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
+     if(!available){
+      await BarcodeScanner.installGoogleBarcodeScannerModule();
+      setCameraError("Google's barcode scanner module is being installed by Google Play Services. When installation finishes, tap Open camera scanner again, or enter the VIN manually.");
+      return;
+     }
+    }
     const {barcodes=[]}=await BarcodeScanner.scan({formats:[BarcodeFormat.Code39,BarcodeFormat.Code128],lensFacing:LensFacing.Back});
     const found=barcodes.map(item=>(item.rawValue||item.displayValue||"").replace(/[^A-Z0-9]/gi,"").toUpperCase()).find(validVin);
     if(found){setVin(found);setCameraError("");}
