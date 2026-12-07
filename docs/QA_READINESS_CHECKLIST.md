@@ -108,6 +108,7 @@ These are local checks on the named feature branches, not authenticated browser 
 - `feature/customer-vendor-integration-center`: 35/35 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
 - `feature/globalization-foundation`: 48/48 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
 - `mobile-app-foundation`: 35/35 tests passed; Vite build passed; npm audit high threshold reported 0 vulnerabilities.
+- Headless Chromium smoke test on the mobile feature branch rendered the sign-in screen, confirmed the expected Supabase Auth invalid-credentials response using a reserved `.invalid` test address, and rendered all six supported business-type options on signup. No browser page/console errors. This does not validate a successful authenticated login or business dashboard.
 
 ### Current blockers — do not approve production
 - GitHub Actions iOS and Android workflow attempts ended in `startup_failure` before any job ran. A local Android native build has since passed on the current mobile feature branch: Capacitor synced the camera and ML Kit plugins, Gradle `assembleDebug` succeeded, and the 29 MB debug APK was verified to bundle only the designated development Supabase host. This is an unsigned debug artifact, not a device test or store build. The older iOS run passed on an earlier commit only; a current-head iOS Simulator build remains unverified.
