@@ -117,14 +117,19 @@ export default function AuthGate({ children }) {
       return;
     }
     setBusy(true);
-    const { error: resendError } = await supabase.auth.resend({
-      type: "signup",
-      email: email.trim(),
-      options: { emailRedirectTo: getAuthRedirectUrl() },
-    });
-    setBusy(false);
-    if (resendError) setError(resendError.message);
-    else setMessage("If confirmation is still required, a new link has been requested.");
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+        options: { emailRedirectTo: getAuthRedirectUrl() },
+      });
+      if (resendError) throw resendError;
+      setMessage("If confirmation is still required, a new link has been requested.");
+    } catch (err) {
+      setError(err?.message || "Could not request a confirmation email. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const signOut = async () => {
