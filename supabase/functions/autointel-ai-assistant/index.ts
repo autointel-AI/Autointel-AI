@@ -1,15 +1,32 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
-const corsHeaders = {
+const allowedOrigins = new Set([
+  "https://autointel-ai.online",
+  "https://www.autointel-ai.online",
+]);
+const isAllowedOrigin = (origin: string | null) => {
+  if (!origin) return false;
+  try {
+    const parsed = new URL(origin);
+    const host = parsed.hostname.toLowerCase();
+    return parsed.protocol === "https:" && (
+      allowedOrigins.has(parsed.origin) ||
+      host === "autointel-ai-r9ge.vercel.app" ||
+      (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app"))
+    );
+  } catch {
+    return false;
+  }
+};
+const headersFor = (origin: string | null) => ({
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin! : "https://autointel-ai.online",
   "Vary": "Origin",
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+});
+const json = (body: unknown, status = 200, origin: string | null = null) =>
+  new Response(JSON.stringify(body), { status, headers: { ...headersFor(origin), "Content-Type": "application/json" } });
 
 const modulePermissionMap: Record<string, string[]> = {
   dealer_management: ["vehicles","customers","sales"],
@@ -31,20 +48,23 @@ const safeRows = (rows: any[], fields: string[]) =>
   (rows || []).map((row) => Object.fromEntries(fields.filter((key) => row[key] !== undefined).map((key) => [key, row[key]])));
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const origin = req.headers.get("origin");
+  const respond = (body: unknown, status = 200) => json(body, status, origin);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: headersFor(origin) });
+  if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed." }, 403);
+  if (req.method !== "POST") return respond({ error: "Method not allowed." }, 405);
 
   const gatewayKey = Deno.env.get("AI_GATEWAY_API_KEY");
-  if (!gatewayKey) return json({
+  if (!gatewayKey) return respond({
     error: "AutoIntel AI is built but not connected to its model provider yet. Add AI_GATEWAY_API_KEY to Supabase Edge Function secrets to activate responses."
   }, 503);
 
   const authorization = req.headers.get("Authorization") || "";
-  if (!authorization.startsWith("Bearer ")) return json({ error: "Sign in to use AutoIntel AI." }, 401);
+  if (!authorization.startsWith("Bearer ")) return respond({ error: "Sign in to use AutoIntel AI." }, 401);
   const token = authorization.slice(7);
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-  if (!supabaseUrl || !anonKey) return json({ error: "The AI service is missing its Supabase configuration." }, 500);
+  if (!supabaseUrl || !anonKey) return respond({ error: "The AI service is missing its Supabase configuration." }, 500);
 
   const db = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${token}` } },
@@ -53,15 +73,15 @@ Deno.serve(async (req: Request) => {
 
   try {
     const { data: authData, error: authError } = await db.auth.getUser(token);
-    if (authError || !authData.user) return json({ error: "Your session is invalid or expired. Please sign in again." }, 401);
+    if (authError || !authData.user) return respond({ error: "Your session is invalid or expired. Please sign in again." }, 401);
     const user = authData.user;
 
     const body = await req.json().catch(() => ({}));
     const organizationId = typeof body.organizationId === "string" ? body.organizationId : "";
     const question = typeof body.question === "string" ? body.question.trim() : "";
     let conversationId = typeof body.conversationId === "string" ? body.conversationId : null;
-    if (!organizationId || !question) return json({ error: "A workspace and question are required." }, 400);
-    if (question.length > 8000) return json({ error: "Please keep each question under 8,000 characters." }, 413);
+    if (!organizationId || !question) return respond({ error: "A workspace and question are required." }, 400);
+    if (question.length > 8000) return respond({ error: "Please keep each question under 8,000 characters." }, 413);
 
     const { data: membership, error: membershipError } = await db
       .from("organization_memberships")
@@ -69,14 +89,14 @@ Deno.serve(async (req: Request) => {
       .eq("organization_id", organizationId)
       .eq("user_id", user.id)
       .maybeSingle();
-    if (membershipError || !membership) return json({ error: "You do not have access to this AutoIntel workspace." }, 403);
+    if (membershipError || !membership) return respond({ error: "You do not have access to this AutoIntel workspace." }, 403);
 
     const role = String(membership.role || "staff");
     const orgName = (membership.organizations as any)?.name || "your dealership";
     const { data: employeeProfile, error: employeePermissionError } = await db
       .from("organization_member_permissions").select("permissions")
       .eq("organization_id", organizationId).eq("user_id", user.id).maybeSingle();
-    if (employeePermissionError) return json({ error: "Could not verify your employee module permissions." }, 500);
+    if (employeePermissionError) return respond({ error: "Could not verify your employee module permissions." }, 500);
     const employeePermissions: Record<string, boolean> = employeeProfile?.permissions || {};
     if (role === "owner") Object.assign(employeePermissions, Object.fromEntries(Object.keys(modulePermissionMap).flatMap(module => modulePermissionMap[module]).map(key => [key,true])));
     if (role === "admin") {
@@ -86,23 +106,23 @@ Deno.serve(async (req: Request) => {
     const roleModules = ["owner","admin"].includes(role)
       ? allAssistantModules.filter(module => module !== "finance_management" || role === "owner")
       : Object.entries(modulePermissionMap).filter(([module, keys]) => keys.some(key => employeePermissions[key] === true)).map(([module]) => module);
-    if (!roleModules.length) return json({ error: "Your employee profile does not include AI assistant access." }, 403);
+    if (!roleModules.length) return respond({ error: "Your employee profile does not include AI assistant access." }, 403);
 
     const { data: profile, error: profileError } = await db
       .from("ai_agent_profiles").select("*").eq("organization_id", organizationId).maybeSingle();
-    if (profileError) return json({ error: "Could not load the dealership AI settings." }, 500);
-    if (profile?.enabled === false) return json({ error: "The dealership administrator has disabled the AI assistant." }, 403);
+    if (profileError) return respond({ error: "Could not load the dealership AI settings." }, 500);
+    if (profile?.enabled === false) return respond({ error: "The dealership administrator has disabled the AI assistant." }, 403);
 
     const configuredModules = Array.isArray(profile?.allowed_modules)
       ? profile.allowed_modules.map(String)
       : roleModules;
     const allowed = roleModules.filter((module) => configuredModules.includes(module));
-    if (!allowed.length) return json({ error: "The AI assistant has no modules enabled for your role." }, 403);
+    if (!allowed.length) return respond({ error: "The AI assistant has no modules enabled for your role." }, 403);
 
     if (conversationId) {
       const { data: existing, error } = await db.from("ai_conversations").select("id")
         .eq("id", conversationId).eq("organization_id", organizationId).maybeSingle();
-      if (error || !existing) return json({ error: "That conversation is unavailable in this workspace." }, 404);
+      if (error || !existing) return respond({ error: "That conversation is unavailable in this workspace." }, 404);
     } else {
       const { data: created, error } = await db.from("ai_conversations").insert({
         organization_id: organizationId, channel: "web", direction: "internal",
@@ -110,7 +130,7 @@ Deno.serve(async (req: Request) => {
         subject: question.slice(0, 100), created_by: user.id,
         metadata: { assistant: profile?.agent_name || "AutoIntel AI Assistant" },
       }).select("id").single();
-      if (error || !created) return json({ error: "Could not start an AI conversation." }, 500);
+      if (error || !created) return respond({ error: "Could not start an AI conversation." }, 500);
       conversationId = created.id;
     }
 
@@ -118,7 +138,7 @@ Deno.serve(async (req: Request) => {
       organization_id: organizationId, conversation_id: conversationId,
       role: "user", content: question,
     });
-    if (userMessageError) return json({ error: "Could not save your message." }, 500);
+    if (userMessageError) return respond({ error: "Could not save your message." }, 500);
 
     const snapshots: Record<string, unknown> = {};
     const jobs: Promise<void>[] = [];
@@ -204,12 +224,12 @@ ${JSON.stringify(snapshots).slice(0, 24000)}`;
         organization_id: organizationId, user_id: user.id, conversation_id: conversationId,
         model, request_status: "failed",
       });
-      return json({ error: response.status === 401 ? "AI Gateway authentication failed. Check the AI_GATEWAY_API_KEY secret." : "The AI model provider could not complete this request. Please try again." }, 502);
+      return respond({ error: response.status === 401 ? "AI Gateway authentication failed. Check the AI_GATEWAY_API_KEY secret." : "The AI model provider could not complete this request. Please try again." }, 502);
     }
 
     const result = await response.json();
     const answer = result?.choices?.[0]?.message?.content;
-    if (typeof answer !== "string" || !answer.trim()) return json({ error: "The AI provider returned an empty response. Please try again." }, 502);
+    if (typeof answer !== "string" || !answer.trim()) return respond({ error: "The AI provider returned an empty response. Please try again." }, 502);
 
     const usage = result.usage || {};
     const { error: assistantMessageError } = await db.from("ai_messages").insert({
@@ -225,9 +245,9 @@ ${JSON.stringify(snapshots).slice(0, 24000)}`;
       total_tokens: usage.total_tokens || 0, request_status: "success",
     });
 
-    return json({ answer, conversationId, model, usage: { inputTokens: usage.prompt_tokens || 0, outputTokens: usage.completion_tokens || 0 } });
+    return respond({ answer, conversationId, model, usage: { inputTokens: usage.prompt_tokens || 0, outputTokens: usage.completion_tokens || 0 } });
   } catch (error) {
     console.error("AutoIntel AI request failed", error);
-    return json({ error: error instanceof Error ? error.message : "The AI assistant encountered an unexpected error." }, 500);
+    return respond({ error: error instanceof Error ? error.message : "The AI assistant encountered an unexpected error." }, 500);
   }
 });
