@@ -32,7 +32,8 @@ export function saveUserLocale(locale, storage = globalThis.localStorage) {
 }
 
 export function readUserLocale(storage = globalThis.localStorage) {
-  return normalizeLocale(storage?.getItem(USER_LOCALE_STORAGE_KEY));
+  const saved = storage?.getItem(USER_LOCALE_STORAGE_KEY);
+  return saved ? normalizeLocale(saved) : null;
 }
 
 export function applyLocaleToDocument(locale, documentObject = globalThis.document) {
