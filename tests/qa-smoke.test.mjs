@@ -49,7 +49,7 @@ test("browser Edge Functions handle CORS preflight and validate bearer sessions 
 
 test("multi-company accounts must explicitly select a workspace instead of taking the first membership", async () => {
   const source = await read("../src/App.jsx");
-  assert.match(source, /const memberships=\(m\|\|\)\.filter\(x=>x\.organizations\?\.id\)/);
+  assert.ok(source.includes("const memberships=(m||[]).filter(x=>x.organizations?.id);"));
   assert.match(source, /if\(memberships\.length>1\)\{setWorkspaceChoices\(memberships\)/);
   assert.match(source, /Choose your company/);
   assert.match(source, /workspaceChoices\.map\(\(membership\)/);
