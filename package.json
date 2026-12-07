@@ -8,8 +8,11 @@
     "preview": "vite preview",
     "test": "node --test",
     "cap:sync": "cap sync ios",
+    "cap:sync:android": "cap sync android",
     "cap:open:ios": "cap open ios",
-    "ios:build": "npm run build && cap sync ios"
+    "cap:open:android": "cap open android",
+    "ios:build": "npm run build && cap sync ios",
+    "android:build": "npm run build && cap sync android"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.57.4",
@@ -19,6 +22,7 @@
     "@vercel/oidc": "^5.0.0",
     "@capacitor/core": "^7.4.3",
     "@capacitor/ios": "^7.4.3",
+    "@capacitor/android": "^7.4.3",
     "@capacitor/camera": "^7.0.2",
     "@capacitor-mlkit/barcode-scanning": "7.0.0"
   },
