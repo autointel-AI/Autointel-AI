@@ -46,7 +46,7 @@ export default function LanguageSelector() {
             applyLocaleToDocument(saved);
           }
         } else {
-          const initial = readUserLocale();
+          const initial = locale;
           const { error: saveError } = await supabase
             .from("user_preferences")
             .upsert(
