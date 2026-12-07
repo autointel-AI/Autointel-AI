@@ -804,3 +804,13 @@ test("all deployed billing and supplier Edge Functions are source-controlled and
     assert.ok(workflow.includes(`supabase/functions/${slug}/index.ts`), `Missing CI type-check for ${slug}`);
   }
 });
+
+
+test("founding owner entitlement is database-backed and client immutable", async () => {
+  const migration = await read("../supabase/migrations/20261207193812_add_founding_owner_access.sql");
+  assert.match(migration, /is_founding_owner boolean not null default false/);
+  assert.match(migration, /guard_founding_owner_flag/);
+  assert.match(migration, /auth\.role\(\)/);
+  assert.match(migration, /before insert or update of is_founding_owner/i);
+  assert.match(migration, /Prestige Auto Finance Inc/);
+});
