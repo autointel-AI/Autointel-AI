@@ -823,7 +823,7 @@ test("VIN history providers are visible on valid VIN entry without claiming unau
   for (const label of ["CARFAX for Dealers", "AutoCheck", "NMVTIS title reports"]) {
     assert.ok(providers.includes(label), `Missing visible history provider: ${label}`);
   }
-  assert.match(providers, /https:\\/\\/vehiclehistory\\.bja\\.ojp\\.gov\\/nmvtis_vehiclehistory/);
+  assert.ok(providers.includes("https://vehiclehistory.bja.ojp.gov/nmvtis_vehiclehistory"));
   assert.match(providers, /Each provider uses the dealership's own authorized account/);
   assert.match(providers, /require OEConnection approval/);
 });
