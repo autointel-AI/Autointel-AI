@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { getPasswordPolicyError } from "./lib/passwordPolicy.js";
+import { getPasswordPolicyError } from "./lib/passwordPolicy.mjs";
 
 // Never send production users to a developer's local machine after email verification.
 const getAuthRedirectUrl = () => {
