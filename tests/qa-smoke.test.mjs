@@ -827,3 +827,16 @@ test("mobile VIN scanner uses the native Capacitor camera plugin with a manual-e
   assert.match(scanner, /Enter or scan 17-character VIN/);
   assert.doesNotMatch(scanner, /window\.BarcodeDetector/);
 });
+
+test("VIN history providers are visible on valid VIN entry without claiming unauthorized live data", async () => {
+  const app = await read("../src/App.jsx");
+  const providers = await read("../src/ProviderAccessPanels.jsx");
+  assert.ok(app.includes('/^[A-HJ-NPR-Z0-9]{17}$/'), "history providers must require a valid 17-character VIN");
+  assert.ok(app.includes("VehicleHistoryAccess vehicle={{vin:vin.trim().toUpperCase()}}"));
+  for (const label of ["CARFAX for Dealers", "AutoCheck", "NMVTIS title reports"]) {
+    assert.ok(providers.includes(label), `Missing visible history provider: ${label}`);
+  }
+  assert.ok(providers.includes("https://vehiclehistory.bja.ojp.gov/nmvtis_vehiclehistory"));
+  assert.match(providers, /Each provider uses the dealership's own authorized account/);
+  assert.match(providers, /require OEConnection approval/);
+});
