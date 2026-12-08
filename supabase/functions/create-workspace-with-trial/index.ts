@@ -12,6 +12,7 @@ const isAllowedOrigin = (origin: string | null) => {
     return parsed.protocol === "https:" && (
       allowedOrigins.has(parsed.origin) ||
       host === "autointel-ai-r9ge.vercel.app" ||
+      (host.startsWith("autointel-ai-mgqr-") && host.endsWith("-auto-29e4.vercel.app")) ||
       (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app"))
     );
   } catch {
@@ -88,7 +89,7 @@ Deno.serve(async (request: Request) => {
     const { data: trialPlan, error: planError } = await admin
       .from("subscription_plans")
       .select("id,trial_days")
-      .eq("plan_code", "autointel_30_day_trial")
+      .eq("plan_code", "business")
       .eq("is_active", true)
       .maybeSingle();
     if (planError || !trialPlan) {
