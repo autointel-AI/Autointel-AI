@@ -6,16 +6,20 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "ios:sync": "npm run build && cap sync ios"
   },
   "dependencies": {
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
     "@supabase/supabase-js": "2.57.4",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "@vercel/oidc": "^5.0.0",
     "lucide-react": "^0.468.0",
-    "@vercel/oidc": "^5.0.0"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "vite": "^6.0.5"
   }
