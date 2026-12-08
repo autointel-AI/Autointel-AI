@@ -36,6 +36,10 @@ jobs:
         run: npm run build
       - name: Generate native iOS project
         run: npx cap add ios --packagemanager SPM
+      - name: Configure iOS camera permission
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription AutoIntel AI uses the camera to scan vehicle VIN barcodes." "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string AutoIntel AI uses the camera to scan vehicle VIN barcodes." "$PLIST"
       - name: Sync web assets and native dependencies
         run: npx cap sync ios
       - name: Build iOS Simulator app
