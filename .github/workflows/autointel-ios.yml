@@ -33,6 +33,9 @@ jobs:
       - name: Run application tests
         run: npm test
       - name: Build web assets
+        env:
+          VITE_SUPABASE_URL: https://iseyjqytytbsdzshsqpz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_7oFM-gFp1giNdbVMPS4Fdg_bR7VxaAf
         run: npm run build
       - name: Generate native iOS project
         run: npx cap add ios --packagemanager SPM
