@@ -126,7 +126,7 @@ export default function App(){
    if(supportedTypes.includes(requestedType))setOrgType(requestedType);
    const requestedCompany=a.user.user_metadata?.company_name;
    if(typeof requestedCompany==="string"&&requestedCompany.trim())setOrgName(requestedCompany.trim());
-   const hasEmployeeInvite=Boolean(a.user.user_metadata?.autointel_invitation_id);const {data:inviteResult,error:inviteError}=await supabase.functions.invoke("organization-employees",{body:{action:"accept"}});if(hasEmployeeInvite&&(inviteError||inviteResult?.error))throw new Error("Could not verify your employee invitation. Please refresh or contact your workspace owner.");
+   const hasEmployeeInvite=Boolean(a.user.user_metadata?.autointel_invitation_id);if(hasEmployeeInvite){const {data:inviteResult,error:inviteError}=await supabase.functions.invoke("organization-employees",{body:{action:"accept"}});if(inviteError||inviteResult?.error)throw new Error("Could not verify your employee invitation. Please refresh or contact your workspace owner.");}
    const {data:m,error:me}=await supabase.from("organization_memberships").select("organization_id,role,job_title,organizations(id,name,organization_type,subscription_enforcement_enabled,is_founding_owner)").eq("user_id",a.user.id).order("organization_id");
    if(me)throw me;const memberships=(m||[]).filter(x=>x.organizations?.id);if(memberships.length>1){setWorkspaceChoices(memberships);setOrg(null);setOrgRole("");setOrgJobTitle("Employee");setOrgPermissions({});}else if(memberships.length===1){setWorkspaceChoices([]);await selectWorkspace(memberships[0],a.user.id);}else{setWorkspaceChoices([]);setOrg(null);setOrgRole("");setOrgJobTitle("Employee");setOrgPermissions({});}
   }catch(e){setError(e.message);}finally{setLoading(false);}
