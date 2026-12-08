@@ -814,3 +814,16 @@ test("founding owner entitlement is database-backed and client immutable", async
   assert.match(migration, /before insert or update of is_founding_owner/i);
   assert.match(migration, /Prestige Auto Finance Inc/);
 });
+
+test("mobile VIN scanner uses the native Capacitor camera plugin with a manual-entry fallback", async () => {
+  const scanner = await read("../src/MobileVinScanner.jsx");
+  const packageJson = JSON.parse(await read("../package.json"));
+  assert.ok(packageJson.dependencies["@capacitor/android"], "Android Capacitor platform must be installed");
+  assert.equal(packageJson.dependencies["@capacitor/barcode-scanner"], "3.1.5");
+  assert.match(scanner, /CapacitorBarcodeScanner\.scanBarcode/);
+  assert.match(scanner, /CapacitorBarcodeScannerTypeHint\.ALL/);
+  assert.match(scanner, /CapacitorBarcodeScannerAndroidScanningLibrary\.ZXING/);
+  assert.match(scanner, /validVin\(found\)/);
+  assert.match(scanner, /Enter or scan 17-character VIN/);
+  assert.doesNotMatch(scanner, /window\.BarcodeDetector/);
+});
