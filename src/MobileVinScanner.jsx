@@ -5,12 +5,12 @@ const gold="#d4af37",panel={background:"#151515",border:"1px solid #57451d",bord
 const validVin=value=>/^[A-HJ-NPR-Z0-9]{17}$/.test(String(value||"").trim().toUpperCase());
 
 export default function MobileVinScanner({onScan}){
- const [vin,setVin]=useState(""),[cameraOpen,setCameraOpen]=useState(false),[cameraError,setCameraError]=useState(""),[busy,setBusy]=useState(false);
+ const [vin,setVin]=useState(""),[cameraOpen,setCameraOpen]=useState(false),[cameraError,setCameraError]=useState(""),[canOpenSettings,setCanOpenSettings]=useState(false),[busy,setBusy]=useState(false);
  const videoRef=useRef(null),streamRef=useRef(null),timerRef=useRef(null),detectorRef=useRef(null);
  useEffect(()=>()=>{if(timerRef.current)clearInterval(timerRef.current);if(streamRef.current)streamRef.current.getTracks().forEach(track=>track.stop());},[]);
  function stopCamera(){if(timerRef.current)clearInterval(timerRef.current);timerRef.current=null;if(streamRef.current)streamRef.current.getTracks().forEach(track=>track.stop());streamRef.current=null;detectorRef.current=null;setCameraOpen(false);}
  async function startCamera(){
-  setCameraError("");
+  setCameraError("");setCanOpenSettings(false);
   // Use the native ML Kit scanner in the iPhone app. Browser BarcodeDetector is
   // not consistently available in iOS Safari, so native builds must not depend on it.
   if(Capacitor.isNativePlatform()){
@@ -18,6 +18,18 @@ export default function MobileVinScanner({onScan}){
     const {BarcodeScanner,BarcodeFormat,LensFacing}=await import("@capacitor-mlkit/barcode-scanning");
     const {supported}=await BarcodeScanner.isSupported();
     if(!supported)throw new Error("This device does not support the native barcode scanner. Enter the VIN manually.");
+    // iOS requires an explicit camera authorization flow. Android uses the
+    // Google Play Services scanner below, which does not request CAMERA access.
+    if(Capacitor.getPlatform()==="ios"){
+     const current=await BarcodeScanner.checkPermissions();
+     if(current.camera!=="granted"){
+      const requested=await BarcodeScanner.requestPermissions();
+      if(requested.camera!=="granted"){
+       setCanOpenSettings(true);
+       throw new Error("Camera access is not enabled. Allow AutoIntel AI to use the camera in iPhone Settings, or enter the VIN manually.");
+      }
+     }
+    }
     if(Capacitor.getPlatform()==="android"){
      const {available}=await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
      if(!available){
@@ -55,6 +67,7 @@ export default function MobileVinScanner({onScan}){
   {cameraOpen&&<div style={{marginTop:12}}><video ref={videoRef} muted playsInline autoPlay style={{width:"100%",maxHeight:280,objectFit:"cover",background:"#000",borderRadius:9}}/><p style={{color:"#aaa",fontSize:11}}>Hold the VIN barcode steady inside the camera view. Scanning stops when a valid 17-character VIN is detected.</p><button type="button" onClick={stopCamera} style={{...button,background:"#302710",color:"#f0d477"}}>Stop camera</button></div>}
   <form onSubmit={submit} style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><input value={vin} onChange={e=>setVin(e.target.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g,"").slice(0,17))} autoCapitalize="characters" autoCorrect="off" spellCheck={false} inputMode="text" placeholder="Enter or scan 17-character VIN" aria-label="Vehicle identification number" style={{...field,flex:"1 1 230px"}}/><button disabled={busy} style={button}>{busy?"Looking up…":"Find vehicle & history"}</button></form>
   {cameraError&&<p role="alert" style={{color:"#ffb3a8",fontSize:12,marginBottom:0}}>{cameraError}</p>}
+  {canOpenSettings&&<button type="button" style={{...button,marginTop:8}} onClick={async()=>{try{const {BarcodeScanner}=await import("@capacitor-mlkit/barcode-scanning");await BarcodeScanner.openSettings();}catch(e){setCameraError(e.message||"Unable to open iPhone Settings. Open Settings manually and enable AutoIntel AI camera access.");}}}>Open iPhone Settings</button>}
   <p style={{color:"#777",fontSize:11,marginBottom:0}}>Native iPhone scanning uses the device camera and requests permission only when started. Browser scanning requires HTTPS and BarcodeDetector support. Manual VIN entry remains available on every phone.</p>
  </section>;
 }
