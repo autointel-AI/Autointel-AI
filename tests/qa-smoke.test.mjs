@@ -814,3 +814,16 @@ test("founding owner entitlement is database-backed and client immutable", async
   assert.match(migration, /before insert or update of is_founding_owner/i);
   assert.match(migration, /Prestige Auto Finance Inc/);
 });
+
+test("VIN history providers are visible on valid VIN entry without claiming unauthorized live data", async () => {
+  const app = await read("../src/App.jsx");
+  const providers = await read("../src/ProviderAccessPanels.jsx");
+  assert.ok(app.includes('/^[A-HJ-NPR-Z0-9]{17}$/'), "history providers must require a valid 17-character VIN");
+  assert.match(app, /section==="vin"[\\s\\S]*?VehicleHistoryAccess/);
+  for (const label of ["CARFAX for Dealers", "AutoCheck", "NMVTIS title reports"]) {
+    assert.ok(providers.includes(label), `Missing visible history provider: ${label}`);
+  }
+  assert.match(providers, /https:\\/\\/vehiclehistory\\.bja\\.ojp\\.gov\\/nmvtis_vehiclehistory/);
+  assert.match(providers, /Each provider uses the dealership's own authorized account/);
+  assert.match(providers, /require OEConnection approval/);
+});
