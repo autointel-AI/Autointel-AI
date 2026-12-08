@@ -879,3 +879,26 @@ test("employee and parts Edge Functions allow the configured preview host and va
     assert.ok(!source.includes('"Access-Control-Allow-Origin": "*"'));
   }
 });
+
+test("customer portal database policies remain linked-customer scoped and read-only", async () => {
+  const access = await read("../supabase/migrations/20261208030000_customer_portal_readonly_rls.sql");
+  const adjustments = await read("../supabase/migrations/20261208041200_customer_portal_adjustments_readonly.sql");
+  const updates = await read("../supabase/migrations/20261208042000_customer_repair_updates_and_portal_admin_select.sql");
+  const owner = await read("../supabase/migrations/20261208043000_founding_owner_module_rls_bypass.sql");
+  assert.ok(access.includes("private.is_customer_portal_customer"));
+  assert.ok(access.includes("private.is_customer_portal_document"));
+  assert.ok(access.includes("create policy member_permission_gate_customers_insert"));
+  assert.ok(access.includes("private.has_org_permission(organization_id, 'customers')"));
+  assert.ok(adjustments.includes("status = 'applied'"));
+  assert.ok(adjustments.includes("private.is_customer_portal_document"));
+  assert.ok(updates.includes("customer_repair_updates_scoped_select"));
+  assert.ok(updates.includes("customer_repair_updates_admin_insert"));
+  assert.ok(updates.includes("private.is_org_admin(organization_id)"));
+  assert.ok(owner.includes("if coalesce(founding_owner, false) then"));
+});
+
+test("customer portal preserves repair progress and initializes all empty-state collections", async () => {
+  const portal = await read("../src/CustomerPortal.jsx");
+  assert.ok(portal.includes("repairUpdates:repairUpdates||[]"));
+  assert.ok(portal.includes("else setRecords({customer:null,vehicles:[],repairs:[],repairUpdates:[],estimates:[],rentals:[],invoices:[],payments:[],links:[],adjustments:[],actions:[]})"));
+});
