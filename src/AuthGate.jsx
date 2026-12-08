@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { getPasswordPolicyError } from "./lib/passwordPolicy.mjs";
 
 // Never send production users to a developer's local machine after email verification.
 const getAuthRedirectUrl = () => {
@@ -67,6 +68,10 @@ export default function AuthGate({ children }) {
   const submit = async (event) => {
     event.preventDefault();
     clearNotices();
+    if (mode === "signup" || mode === "reset") {
+      const policyError = getPasswordPolicyError(mode === "signup" ? password : newPassword);
+      if (policyError) { setError(policyError); return; }
+    }
     setBusy(true);
     try {
       if (mode === "signup") {
@@ -165,11 +170,11 @@ export default function AuthGate({ children }) {
           </>}
           {(mode === "login" || mode === "signup") && <>
             <label style={styles.label}>Password</label>
-            <input style={styles.input} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required placeholder="At least 8 characters" />
+            <input style={styles.input} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={mode === "signup" ? 12 : undefined} required placeholder={mode === "signup" ? "12+ characters, upper/lowercase, number & symbol" : "Enter your password"} />
           </>}
           {mode === "reset" && <>
             <label style={styles.label}>New password</label>
-            <input style={styles.input} type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" />
+            <input style={styles.input} type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} autoComplete="new-password" minLength={12} required placeholder="12+ characters, upper/lowercase, number & symbol" />
           </>}
           {error && <div role="alert" style={styles.error}>{error}</div>}
           {message && <div role="status" style={styles.message}>{message}</div>}
