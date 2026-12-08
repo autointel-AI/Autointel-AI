@@ -848,3 +848,13 @@ test("VIN history providers are visible on valid VIN entry without claiming unau
   assert.match(providers, /Each provider uses the dealership's own authorized account/);
   assert.match(providers, /require OEConnection approval/);
 });
+
+test("multiple company memberships require an explicit workspace choice and clear prior company data", async () => {
+  const app = await read("../src/App.jsx");
+  assert.ok(app.includes("if(memberships.length>1){setWorkspaceChoices(memberships);setOrg(null);"));
+  assert.ok(app.includes("else if(memberships.length===1){setWorkspaceChoices([]);await selectWorkspace(memberships[0],a.user.id);}"));
+  assert.ok(app.includes("if(!org&&workspaceChoices.length)"));
+  assert.ok(app.includes("workspaceChoices.map((membership)=>"));
+  assert.ok(app.includes("setData({customers:[],vehicles:[],repairs:[],estimates:[],rentals:[],towJobs:[],towDrivers:[],towTrucks:[],towProfiles:[],branches:[]})"));
+  assert.ok(app.includes("clearWorkspaceState();setOrg(null);setSection(\"dashboard\")"));
+});
