@@ -822,4 +822,5 @@ test("customer portal empty state initializes repair updates without an undefine
     /else setRecords\(\{customer:null,vehicles:\[\],repairs:\[\],repairUpdates:\[\]/
   );
   assert.doesNotMatch(portal, /repairUpdates:repairUpdates\|\|\[\]/);
+  assert.match(portal, /repairUpdates:\[\],estimates:\[\],rentals:\[\],invoices:\[\],payments:\[\],links:\[\],adjustments:\[\],actions:\[\]/);
 });
