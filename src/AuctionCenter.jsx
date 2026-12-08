@@ -17,6 +17,7 @@ const money=v=>v==null?"—":Number(v).toLocaleString("en-US",{style:"currency",
 
 export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}){
  const [connections,setConnections]=useState([]),[inventory,setInventory]=useState([]),[search,setSearch]=useState(""),[auctionFilter,setAuctionFilter]=useState("all"),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[accountLabels,setAccountLabels]=useState({});
+ const [pendingImport,setPendingImport]=useState(null);
  const canManage=["owner","admin"].includes(role);
  const load=useCallback(async()=>{
   if(!org?.id)return;
@@ -38,10 +39,16 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
   setBusy(true);setError("");setMessage("");
   try{
    const prior=connectionMap[auction.key];
-   const payload={organization_id:org.id,auction_key:auction.key,auction_name:auction.name,status:"requested",connection_method:"provider_api",requested_by:user?.id||null,account_label:(accountLabels[auction.key]||"").trim()||null,enabled_for_search:true,updated_at:new Date().toISOString()};
-   const {error:e}=await supabase.from("dealer_auction_connections").upsert(payload,{onConflict:"organization_id,auction_key"});
-   if(e)throw e;
-   setMessage( prior ? "Your connection request has been updated." : "Connection request saved. AutoIntel will use the provider-approved connection process; no auction password was collected.");
+   const accountLabel=(accountLabels[auction.key]||"").trim()||null;
+   if(prior){
+    if(prior.status!=="requested")throw new Error("This auction connection is already being processed. Contact AutoIntel support to change its provider status.");
+    const {error:e}=await supabase.from("dealer_auction_connections").update({account_label:accountLabel,updated_at:new Date().toISOString()}).eq("id",prior.id).eq("organization_id",org.id);
+    if(e)throw e;
+   }else{
+    const {error:e}=await supabase.from("dealer_auction_connections").insert({organization_id:org.id,auction_key:auction.key,auction_name:auction.name,status:"requested",connection_method:"provider_api",requested_by:user?.id||null,account_label:accountLabel,enabled_for_search:true});
+    if(e)throw e;
+   }
+   setMessage(prior ? "Your pending connection request has been updated." : "Connection request saved. AutoIntel will use the provider-approved connection process; no auction password was collected.");
    await load();
   }catch(e){setError(e.message||"Could not submit the connection request.");}
   finally{setBusy(false);}
@@ -117,7 +124,7 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
       {canManage&&<label style={{fontSize:11,color:gold}}>Optional account nickname<input value={accountLabels[a.key]??row?.account_label??""} onChange={e=>setAccountLabels(s=>({...s,[a.key]:e.target.value}))} placeholder="e.g. Main dealership account" style={{...field,marginTop:5}}/></label>}
       <div style={{display:"flex",gap:7,flexWrap:"wrap",marginTop:"auto"}}>
        {a.url&&<a href={a.url} target="_blank" rel="noopener noreferrer" style={{color:"#f0d477",fontSize:11,padding:"8px 2px"}}>Auction website ↗</a>}
-       {canManage&&<button disabled={busy||["requested","approval_pending","sandbox_testing"].includes(status)} onClick={()=>requestConnection(a)} style={{...button,padding:"8px 10px",fontSize:11}}>{busy?"Saving…":status==="connected"?"Request changes":status==="rejected"?"Request review":"Connect my account"}</button>}
+       {canManage&&status!=="connected"&&<button disabled={busy||["requested","approval_pending","sandbox_testing"].includes(status)} onClick={()=>requestConnection(a)} style={{...button,padding:"8px 10px",fontSize:11}}>{busy?"Saving…":status==="rejected"?"Request review":"Connect my account"}</button>}
        {canManage&&row&&status==="connected"&&<button disabled={busy} onClick={()=>toggleSearch(a)} style={{background:"#1a1a1a",border:"1px solid #65501f",borderRadius:7,color:"#eee",padding:"8px 10px",fontSize:11}}>{row.enabled_for_search?"Included in search":"Excluded from search"}</button>}
       </div>
      </article>;

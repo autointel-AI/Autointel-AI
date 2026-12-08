@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
 const allowedOrigins = new Set(["https://autointel-ai.online","https://www.autointel-ai.online"]);
 const allowedPreviewHost = (host:string) => host === "autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app" ||
-  ((host.startsWith("autointel-ai-r9ge-") || host.startsWith("autointel-ai-git-")) && host.endsWith("-auto-29e4.vercel.app"));
+  ((host.startsWith("autointel-ai-r9ge-") || host.startsWith("autointel-ai-git-") || host.startsWith("autointel-ai-mgqr-")) && host.endsWith("-auto-29e4.vercel.app"));
 const isAllowedOrigin = (origin:string|null) => {
   if(!origin) return false;
   try { const u=new URL(origin); return u.protocol==="https:" && (allowedOrigins.has(u.origin)||allowedPreviewHost(u.hostname.toLowerCase())); } catch { return false; }

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - release-prep/founding-owner-access
+      - fix/preview-cors-trial-ready
   workflow_dispatch:
 
 permissions:
