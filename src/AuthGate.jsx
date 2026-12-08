@@ -170,7 +170,7 @@ export default function AuthGate({ children }) {
           </>}
           {(mode === "login" || mode === "signup") && <>
             <label style={styles.label}>Password</label>
-            <input style={styles.input} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required minLength={12} placeholder="12+ characters, upper/lowercase, number & symbol" />
+            <input style={styles.input} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={12} required placeholder="12+ characters, upper/lowercase, number & symbol" />
           </>}
           {mode === "reset" && <>
             <label style={styles.label}>New password</label>
