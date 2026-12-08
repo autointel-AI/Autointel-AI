@@ -858,3 +858,12 @@ test("multiple company memberships require an explicit workspace choice and clea
   assert.ok(app.includes("setData({customers:[],vehicles:[],repairs:[],estimates:[],rentals:[],towJobs:[],towDrivers:[],towTrucks:[],towProfiles:[],branches:[]})"));
   assert.ok(app.includes("clearWorkspaceState();setOrg(null);setSection(\"dashboard\")"));
 });
+
+test("provider connection requests satisfy authenticated owner/admin database policies", async () => {
+  const providers = await read("../src/ProviderAccessPanels.jsx");
+  assert.ok(providers.includes('supabase.from("dealer_provider_connections").insert('));
+  assert.ok(providers.includes("created_by:currentUser.id,updated_by:currentUser.id"));
+  assert.ok(providers.includes("supabase.auth.getUser()"));
+  assert.ok(providers.includes('status==="paused"||status==="rejected"'));
+  assert.ok(providers.includes('status==="approval_pending"||status==="sandbox_testing"'));
+});
