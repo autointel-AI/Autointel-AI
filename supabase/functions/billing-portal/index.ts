@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
 const allowedOrigins=new Set(["https://autointel-ai.online","https://www.autointel-ai.online"]);
-const previewHost=(h:string)=>h==="autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app"||((h.startsWith("autointel-ai-r9ge-")||h.startsWith("autointel-ai-git-"))&&h.endsWith("-auto-29e4.vercel.app"));
+const previewHost=(h:string)=>h==="autointel-ai-r9ge-3mba0kb9k-auto-29e4.vercel.app"||((h.startsWith("autointel-ai-r9ge-")||h.startsWith("autointel-ai-git-")||h.startsWith("autointel-ai-mgqr-"))&&h.endsWith("-auto-29e4.vercel.app"));
 const allowed=(o:string|null)=>{if(!o)return false;try{const u=new URL(o);return u.protocol==="https:"&&(allowedOrigins.has(u.origin)||previewHost(u.hostname.toLowerCase()));}catch{return false;}};
 const headers=(o:string|null)=>({"Access-Control-Allow-Origin":allowed(o)?o!:"https://autointel-ai.online","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Content-Type":"application/json"});
 const respond=(b:unknown,s=200,o:string|null=null)=>new Response(JSON.stringify(b),{status:s,headers:headers(o)});
