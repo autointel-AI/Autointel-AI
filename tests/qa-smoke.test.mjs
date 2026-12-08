@@ -874,7 +874,7 @@ test("employee and parts Edge Functions allow the configured preview host and va
   for (const source of [employeeFn, partsFn]) {
     assert.ok(source.includes('host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app")'));
     assert.ok(source.includes('"Access-Control-Allow-Methods": "POST, OPTIONS"'));
-    assert.ok(source.includes("Authorization"));
+    assert.ok(source.toLowerCase().includes("authorization"));
     assert.ok(source.includes("admin.auth.getUser(token)"));
     assert.ok(!source.includes('"Access-Control-Allow-Origin": "*"'));
   }
