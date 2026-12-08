@@ -79,10 +79,12 @@ jobs:
           import re
           path = Path('ios/App/Podfile')
           source = path.read_text()
-          updated, count = re.subn(r"^platform\\s+:ios,\\s+['\"][^'\"]+['\"]", "platform :ios, '15.5'", source, count=1, flags=re.MULTILINE)
-          if count != 1:
+          lines = source.splitlines()
+          matches = [i for i, line in enumerate(lines) if line.strip().startswith('platform :ios,')]
+          if len(matches) != 1:
               raise SystemExit('Expected exactly one iOS platform declaration in Podfile')
-          path.write_text(updated)
+          lines[matches[0]] = "platform :ios, '15.5'"
+          path.write_text('\n'.join(lines) + '\n')
           PY
           perl -0pi -e "s/IPHONEOS_DEPLOYMENT_TARGET = 14\\.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.5;/g" ios/App/App.xcodeproj/project.pbxproj
           grep "platform :ios" ios/App/Podfile
