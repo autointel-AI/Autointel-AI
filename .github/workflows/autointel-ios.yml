@@ -36,10 +36,18 @@ jobs:
         run: npm run build
       - name: Generate native iOS project
         run: npx cap add ios --packagemanager SPM
-      - name: Configure iOS camera permission
+      - name: Configure iOS camera and photo permissions
         run: |
-          PLIST="ios/App/App/Info.plist"
-          /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription AutoIntel AI uses the camera to scan vehicle VIN barcodes." "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string AutoIntel AI uses the camera to scan vehicle VIN barcodes." "$PLIST"
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          path = Path("ios/App/App/Info.plist")
+          data = plistlib.loads(path.read_bytes())
+          data["NSCameraUsageDescription"] = "AutoIntel AI uses the camera to scan vehicle VIN barcodes and capture vehicle photos."
+          data["NSPhotoLibraryUsageDescription"] = "AutoIntel AI lets you choose vehicle and damage photos for inspections and estimates."
+          data["NSPhotoLibraryAddUsageDescription"] = "AutoIntel AI saves photos captured for vehicle inspections and estimates."
+          path.write_bytes(plistlib.dumps(data))
+          PY
       - name: Sync web assets and native dependencies
         run: npx cap sync ios
       - name: Build iOS Simulator app
