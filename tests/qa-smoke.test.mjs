@@ -815,12 +815,15 @@ test("founding owner entitlement is database-backed and client immutable", async
   assert.match(migration, /Prestige Auto Finance Inc/);
 });
 
-test("customer portal empty state initializes repair updates without an undefined variable", async () => {
+test("customer portal preserves fetched repair updates and safely clears its empty state", async () => {
   const portal = await read("../src/CustomerPortal.jsx");
+  assert.match(
+    portal,
+    /setRecords\(\{customer,vehicles:vehicles\|\|\[\],repairs:repairs\|\|\[\],repairUpdates:repairUpdates\|\|\[\]/
+  );
   assert.match(
     portal,
     /else setRecords\(\{customer:null,vehicles:\[\],repairs:\[\],repairUpdates:\[\]/
   );
-  assert.doesNotMatch(portal, /repairUpdates:repairUpdates\|\|\[\]/);
   assert.match(portal, /repairUpdates:\[\],estimates:\[\],rentals:\[\],invoices:\[\],payments:\[\],links:\[\],adjustments:\[\],actions:\[\]/);
 });
