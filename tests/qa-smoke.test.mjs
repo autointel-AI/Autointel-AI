@@ -867,3 +867,15 @@ test("provider connection requests satisfy authenticated owner/admin database po
   assert.ok(providers.includes('status==="paused"||status==="rejected"'));
   assert.ok(providers.includes('status==="approval_pending"||status==="sandbox_testing"'));
 });
+
+test("employee and parts Edge Functions allow the configured preview host and validate bearer sessions", async () => {
+  const employeeFn = await read("../supabase/functions/organization-employees/index.ts");
+  const partsFn = await read("../supabase/functions/parts-inventory/index.ts");
+  for (const source of [employeeFn, partsFn]) {
+    assert.ok(source.includes('host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app")'));
+    assert.ok(source.includes('"Access-Control-Allow-Methods": "POST, OPTIONS"'));
+    assert.ok(source.includes("Authorization"));
+    assert.ok(source.includes("admin.auth.getUser(token)"));
+    assert.ok(!source.includes('"Access-Control-Allow-Origin": "*"'));
+  }
+});
