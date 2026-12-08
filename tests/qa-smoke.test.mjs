@@ -827,3 +827,11 @@ test("mobile VIN scanner uses the native Capacitor camera plugin with a manual-e
   assert.match(scanner, /Enter or scan 17-character VIN/);
   assert.doesNotMatch(scanner, /window\.BarcodeDetector/);
 });
+
+test("customer portal initializes every collection in the no-active-link empty state", async () => {
+  const portal = await read("../src/CustomerPortal.jsx");
+  assert.match(
+    portal,
+    /else setRecords\(\{customer:null,vehicles:\[\],repairs:\[\],repairUpdates:\[\],estimates:\[\],rentals:\[\],invoices:\[\],payments:\[\],links:\[\],adjustments:\[\],actions:\[\]\}\)/
+  );
+});
