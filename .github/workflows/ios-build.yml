@@ -1,0 +1,96 @@
+name: iOS app build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - mobile-app-foundation
+      - release-qa/mobile-android-foundation
+
+jobs:
+  ios-shell:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Trace vulnerable dependency and preview compatible fixes
+        run: |
+          npm explain tar || true
+          npm ls tar --all || true
+          npm audit fix --dry-run > npm-audit-fix-preview.txt 2>&1 || true
+          echo "Dry-run dependency fix preview (no packages changed):"
+          cat npm-audit-fix-preview.txt
+      - name: Report dependency security findings
+        run: |
+          npm audit --json > npm-audit.json || true
+          node <<'NODE'
+          const fs = require('fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          console.log('Dependency audit summary:', JSON.stringify(report.metadata?.vulnerabilities || {}, null, 2));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log(JSON.stringify({
+              package: name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              via: item.via.map(v => typeof v === 'string' ? v : {name:v.name, title:v.title, range:v.range, url:v.url}),
+              fixAvailable: item.fixAvailable
+            }));
+          }
+          NODE
+      - name: Enforce no high or critical npm vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Upload dependency audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: autointel-npm-audit-report
+          path: npm-audit.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build web app
+        env:
+          VITE_SUPABASE_URL: https://iseyjqytytbsdzshsqpz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_7oFM-gFp1giNdbVMPS4Fdg_bR7VxaAf
+        run: npm run build
+      - name: Run application smoke tests
+        run: npm test
+      - name: Validate Vercel AI assistant API bundle
+        run: npx esbuild api/autointel-ai-assistant.ts --bundle --platform=node --packages=external --outfile=/tmp/autointel-ai-assistant.js
+      - name: Generate iOS project without the ML Kit plugin
+        run: |
+          if [ ! -d ios ]; then
+            cp package.json "$RUNNER_TEMP/package.json"
+            node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); delete p.dependencies['@capacitor-mlkit/barcode-scanning']; fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\\n')"
+            npx cap add ios
+            cp "$RUNNER_TEMP/package.json" package.json
+          fi
+      - name: Configure native camera permission and iOS deployment target
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription AutoIntel uses the camera to scan vehicle VIN barcodes." ios/App/App/Info.plist 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string AutoIntel uses the camera to scan vehicle VIN barcodes." ios/App/App/Info.plist
+          perl -0pi -e "s/platform :ios, ['\\"][^'\\"]+['\\"]/platform :ios, '15.5'/" ios/App/Podfile
+          perl -0pi -e "s/IPHONEOS_DEPLOYMENT_TARGET = 14\\.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.5;/g" ios/App/App.xcodeproj/project.pbxproj
+          grep "platform :ios" ios/App/Podfile
+          grep "IPHONEOS_DEPLOYMENT_TARGET" ios/App/App.xcodeproj/project.pbxproj
+      - name: Sync Capacitor iOS project
+        run: npx cap sync ios
+      - name: Validate Xcode project
+        run: |
+          test -d ios/App
+          test -d ios/App/App.xcworkspace
+          /usr/libexec/PlistBuddy -c "Print :NSCameraUsageDescription" ios/App/App/Info.plist
+          xcodebuild -list -workspace ios/App/App.xcworkspace
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Upload generated Xcode project
+        uses: actions/upload-artifact@v4
+        with:
+          name: autointel-ios-xcode-project
+          path: ios/
+          if-no-files-found: error
+          retention-days: 7

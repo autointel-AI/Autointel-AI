@@ -1,0 +1,52 @@
+name: Android app build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release-qa/mobile-android-foundation
+      - mobile-app-foundation
+
+jobs:
+  android-shell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install dependencies
+        run: npm install
+      - name: Build web application
+        env:
+          VITE_SUPABASE_URL: https://iseyjqytytbsdzshsqpz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_7oFM-gFp1giNdbVMPS4Fdg_bR7VxaAf
+        run: npm run build
+      - name: Run application tests
+        run: npm test
+      - name: Enforce no high or critical npm vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync Capacitor plugins and web assets
+        run: npx cap sync android
+      - name: Build unsigned Android debug APK
+        run: |
+          cd android
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: autointel-android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
