@@ -5,9 +5,11 @@ on:
     branches:
       - feature/supabase-auth
       - feature/collections-hardening
+      - release-prep/founding-owner-access
   pull_request:
     branches:
       - feature/supabase-auth
+      - release-prep/founding-owner-access
 
 permissions:
   contents: read
@@ -24,5 +26,9 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Run automated tests
+        run: npm test
       - name: Build application
         run: npm run build
+      - name: Enforce no high or critical npm vulnerabilities
+        run: npm audit --audit-level=high
