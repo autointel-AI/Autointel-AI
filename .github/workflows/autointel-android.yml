@@ -1,0 +1,58 @@
+name: AutoIntel Android debug build
+
+on:
+  push:
+    branches:
+      - release-prep/founding-owner-access
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autointel-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Run application tests
+        run: npm test
+      - name: Build web assets
+        env:
+          VITE_SUPABASE_URL: https://iseyjqytytbsdzshsqpz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_7oFM-gFp1giNdbVMPS4Fdg_bR7VxaAf
+        run: npm run build
+      - name: Enforce no high or critical npm vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync web assets and native dependencies
+        run: npx cap sync android
+      - name: Build unsigned Android debug APK
+        run: |
+          cd android
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: autointel-android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
