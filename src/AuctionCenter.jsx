@@ -17,6 +17,7 @@ const money=v=>v==null?"—":Number(v).toLocaleString("en-US",{style:"currency",
 
 export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}){
  const [connections,setConnections]=useState([]),[inventory,setInventory]=useState([]),[search,setSearch]=useState(""),[auctionFilter,setAuctionFilter]=useState("all"),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[accountLabels,setAccountLabels]=useState({});
+ const [pendingImport,setPendingImport]=useState(null);
  const canManage=["owner","admin"].includes(role);
  const load=useCallback(async()=>{
   if(!org?.id)return;
