@@ -6,6 +6,7 @@ on:
       - feature/collections-hardening
       - release-prep/founding-owner-access
       - integration/release-candidate-2026-12
+  workflow_dispatch:
   pull_request:
     branches:
       - main
