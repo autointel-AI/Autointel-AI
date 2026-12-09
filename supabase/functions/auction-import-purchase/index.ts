@@ -95,7 +95,7 @@ Deno.serve(async (request: Request) => {
     let vehicleId: string | null = null;
     const { data: existing, error: existingError } = await admin
       .from("vehicles").select("id").eq("organization_id", organizationId)
-      .eq("vin", listing.vin.toUpperCase()).maybeSingle();
+      .ilike("vin", listing.vin.toUpperCase()).maybeSingle();
     if (existingError) return respond({ error: "Could not check existing vehicle inventory." }, 500, origin);
     vehicleId = existing?.id || null;
 
