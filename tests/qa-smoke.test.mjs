@@ -901,3 +901,20 @@ test("employee and parts Edge Functions allow the configured preview host and va
     assert.ok(!source.includes('"Access-Control-Allow-Origin": "*"'));
   }
 });
+
+
+test("AI Copilot uses OpenAI GPT through the authenticated Vercel AI Gateway", async () => {
+  const source = await read("../api/autointel-ai-assistant.ts");
+  assert.match(source, /getVercelOidcToken\(\)/);
+  assert.match(source, /const model="openai\/gpt-6\.1-sol"/);
+  assert.match(source, /https:\/\/ai-gateway\.vercel\.sh\/v1\/chat\/completions/);
+});
+
+test("AI Copilot render failures are isolated from the main application", async () => {
+  const app = await read("../src/App.jsx");
+  const boundary = await read("../src/CopilotErrorBoundary.jsx");
+  assert.match(app, /import CopilotErrorBoundary from "\.\/CopilotErrorBoundary"/);
+  assert.match(app, /<CopilotErrorBoundary><AICopilot/);
+  assert.match(boundary, /static getDerivedStateFromError/);
+  assert.match(boundary, /Copilot could not load/);
+});
