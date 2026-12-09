@@ -903,7 +903,7 @@ test("employee and parts Edge Functions allow the configured preview host and va
 });
 
 
-test("AI Copilot uses OpenAI GPT through the authenticated Vercel AI Gateway", async () => {
+test("AI Copilot uses the configured free-tier model through the authenticated Vercel AI Gateway", async () => {
   const source = await read("../api/autointel-ai-assistant.ts");
   assert.match(source, /getVercelOidcToken\(\)/);
   assert.match(source, /const model="nvidia\/nemotron-3\.5-lightning-free"/);
