@@ -39,10 +39,16 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
   setBusy(true);setError("");setMessage("");
   try{
    const prior=connectionMap[auction.key];
-   const payload={organization_id:org.id,auction_key:auction.key,auction_name:auction.name,status:"requested",connection_method:"provider_api",requested_by:user?.id||null,account_label:(accountLabels[auction.key]||"").trim()||null,enabled_for_search:true,updated_at:new Date().toISOString()};
-   const {error:e}=await supabase.from("dealer_auction_connections").upsert(payload,{onConflict:"organization_id,auction_key"});
-   if(e)throw e;
-   setMessage( prior ? "Your connection request has been updated." : "Connection request saved. AutoIntel will use the provider-approved connection process; no auction password was collected.");
+   const accountLabel=(accountLabels[auction.key]||"").trim()||null;
+   if(prior){
+    if(prior.status!=="requested")throw new Error("This auction connection is already being processed. Contact AutoIntel support to change its provider status.");
+    const {error:e}=await supabase.from("dealer_auction_connections").update({account_label:accountLabel,updated_at:new Date().toISOString()}).eq("id",prior.id).eq("organization_id",org.id);
+    if(e)throw e;
+   }else{
+    const {error:e}=await supabase.from("dealer_auction_connections").insert({organization_id:org.id,auction_key:auction.key,auction_name:auction.name,requested_by:user?.id||null,account_label:accountLabel});
+    if(e)throw e;
+   }
+   setMessage(prior ? "Your pending connection request has been updated." : "Connection request saved. AutoIntel will use the provider-approved connection process; no auction password was collected.");
    await load();
   }catch(e){setError(e.message||"Could not submit the connection request.");}
   finally{setBusy(false);}
@@ -59,35 +65,16 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
   return (auctionFilter==="all"||v.auction_key===auctionFilter)&&(!search.trim()||hay.includes(search.trim().toLowerCase()));
  });
  const importPurchasedVehicle=async listing=>{
-  if(!canManage||!listing?.vin||!user?.id)return;
+  if(!canManage||!listing?.id||!user?.id)return;
   setBusy(true);setError("");setMessage("");
   try{
-   let vehicleId=listing.imported_vehicle_id||null;
-   if(!vehicleId){
-    const existing=await supabase.from("vehicles").select("id").eq("organization_id",org.id).eq("vin",listing.vin).maybeSingle();
-    if(existing.error)throw existing.error;
-    vehicleId=existing.data?.id||null;
-   }
-   if(!vehicleId){
-    const inserted=await supabase.from("vehicles").insert({
-     organization_id:org.id,vin:listing.vin,year:listing.year,make:listing.make,model:listing.model,trim:listing.trim,
-     mileage:listing.mileage,status:"in_stock",created_by:user.id,
-     notes:["Purchased through "+(auctions.find(a=>a.key===listing.auction_key)?.name||listing.auction_key),
-       listing.auction_location?"Auction location: "+listing.auction_location:null,
-       listing.purchase_reference?"Auction reference: "+listing.purchase_reference:null,
-       listing.purchase_price!=null?"Purchase price: "+money(listing.purchase_price):null,
-       listing.auction_fees!=null?"Auction fees: "+money(listing.auction_fees):null,
-       listing.transport_cost!=null?"Transport: "+money(listing.transport_cost):null,
-       listing.title_status?"Title status: "+listing.title_status:null].filter(Boolean).join("\n")
-    }).select("id").single();
-    if(inserted.error)throw inserted.error;
-    vehicleId=inserted.data.id;
-   }
-   const linked=await supabase.from("dealer_auction_inventory").update({
-    imported_vehicle_id:vehicleId,purchase_status:"imported",purchased_at:listing.purchased_at||new Date().toISOString(),updated_at:new Date().toISOString()
-   }).eq("id",listing.id).eq("organization_id",org.id);
-   if(linked.error)throw linked.error;
-   setPendingImport(null);setMessage("Vehicle added to AutoIntel inventory and linked to its auction listing.");
+   const {data,error:e}=await supabase.functions.invoke("auction-import-purchase",{
+    body:{organization_id:org.id,listing_id:listing.id}
+   });
+   if(e)throw e;
+   if(data?.error)throw new Error(data.error);
+   setPendingImport(null);
+   setMessage(data?.already_imported ? "This auction vehicle is already linked to AutoIntel inventory." : "Vehicle added to AutoIntel inventory and linked to its auction listing.");
    await load();if(onRefresh)await onRefresh();
   }catch(e){setError(e.message||"Could not add the purchased vehicle to AutoIntel inventory.");}
   finally{setBusy(false);}
@@ -118,7 +105,7 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
       {canManage&&<label style={{fontSize:11,color:gold}}>Optional account nickname<input value={accountLabels[a.key]??row?.account_label??""} onChange={e=>setAccountLabels(s=>({...s,[a.key]:e.target.value}))} placeholder="e.g. Main dealership account" style={{...field,marginTop:5}}/></label>}
       <div style={{display:"flex",gap:7,flexWrap:"wrap",marginTop:"auto"}}>
        {a.url&&<a href={a.url} target="_blank" rel="noopener noreferrer" style={{color:"#f0d477",fontSize:11,padding:"8px 2px"}}>Auction website ↗</a>}
-       {canManage&&<button disabled={busy||["requested","approval_pending","sandbox_testing"].includes(status)} onClick={()=>requestConnection(a)} style={{...button,padding:"8px 10px",fontSize:11}}>{busy?"Saving…":status==="connected"?"Request changes":status==="rejected"?"Request review":"Connect my account"}</button>}
+       {canManage&&status!=="connected"&&<button disabled={busy||["requested","approval_pending","sandbox_testing"].includes(status)} onClick={()=>requestConnection(a)} style={{...button,padding:"8px 10px",fontSize:11}}>{busy?"Saving…":status==="rejected"?"Request review":"Connect my account"}</button>}
        {canManage&&row&&status==="connected"&&<button disabled={busy} onClick={()=>toggleSearch(a)} style={{background:"#1a1a1a",border:"1px solid #65501f",borderRadius:7,color:"#eee",padding:"8px 10px",fontSize:11}}>{row.enabled_for_search?"Included in search":"Excluded from search"}</button>}
       </div>
      </article>;
