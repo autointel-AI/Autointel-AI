@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - release-prep/founding-owner-access
+      - integration/release-candidate-2026-12
+  pull_request:
+    branches:
+      - release-prep/founding-owner-access
   workflow_dispatch:
 
 permissions:
