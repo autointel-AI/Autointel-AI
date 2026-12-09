@@ -747,7 +747,7 @@ test("AI Copilot routes through the Vercel OIDC backend with business-aware subs
   assert.doesNotMatch(copilot, /functions\.invoke\("autointel-ai-assistant"/);
 
   assert.match(api, /getVercelOidcToken/);
-  assert.match(api, /const model="nvidia\/nemotron-3\.5-lightning-free"/);
+  assert.match(api, /const model="openai\/gpt-4\.1-mini"/);
   assert.match(api, /Vercel AI Gateway rejected the selected model/);
   assert.match(api, /organization_type/);
   for (const type of ["dealer", "body_shop", "mechanic_shop", "rental_company", "fleet", "towing_company"]) {
@@ -903,10 +903,10 @@ test("employee and parts Edge Functions allow the configured preview host and va
 });
 
 
-test("AI Copilot uses the configured free-tier model through the authenticated Vercel AI Gateway", async () => {
+test("AI Copilot uses the configured OpenAI GPT model through the authenticated Vercel AI Gateway", async () => {
   const source = await read("../api/autointel-ai-assistant.ts");
   assert.match(source, /getVercelOidcToken\(\)/);
-  assert.match(source, /const model="nvidia\/nemotron-3\.5-lightning-free"/);
+  assert.match(source, /const model="openai\/gpt-4\.1-mini"/);
   assert.match(source, /https:\/\/ai-gateway\.vercel\.sh\/v1\/chat\/completions/);
 });
 
