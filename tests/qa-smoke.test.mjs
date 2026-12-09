@@ -382,13 +382,25 @@ test("Auction Center is available to dealers and requests provider-authorized ac
   const policyFix = await read("../supabase/migrations/20261204071000_tighten_auction_connection_policies.sql");
   const purchaseLink = await read("../supabase/migrations/20261204072000_auction_purchase_inventory_link.sql");
   const importPolicy = await read("../supabase/migrations/20261204073000_allow_dealer_confirmed_auction_import.sql");
+  const hardening = await read("../supabase/migrations/20261209001500_harden_auction_center_writes.sql");
+  const importFunction = await read("../supabase/functions/auction-import-purchase/index.ts");
   assert.match(app, /\["auctions","Auction Center"\]/);
   assert.match(app, /<AuctionCenter\s+supabase=\{supabase\}/);
   assert.ok(app.includes("onRefresh={()=>load(org)}"));
   for (const provider of ["manheim", "openlane_adesa", "acv", "americas_auction", "copart", "iaai", "servnet", "xlerate"]) {
     assert.match(component, new RegExp('key:\\s*"' + provider + '"'));
   }
-  assert.ok(component.includes('from("vehicles").insert'));
+  assert.ok(component.includes('supabase.functions.invoke("auction-import-purchase"'));
+  assert.ok(!component.includes('from("vehicles").insert'));
+  assert.match(importFunction, /from\("vehicles"\)\.insert/);
+  assert.match(importFunction, /organization_memberships/);
+  assert.match(importFunction, /\["owner", "admin"\]/);
+  assert.match(importFunction, /isValidVin/);
+  assert.match(importFunction, /\.eq\("organization_id", organizationId\)/);
+  assert.match(hardening, /revoke all privileges on table public\.dealer_auction_connections from anon, authenticated/i);
+  assert.match(hardening, /grant insert \(organization_id, auction_key, auction_name, requested_by, account_label\)/i);
+  assert.match(hardening, /grant update \(account_label, enabled_for_search, updated_at\)/i);
+  assert.match(hardening, /revoke all privileges on table public\.dealer_auction_inventory from anon, authenticated/i);
   assert.match(component, /Connect my account/);
   assert.match(component, /does not ask dealers to paste auction passwords/);
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
@@ -403,7 +415,17 @@ test("Auction Center is available to dealers and requests provider-authorized ac
   assert.ok(importPolicy.toLowerCase().includes("grant update (imported_vehicle_id, purchase_status, purchased_at, updated_at)"));
   assert.match(importPolicy, /Owners link purchased auction vehicles/);
   assert.match(component, /const importPurchasedVehicle=async listing/);
-  assert.ok(component.includes('from("vehicles").insert'));
+  assert.ok(component.includes('supabase.functions.invoke("auction-import-purchase"'));
+  assert.ok(!component.includes('from("vehicles").insert'));
+  assert.match(importFunction, /from\("vehicles"\)\.insert/);
+  assert.match(importFunction, /organization_memberships/);
+  assert.match(importFunction, /\["owner", "admin"\]/);
+  assert.match(importFunction, /isValidVin/);
+  assert.match(importFunction, /\.eq\("organization_id", organizationId\)/);
+  assert.match(hardening, /revoke all privileges on table public\.dealer_auction_connections from anon, authenticated/i);
+  assert.match(hardening, /grant insert \(organization_id, auction_key, auction_name, requested_by, account_label\)/i);
+  assert.match(hardening, /grant update \(account_label, enabled_for_search, updated_at\)/i);
+  assert.match(hardening, /revoke all privileges on table public\.dealer_auction_inventory from anon, authenticated/i);
   assert.match(component, /Confirm & add to inventory/);
 });
 
