@@ -88,7 +88,7 @@ Deno.serve(async (request: Request) => {
     const { data: trialPlan, error: planError } = await admin
       .from("subscription_plans")
       .select("id,trial_days")
-      .eq("plan_code", "autointel_30_day_trial")
+      .eq("plan_code", "business")
       .eq("is_active", true)
       .maybeSingle();
     if (planError || !trialPlan) {
