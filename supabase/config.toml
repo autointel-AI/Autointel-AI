@@ -25,3 +25,7 @@ verify_jwt = false
 [functions.create-workspace-with-trial]
 # The handler validates the caller's bearer session; allow browser OPTIONS preflight.
 verify_jwt = false
+
+[functions.auction-import-purchase]
+# The handler validates the caller JWT itself; allow browser OPTIONS preflight.
+verify_jwt = false
