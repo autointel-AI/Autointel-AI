@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - release-prep/founding-owner-access
+      - integration/release-candidate-2026-12
   workflow_dispatch:
 
 permissions:
@@ -29,9 +30,9 @@ jobs:
           xcodebuild -version
           xcode-select -p
       - name: Set up Node.js
-        uses: actions/setup-node@v4
         with:
           node-version: 22
+        uses: actions/setup-node@v4
       - name: Install dependencies
         run: npm ci
       - name: Run application tests

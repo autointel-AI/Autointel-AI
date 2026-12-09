@@ -6,12 +6,15 @@ on:
       - feature/collections-hardening
       - release-prep/founding-owner-access
       - integration/release-candidate-2026-12
+      - feature/openai-gpt-copilot
   workflow_dispatch:
   pull_request:
     branches:
       - main
       - feature/collections-hardening
       - release-prep/founding-owner-access
+      - integration/release-candidate-2026-12
+      - feature/openai-gpt-copilot
 
 permissions:
   contents: read
