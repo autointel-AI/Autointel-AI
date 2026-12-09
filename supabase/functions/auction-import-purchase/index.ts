@@ -90,6 +90,24 @@ Deno.serve(async (request: Request) => {
       if (!linkedVehicle) return respond({ error: "The existing auction vehicle link is invalid. Contact support." }, 409, origin);
       return respond({ vehicle_id: linkedVehicle.id, already_imported: true }, 200, origin);
     }
+    // Only import a completed purchase, never an ordinary auction listing or active bid.
+    if (listing.purchase_status !== "purchased") {
+      return respond({ error: "Only a confirmed purchased auction vehicle can be added to inventory." }, 409, origin);
+    }
+
+    // A listing is eligible only while its organization's provider connection is approved
+    // and explicitly enabled for search/import. Requests and pending approvals are not live.
+    const { data: connection, error: connectionError } = await admin
+      .from("dealer_auction_connections")
+      .select("status, enabled_for_search")
+      .eq("organization_id", organizationId)
+      .eq("auction_key", listing.auction_key)
+      .maybeSingle();
+    if (connectionError) return respond({ error: "Could not verify the auction provider connection." }, 500, origin);
+    if (!connection || connection.status !== "connected" || connection.enabled_for_search !== true) {
+      return respond({ error: "This auction provider is not connected and enabled for this workspace." }, 409, origin);
+    }
+
     if (!isValidVin(listing.vin)) return respond({ error: "This auction listing does not contain a valid 17-character VIN." }, 422, origin);
 
     let vehicleId: string | null = null;
