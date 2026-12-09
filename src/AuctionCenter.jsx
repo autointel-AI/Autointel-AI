@@ -105,7 +105,7 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
       {canManage&&<label style={{fontSize:11,color:gold}}>Optional account nickname<input value={accountLabels[a.key]??row?.account_label??""} onChange={e=>setAccountLabels(s=>({...s,[a.key]:e.target.value}))} placeholder="e.g. Main dealership account" style={{...field,marginTop:5}}/></label>}
       <div style={{display:"flex",gap:7,flexWrap:"wrap",marginTop:"auto"}}>
        {a.url&&<a href={a.url} target="_blank" rel="noopener noreferrer" style={{color:"#f0d477",fontSize:11,padding:"8px 2px"}}>Auction website ↗</a>}
-       {canManage&&status!=="connected"&&<button disabled={busy||["requested","approval_pending","sandbox_testing"].includes(status)} onClick={()=>requestConnection(a)} style={{...button,padding:"8px 10px",fontSize:11}}>{busy?"Saving…":status==="rejected"?"Request review":"Connect my account"}</button>}
+       {canManage&&status!=="connected"&&status!=="rejected"&&<button disabled={busy||["requested","approval_pending","sandbox_testing"].includes(status)} onClick={()=>requestConnection(a)} style={{...button,padding:"8px 10px",fontSize:11}}>{busy?"Saving…":"Connect my account"}</button>}{canManage&&status==="rejected"&&<span style={{color:"#aaa",fontSize:11}}>Contact AutoIntel support to request another review.</span>}
        {canManage&&row&&status==="connected"&&<button disabled={busy} onClick={()=>toggleSearch(a)} style={{background:"#1a1a1a",border:"1px solid #65501f",borderRadius:7,color:"#eee",padding:"8px 10px",fontSize:11}}>{row.enabled_for_search?"Included in search":"Excluded from search"}</button>}
       </div>
      </article>;
