@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - release-prep/founding-owner-access
+      - integration/release-candidate-2026-12
+  pull_request:
+    branches:
+      - release-prep/founding-owner-access
   workflow_dispatch:
 
 permissions:
@@ -30,7 +34,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Run application tests
         run: npm test
       - name: Build web assets

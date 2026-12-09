@@ -39,10 +39,16 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
   setBusy(true);setError("");setMessage("");
   try{
    const prior=connectionMap[auction.key];
-   const payload={organization_id:org.id,auction_key:auction.key,auction_name:auction.name,status:"requested",connection_method:"provider_api",requested_by:user?.id||null,account_label:(accountLabels[auction.key]||"").trim()||null,enabled_for_search:true,updated_at:new Date().toISOString()};
-   const {error:e}=await supabase.from("dealer_auction_connections").upsert(payload,{onConflict:"organization_id,auction_key"});
-   if(e)throw e;
-   setMessage( prior ? "Your connection request has been updated." : "Connection request saved. AutoIntel will use the provider-approved connection process; no auction password was collected.");
+   const accountLabel=(accountLabels[auction.key]||"").trim()||null;
+   if(prior){
+    if(prior.status!=="requested")throw new Error("This auction connection is already being processed. Contact AutoIntel support to change its provider status.");
+    const {error:e}=await supabase.from("dealer_auction_connections").update({account_label:accountLabel,updated_at:new Date().toISOString()}).eq("id",prior.id).eq("organization_id",org.id);
+    if(e)throw e;
+   }else{
+    const {error:e}=await supabase.from("dealer_auction_connections").insert({organization_id:org.id,auction_key:auction.key,auction_name:auction.name,requested_by:user?.id||null,account_label:accountLabel});
+    if(e)throw e;
+   }
+   setMessage(prior ? "Your pending connection request has been updated." : "Connection request saved. AutoIntel will use the provider-approved connection process; no auction password was collected.");
    await load();
   }catch(e){setError(e.message||"Could not submit the connection request.");}
   finally{setBusy(false);}
@@ -59,35 +65,16 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
   return (auctionFilter==="all"||v.auction_key===auctionFilter)&&(!search.trim()||hay.includes(search.trim().toLowerCase()));
  });
  const importPurchasedVehicle=async listing=>{
-  if(!canManage||!listing?.vin||!user?.id)return;
+  if(!canManage||!listing?.id||!user?.id)return;
   setBusy(true);setError("");setMessage("");
   try{
-   let vehicleId=listing.imported_vehicle_id||null;
-   if(!vehicleId){
-    const existing=await supabase.from("vehicles").select("id").eq("organization_id",org.id).eq("vin",listing.vin).maybeSingle();
-    if(existing.error)throw existing.error;
-    vehicleId=existing.data?.id||null;
-   }
-   if(!vehicleId){
-    const inserted=await supabase.from("vehicles").insert({
-     organization_id:org.id,vin:listing.vin,year:listing.year,make:listing.make,model:listing.model,trim:listing.trim,
-     mileage:listing.mileage,status:"in_stock",created_by:user.id,
-     notes:["Purchased through "+(auctions.find(a=>a.key===listing.auction_key)?.name||listing.auction_key),
-       listing.auction_location?"Auction location: "+listing.auction_location:null,
-       listing.purchase_reference?"Auction reference: "+listing.purchase_reference:null,
-       listing.purchase_price!=null?"Purchase price: "+money(listing.purchase_price):null,
-       listing.auction_fees!=null?"Auction fees: "+money(listing.auction_fees):null,
-       listing.transport_cost!=null?"Transport: "+money(listing.transport_cost):null,
-       listing.title_status?"Title status: "+listing.title_status:null].filter(Boolean).join("\n")
-    }).select("id").single();
-    if(inserted.error)throw inserted.error;
-    vehicleId=inserted.data.id;
-   }
-   const linked=await supabase.from("dealer_auction_inventory").update({
-    imported_vehicle_id:vehicleId,purchase_status:"imported",purchased_at:listing.purchased_at||new Date().toISOString(),updated_at:new Date().toISOString()
-   }).eq("id",listing.id).eq("organization_id",org.id);
-   if(linked.error)throw linked.error;
-   setPendingImport(null);setMessage("Vehicle added to AutoIntel inventory and linked to its auction listing.");
+   const {data,error:e}=await supabase.functions.invoke("auction-import-purchase",{
+    body:{organization_id:org.id,listing_id:listing.id}
+   });
+   if(e)throw e;
+   if(data?.error)throw new Error(data.error);
+   setPendingImport(null);
+   setMessage(data?.already_imported ? "This auction vehicle is already linked to AutoIntel inventory." : "Vehicle added to AutoIntel inventory and linked to its auction listing.");
    await load();if(onRefresh)await onRefresh();
   }catch(e){setError(e.message||"Could not add the purchased vehicle to AutoIntel inventory.");}
   finally{setBusy(false);}
@@ -118,7 +105,7 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
       {canManage&&<label style={{fontSize:11,color:gold}}>Optional account nickname<input value={accountLabels[a.key]??row?.account_label??""} onChange={e=>setAccountLabels(s=>({...s,[a.key]:e.target.value}))} placeholder="e.g. Main dealership account" style={{...field,marginTop:5}}/></label>}
       <div style={{display:"flex",gap:7,flexWrap:"wrap",marginTop:"auto"}}>
        {a.url&&<a href={a.url} target="_blank" rel="noopener noreferrer" style={{color:"#f0d477",fontSize:11,padding:"8px 2px"}}>Auction website ↗</a>}
-       {canManage&&<button disabled={busy||["requested","approval_pending","sandbox_testing"].includes(status)} onClick={()=>requestConnection(a)} style={{...button,padding:"8px 10px",fontSize:11}}>{busy?"Saving…":status==="connected"?"Request changes":status==="rejected"?"Request review":"Connect my account"}</button>}
+       {canManage&&status!=="connected"&&status!=="rejected"&&<button disabled={busy||["requested","approval_pending","sandbox_testing"].includes(status)} onClick={()=>requestConnection(a)} style={{...button,padding:"8px 10px",fontSize:11}}>{busy?"Saving…":"Connect my account"}</button>}{canManage&&status==="rejected"&&<span style={{color:"#aaa",fontSize:11}}>Contact AutoIntel support to request another review.</span>}
        {canManage&&row&&status==="connected"&&<button disabled={busy} onClick={()=>toggleSearch(a)} style={{background:"#1a1a1a",border:"1px solid #65501f",borderRadius:7,color:"#eee",padding:"8px 10px",fontSize:11}}>{row.enabled_for_search?"Included in search":"Excluded from search"}</button>}
       </div>
      </article>;
@@ -130,7 +117,7 @@ export default function AuctionCenter({supabase,org,user,role="staff",onRefresh}
    <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}><div><h2 style={{color:gold,fontSize:19,margin:"0 0 4px"}}>Unified auction inventory</h2><p style={{color:"#aaa",fontSize:12,margin:0}}>Authorized auction listings appear here after each provider approves and enables the connection.</p></div><button type="button" onClick={load} disabled={busy} style={{...button,padding:"8px 12px"}}>{busy?"Loading…":"Refresh"}</button></div>
    <div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"14px 0"}}><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search VIN, make, model, auction…" style={{...field,flex:"1 1 240px"}}/><select value={auctionFilter} onChange={e=>setAuctionFilter(e.target.value)} style={{...field,width:"auto",minWidth:170}}><option value="all">All auction sources</option>{auctions.map(a=><option key={a.key} value={a.key}>{a.name}</option>)}</select></div>
    {pendingImport&&<div style={{...panel,borderColor:"#a98735"}}><strong style={{color:gold}}>Confirm auction purchase</strong><p style={{color:"#ddd",fontSize:13}}>Confirm that your dealership has purchased {[pendingImport.year,pendingImport.make,pendingImport.model].filter(Boolean).join(" ")} (VIN {pendingImport.vin}). AutoIntel will add it to Vehicle Inventory and link the auction record. If the VIN is already in your inventory, AutoIntel will link the existing vehicle instead of creating a duplicate.</p><div style={{display:"flex",gap:8}}><button type="button" disabled={busy} onClick={()=>importPurchasedVehicle(pendingImport)} style={button}>{busy?"Adding…":"Confirm & add to inventory"}</button><button type="button" disabled={busy} onClick={()=>setPendingImport(null)} style={{background:"#222",color:"#ddd",border:"1px solid #65501f",borderRadius:8,padding:"10px 14px"}}>Cancel</button></div></div>}
-   {filtered.length?<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:900}}><thead><tr>{["Vehicle","VIN","Auction / location","Mileage","Condition","Current bid","Buy now","Purchase status","Listing","AutoIntel"].map(x=><th key={x} style={{textAlign:"left",padding:9,color:gold,borderBottom:"1px solid #57451d",fontSize:12}}>{x}</th>)}</tr></thead><tbody>{filtered.map(v=><tr key={v.id} style={{borderBottom:"1px solid #302817"}}><td style={{padding:9}}>{[v.year,v.make,v.model,v.trim].filter(Boolean).join(" ")}</td><td style={{padding:9,fontSize:11}}>{v.vin||"—"}</td><td style={{padding:9}}>{auctions.find(a=>a.key===v.auction_key)?.name||v.auction_key}<div style={{fontSize:11,color:"#999"}}>{v.auction_location||"—"}</div></td><td style={{padding:9}}>{v.mileage?.toLocaleString?.()??"—"}</td><td style={{padding:9}}>{v.announced_condition||"—"}</td><td style={{padding:9}}>{money(v.current_bid)}</td><td style={{padding:9}}>{money(v.buy_now_price)}</td><td style={{padding:9}}>{v.purchase_status||"listing"}{v.purchase_price!=null?<div style={{fontSize:11,color:"#999"}}>Paid: {money(v.purchase_price)}</div>:null}</td><td style={{padding:9}}>{v.listing_url?<a href={v.listing_url} target="_blank" rel="noopener noreferrer" style={{color:"#f0d477"}}>Open ↗</a>:"—"}</td><td style={{padding:9}}>{v.imported_vehicle_id?<span style={{color:"#9ed8a5",fontSize:11}}>In inventory</span>:canManage&&v.vin?<button type="button" disabled={busy} onClick={()=>setPendingImport(v)} style={{...button,padding:"7px 9px",fontSize:11}}>Add purchased vehicle</button>:"—"}</td></tr>)}</tbody></table></div>:<div style={{padding:20,textAlign:"center",background:"#0b0b0b",borderRadius:9,color:"#aaa"}}><strong style={{display:"block",color:"#eee",marginBottom:6}}>No auction listings have synced yet</strong>Once an auction provider approves the connection and enables inventory access, its eligible listings will appear here. Your team can then review vehicles before adding purchases to dealership inventory.</div>}
+   {filtered.length?<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:900}}><thead><tr>{["Vehicle","VIN","Auction / location","Mileage","Condition","Current bid","Buy now","Purchase status","Listing","AutoIntel"].map(x=><th key={x} style={{textAlign:"left",padding:9,color:gold,borderBottom:"1px solid #57451d",fontSize:12}}>{x}</th>)}</tr></thead><tbody>{filtered.map(v=><tr key={v.id} style={{borderBottom:"1px solid #302817"}}><td style={{padding:9}}>{[v.year,v.make,v.model,v.trim].filter(Boolean).join(" ")}</td><td style={{padding:9,fontSize:11}}>{v.vin||"—"}</td><td style={{padding:9}}>{auctions.find(a=>a.key===v.auction_key)?.name||v.auction_key}<div style={{fontSize:11,color:"#999"}}>{v.auction_location||"—"}</div></td><td style={{padding:9}}>{v.mileage?.toLocaleString?.()??"—"}</td><td style={{padding:9}}>{v.announced_condition||"—"}</td><td style={{padding:9}}>{money(v.current_bid)}</td><td style={{padding:9}}>{money(v.buy_now_price)}</td><td style={{padding:9}}>{v.purchase_status||"listing"}{v.purchase_price!=null?<div style={{fontSize:11,color:"#999"}}>Paid: {money(v.purchase_price)}</div>:null}</td><td style={{padding:9}}>{v.listing_url?<a href={v.listing_url} target="_blank" rel="noopener noreferrer" style={{color:"#f0d477"}}>Open ↗</a>:"—"}</td><td style={{padding:9}}>{v.imported_vehicle_id?<span style={{color:"#9ed8a5",fontSize:11}}>In inventory</span>:canManage&&v.vin&&v.purchase_status==="purchased"&&connectionMap[v.auction_key]?.status==="connected"&&connectionMap[v.auction_key]?.enabled_for_search?<button type="button" disabled={busy} onClick={()=>setPendingImport(v)} style={{...button,padding:"7px 9px",fontSize:11}}>Add purchased vehicle</button>:v.purchase_status!=="purchased"?<span style={{color:"#999",fontSize:11}}>Not purchased</span>:"—"}</td></tr>)}</tbody></table></div>:<div style={{padding:20,textAlign:"center",background:"#0b0b0b",borderRadius:9,color:"#aaa"}}><strong style={{display:"block",color:"#eee",marginBottom:6}}>No auction listings have synced yet</strong>Once an auction provider approves the connection and enables inventory access, its eligible listings will appear here. Your team can then review vehicles before adding purchases to dealership inventory.</div>}
   </section>
   <p style={{color:"#777",fontSize:11}}>Security: AutoIntel does not ask dealers to paste auction passwords into this screen. Provider credentials and live inventory access require approved OAuth/API/feed authorization and secure server-side storage. A connection request does not mean a live integration is active.</p>
  </main>;

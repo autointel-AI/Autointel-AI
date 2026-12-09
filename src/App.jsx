@@ -4,6 +4,7 @@ import MobileVinScanner from "./MobileVinScanner";
 import WorkspaceNavigation from "./WorkspaceNavigation";
 import WorkspaceDashboard from "./WorkspaceDashboard";
 import { VehicleHistoryAccess } from "./ProviderAccessPanels";
+import CopilotErrorBoundary from "./CopilotErrorBoundary";
 
 // Load operational workspaces on demand so the initial login/dashboard bundle stays small.
 const CollisionSuite = lazy(() => import("./CollisionSuite"));
@@ -277,7 +278,7 @@ export default function App(){
    if(section==="time_clock")return <EmployeeTimeClock supabase={supabase} org={org} user={user} role={orgRole}/>;
    if(section==="team")return <EmployeeManagement supabase={supabase} org={org} user={user} permissions={orgPermissions}/>;
    if(section==="data_import")return <DataImportCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
-  if(section==="copilot")return <AICopilot org={org} data={data} user={user} supabase={supabase} role={orgRole} permissions={orgPermissions}/>;
+  if(section==="copilot")return <CopilotErrorBoundary><AICopilot org={org} data={data} user={user} supabase={supabase} role={orgRole} permissions={orgPermissions}/></CopilotErrorBoundary>;
   if(section==="visual_repair")return <VisualRepairCenter org={org} user={user} supabase={supabase} role={orgRole} onNavigate={setSection}/>;
   if(section==="parts")return <PartsInventoryCenter supabase={supabase} org={org} user={user} role={orgRole} data={data} permissions={orgPermissions}/>;
    if(section==="customers")return <CustomerHub supabase={supabase} org={org} user={user} role={orgRole} initialCustomerId={selectedCustomerId}/>;

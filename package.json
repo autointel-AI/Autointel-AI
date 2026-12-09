@@ -7,7 +7,14 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "ios:sync": "npm run build && cap sync ios"
+    "ios:sync": "npm run build && cap sync ios",
+    "cap:sync": "cap sync",
+    "cap:sync:ios": "cap sync ios",
+    "cap:sync:android": "cap sync android",
+    "cap:open:ios": "cap open ios",
+    "cap:open:android": "cap open android",
+    "ios:build": "npm run build && cap sync ios",
+    "android:build": "npm run build && cap sync android"
   },
   "dependencies": {
     "@capacitor/core": "^8.0.0",

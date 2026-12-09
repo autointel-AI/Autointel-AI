@@ -8,6 +8,7 @@ const isAllowedOrigin = (origin: string | null) => {
     const host = parsed.hostname.toLowerCase();
     return parsed.protocol === "https:" && (
       allowedOrigins.has(parsed.origin) ||
+      (host.startsWith("autointel-ai-mgqr-") && host.endsWith("-auto-29e4.vercel.app")) ||
       (host === "autointel-ai-r9ge.vercel.app" ||
       (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app")))
     );
