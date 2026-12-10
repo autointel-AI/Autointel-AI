@@ -101,20 +101,20 @@ Deno.serve(async request=>{
         return respond({error:"Paid amount does not match the invoice payment link."},409);
       const {data:doc,error:docError}=await admin.from("ar_ap_documents").select("id,total_amount,document_status,customer_id,document_number").eq("id",link.document_id).eq("organization_id",organizationId).maybeSingle();
       if(docError||!doc||doc.document_status!=="open") return respond({error:"Invoice is unavailable for payment posting."},409);
-      const [{data:paymentRows,error:paymentError},{data:adjustmentRows,error:adjustmentError}]=await Promise.all([
-        admin.from("ar_ap_payments").select("amount").eq("document_id",doc.id),
-        admin.from("ar_ap_adjustments").select("amount,adjustment_type").eq("document_id",doc.id).eq("status","applied"),
-      ]);
-      if(paymentError||adjustmentError) return respond({error:"Could not reconcile the invoice balance."},500);
-      const paid=(paymentRows||[]).reduce((sum,row)=>sum+Number(row.amount),0);
-      const adjustments=(adjustmentRows||[]).reduce((sum,row)=>sum+(row.adjustment_type==="credit_note"?-Number(row.amount):Number(row.amount)),0);
-      const remaining=Math.max(0,Number(doc.total_amount)-paid+adjustments);
-      if(Number(link.amount)>remaining+0.001) return respond({error:"Invoice balance changed after checkout was created. Payment needs manual reconciliation."},409);
       const reference="stripe:"+session.id;
-      const {data:existing,error:existingError}=await admin.from("ar_ap_payments").select("id").eq("reference_number",reference).maybeSingle();
+      const {data:existing,error:existingError}=await admin.from("ar_ap_payments").select("id").eq("reference_number",reference).eq("organization_id",organizationId).eq("document_id",doc.id).eq("payment_method","card").maybeSingle();
       if(existingError) return respond({error:"Could not check payment idempotency."},500);
       let paymentId=existing?.id||null;
       if(!paymentId) {
+        const [{data:paymentRows,error:paymentError},{data:adjustmentRows,error:adjustmentError}]=await Promise.all([
+          admin.from("ar_ap_payments").select("amount").eq("document_id",doc.id),
+          admin.from("ar_ap_adjustments").select("amount,adjustment_type").eq("document_id",doc.id).eq("status","applied"),
+        ]);
+        if(paymentError||adjustmentError) return respond({error:"Could not reconcile the invoice balance."},500);
+        const paid=(paymentRows||[]).reduce((sum,row)=>sum+Number(row.amount),0);
+        const adjustments=(adjustmentRows||[]).reduce((sum,row)=>sum+(row.adjustment_type==="credit_note"?-Number(row.amount):Number(row.amount)),0);
+        const remaining=Math.max(0,Number(doc.total_amount)-paid+adjustments);
+        if(Number(link.amount)>remaining+0.001) return respond({error:"Invoice balance changed after checkout was created. Payment needs manual reconciliation."},409);
         const {data:inserted,error:insertError}=await admin.from("ar_ap_payments").insert({
           organization_id:organizationId,document_id:doc.id,payment_date:new Date().toISOString().slice(0,10),
           amount:Number(session.amount_total)/100,payment_method:"card",reference_number:reference,
