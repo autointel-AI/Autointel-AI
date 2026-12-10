@@ -56,6 +56,12 @@ const businessActions = {
     ["Find parts","Search parts and purchasing.","parts","⚙"],
     ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],
   ],
+  finance_company: [
+    ["Review financial intelligence","Open financing, balances and company financial insights.","finance","$"],
+    ["Manage receivables & payables","Review invoices, bills and account balances.","accounts","⇄"],
+    ["Collections & payments","Track payments, collections and account follow-up.","collections","$"],
+    ["View customers","Find customer accounts and activity.","customers","♙"],
+  ],
 };
 const metricConfig = {
   dealer: [["Inventory vehicles","vehicles"],["Repair orders","repairs"],["Estimates","estimates"],["Customers","customers"]],
@@ -64,13 +70,16 @@ const metricConfig = {
   rental_company: [["Fleet vehicles","vehicles"],["Rental contracts","rentals"],["Customers","customers"]],
   towing_company: [["Tow jobs","towJobs"],["Drivers","towDrivers"],["Trucks","towTrucks"]],
   fleet: [["Fleet vehicles","vehicles"],["Repair orders","repairs"],["Rental contracts","rentals"]],
+  finance_company: [["Customers","customers"]],
 };
 export default function WorkspaceDashboard({org,data={},orgType="dealer",role="staff",jobTitle="Employee",onNavigate=()=>{},onStartForm=()=>{}}) {
   const actions = businessActions[orgType] || businessActions.dealer;
   const metrics = metricConfig[orgType] || metricConfig.dealer;
   const setupSteps = orgType === "towing_company"
     ? [{label:"Add a tow truck",detail:"Register a truck for dispatch.",section:"tow",done:(data.towTrucks||[]).length>0},{label:"Add a driver",detail:"Add a driver to your dispatch team.",section:"tow",done:(data.towDrivers||[]).length>0},{label:"Create your first dispatch job",detail:"Record a pickup and destination.",section:"tow",done:(data.towJobs||[]).length>0}]
-    : [{label:"Add your first vehicle",detail:"Create a vehicle record or scan its VIN.",section:"vehicles",done:(data.vehicles||[]).length>0},{label:"Add your first customer",detail:"Create or import a customer profile.",section:"customers",done:(data.customers||[]).length>0},{label:orgType==="body_shop"?"Start a collision estimate":orgType==="rental_company"?"Create your first rental":orgType==="mechanic_shop"?"Create your first repair order":"Open your first repair order",detail:"Start your main day-to-day workflow.",section:orgType==="body_shop"?"collision":orgType==="rental_company"?"rentals":"repairs",done:orgType==="body_shop"?(data.estimates||[]).length>0:orgType==="rental_company"?(data.rentals||[]).length>0:(data.repairs||[]).length>0}];
+    : orgType === "finance_company"
+      ? [{label:"Add your first customer",detail:"Create or import a customer account.",section:"customers",done:(data.customers||[]).length>0},{label:"Review financial intelligence",detail:"Open your company finance workspace.",section:"finance",done:false},{label:"Set up collections",detail:"Review payments and follow-up workflows.",section:"collections",done:false}]
+      : [{label:"Add your first vehicle",detail:"Create a vehicle record or scan its VIN.",section:"vehicles",done:(data.vehicles||[]).length>0},{label:"Add your first customer",detail:"Create or import a customer profile.",section:"customers",done:(data.customers||[]).length>0},{label:orgType==="body_shop"?"Start a collision estimate":orgType==="rental_company"?"Create your first rental":orgType==="mechanic_shop"?"Create your first repair order":"Open your first repair order",detail:"Start your main day-to-day workflow.",section:orgType==="body_shop"?"collision":orgType==="rental_company"?"rentals":"repairs",done:orgType==="body_shop"?(data.estimates||[]).length>0:orgType==="rental_company"?(data.rentals||[]).length>0:(data.repairs||[]).length>0}];
   const completed=setupSteps.filter(x=>x.done).length;
   const greetingName=jobTitle||"Team member";
   return <section style={{color:"#fff",display:"grid",gap:18}}>
