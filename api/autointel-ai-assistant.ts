@@ -112,7 +112,7 @@ export default async function handler(req:any,res:any){
     if(!allowed.length)return res.status(403).json({error:"No AI-enabled modules are currently available for your role and subscription. Check your AI Copilot add-on and module access."});
 
     if(conversationId){
-      const {data:existing,error}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).eq("created_by",user.id).maybeSingle();
+      const {data:existing,error}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).eq("created_by", user.id).eq("direction", "internal").maybeSingle();
       if(error||!existing)return res.status(404).json({error:"That conversation is unavailable in this workspace."});
     }else{
       const {data:created,error}=await db.from("ai_conversations").insert({organization_id:organizationId,channel:"web",direction:"internal",agent_type:"dealer_assistant",status:"open",subject:question.slice(0,100),created_by:user.id,metadata:{assistant:profile?.agent_name||"AutoIntel AI Assistant"}}).select("id").single();
@@ -198,7 +198,7 @@ ${JSON.stringify(snapshots).slice(0,24000)}`;
     const result=await response.json(),answer=result?.choices?.[0]?.message?.content;
     if(typeof answer!=="string"||!answer.trim())return res.status(502).json({error:"The AI provider returned an empty response. Please try again."});
     const usage=result.usage||{};
-    const {data:stillAuthorized,error:authorizationError}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).eq("created_by",user.id).maybeSingle();
+    const {data:stillAuthorized,error:authorizationError}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).eq("created_by", user.id).eq("direction", "internal").maybeSingle();
     if(authorizationError||!stillAuthorized)return res.status(403).json({error:"Conversation access has changed."});
 
     const {error:saveError}=await responseWriter.from("ai_messages").insert({organization_id:organizationId,conversation_id:conversationId,role:"assistant",content:answer,usage:{model,prompt_tokens:usage.prompt_tokens||0,completion_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0}});
