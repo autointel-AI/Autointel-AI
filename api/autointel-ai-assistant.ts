@@ -52,6 +52,9 @@ export default async function handler(req:any,res:any){
     const {data:authData,error:authError}=await db.auth.getUser(token);
     if(authError||!authData.user)return res.status(401).json({error:"Your session is invalid or expired. Please sign in again."});
     const user=authData.user;
+    const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if(!serviceKey)return res.status(503).json({error:"AI response storage is not configured."});
+    const responseWriter=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
     const body=req.body&&typeof req.body==="object"?req.body:JSON.parse(String(req.body||"{}"));
     const organizationId=typeof body.organizationId==="string"?body.organizationId:"";
     const question=typeof body.question==="string"?body.question.trim():"";
@@ -186,7 +189,7 @@ ${JSON.stringify(snapshots).slice(0,24000)}`;
     const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":`Bearer ${oidcToken}`,"Content-Type":"application/json","X-Vercel-AI-App-Name":"AutoIntel AI"},body:JSON.stringify({model,messages:[{role:"system",content:systemPrompt},...history,{role:"user",content:question}],max_tokens:1600}),signal:AbortSignal.timeout(25000)});
     if(!response.ok){
       const detail=await response.text().catch(()=>"");console.error("AI Gateway error",response.status,detail.slice(0,500));
-      await db.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,request_status:"failed"});
+      await responseWriter.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,request_status:"failed"});
       if((response.status===402||response.status===403)&&/credit card|billing|credits/i.test(detail)){
         return res.status(503).json({error:"Vercel AI Gateway rejected the selected model for this team. Check the team's AI Gateway credit tier and model access, then try again.",conversationId});
       }
@@ -197,12 +200,10 @@ ${JSON.stringify(snapshots).slice(0,24000)}`;
     const usage=result.usage||{};
     const {data:stillAuthorized,error:authorizationError}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).eq("created_by",user.id).maybeSingle();
     if(authorizationError||!stillAuthorized)return res.status(403).json({error:"Conversation access has changed."});
-    const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if(!serviceKey)return res.status(503).json({error:"AI response storage is not configured."});
-    const responseWriter=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+
     const {error:saveError}=await responseWriter.from("ai_messages").insert({organization_id:organizationId,conversation_id:conversationId,role:"assistant",content:answer,usage:{model,prompt_tokens:usage.prompt_tokens||0,completion_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0}});
     if(saveError)return res.status(500).json({error:"Could not securely save the AI response."});
-    await db.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,input_tokens:usage.prompt_tokens||0,output_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0,request_status:"success"});
+    await responseWriter.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,input_tokens:usage.prompt_tokens||0,output_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0,request_status:"success"});
     return res.status(200).json({answer,conversationId,model,usage:{inputTokens:usage.prompt_tokens||0,outputTokens:usage.completion_tokens||0}});
   }catch(error){
     console.error("AutoIntel AI request failed",error);
