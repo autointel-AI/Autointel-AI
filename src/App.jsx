@@ -126,7 +126,7 @@ export default function App(){
    if(!a.user){clearWorkspaceState();setOrg(null);setWorkspaceChoices([]);setOrgRole("");setOrgJobTitle("Employee");setOrgPermissions({});return;}
    // Signup metadata is only a workspace-form suggestion, never an authorization source.
    const requestedType=a.user.user_metadata?.requested_account_type;
-   const supportedTypes=["dealer","body_shop","mechanic_shop","rental_company","fleet","towing_company"];
+   const supportedTypes=["dealer","body_shop","mechanic_shop","rental_company","fleet","towing_company","finance_company"];
    if(supportedTypes.includes(requestedType))setOrgType(requestedType);
    const requestedCompany=a.user.user_metadata?.company_name;
    if(typeof requestedCompany==="string"&&requestedCompany.trim())setOrgName(requestedCompany.trim());
