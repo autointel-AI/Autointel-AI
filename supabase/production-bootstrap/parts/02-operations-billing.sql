@@ -1,4 +1,16 @@
 -- AutoIntel clean-install bootstrap, ordered migration group 02.
+-- Clean-install prerequisite from the reviewed schema and function grants.
+create schema if not exists private;
+CREATE OR REPLACE FUNCTION private.is_org_admin(p_organization_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role in ('owner','admin')); $function$;
+revoke all on function private.is_org_admin(uuid) from public, anon, service_role;
+grant usage on schema private to authenticated;
+grant execute on function private.is_org_admin(uuid) to authenticated;
+
 -- Review and test before production use.
 
 -- Migration 20261202062821 add_towing_company_management
