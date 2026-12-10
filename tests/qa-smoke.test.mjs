@@ -977,7 +977,7 @@ test("customer progress links use hashed opaque tokens, expiry, revocation, and 
   assert.match(migration, /force row level security/);
   assert.match(migration, /for update/);
   assert.match(migration, /consume_customer_progress_view/);
-  assert.match(migration, /grant execute on function public\\.consume_customer_progress_view.*to service_role/s);
+  assert.match(migration, /grant execute on function public\.consume_customer_progress_view.*to service_role/s);
   assert.match(migration, /revoke all on public\.customer_progress_links from anon, authenticated/);
   assert.match(endpoint, /crypto\.subtle\.digest\("SHA-256"/);
   assert.match(endpoint, /crypto\.getRandomValues/);
