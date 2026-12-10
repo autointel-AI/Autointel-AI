@@ -31,3 +31,6 @@ revoke all privileges on public.ai_conversations, public.ai_messages from anon;
 -- Messages are append-only for authenticated clients.
 revoke update, delete, truncate on public.ai_messages from authenticated;
 -- Verify effective privileges, including PUBLIC and inherited grants.
+
+revoke truncate, delete, trigger, references on public.ai_conversations from authenticated;
+revoke trigger, references on public.ai_messages from authenticated;
