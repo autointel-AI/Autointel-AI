@@ -63,6 +63,27 @@ test("multi-company accounts must explicitly select a workspace instead of takin
   assert.match(source, /clearWorkspaceState\(\);setOrg\(null\)/);
 });
 
+test("owner can add isolated company workspaces that share one original 30-day trial", async () => {
+  const app = await read("../src/App.jsx");
+  const endpoint = await read("../supabase/functions/create-workspace-with-trial/index.ts");
+  const migration = await read("../supabase/migrations/20261210010000_share_owner_trial_across_company_workspaces.sql");
+  assert.match(app, /\+ Add company workspace/);
+  assert.match(app, /availableWorkspaces\.length>1\?availableWorkspaces:\[\]/);
+  assert.match(app, /shares the owner account’s original 30-day trial/);
+  assert.match(endpoint, /organizations!inner\(created_by\)/);
+  assert.match(endpoint, /membership\.role === "owner"/);
+  assert.match(endpoint, /membership\.organizations\?\.created_by === user\.id/);
+  assert.match(endpoint, /Only the owner of all existing company workspaces can add another company/);
+  assert.match(migration, /ON CONFLICT \(user_id\) DO NOTHING/);
+  assert.match(migration, /make_interval\(days => v_trial_days\)/);
+  assert.match(migration, /FOR UPDATE/);
+  assert.match(migration, /v_subscription_status := CASE/);
+  assert.match(migration, /INSERT INTO public\.organization_plan_subscriptions/);
+  assert.match(migration, /INSERT INTO public\.organization_subscriptions/);
+  assert.match(migration, /v_started_at, v_ends_at/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.start_first_workspace_trial\(\) FROM PUBLIC, anon, authenticated/);
+});
+
 test("founding owners bypass subscription expiry for first-party AI modules", async () => {
   const source = await read("../api/autointel-ai-assistant.ts");
   assert.match(source, /const isFoundingOwner=Boolean\(organization\.is_founding_owner\)/);
