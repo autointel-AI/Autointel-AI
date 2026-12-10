@@ -36,6 +36,7 @@ const allowedTypes = new Set([
   "rental_company",
   "fleet",
   "towing_company",
+  "finance_company",
 ]);
 
 Deno.serve(async (request: Request) => {
