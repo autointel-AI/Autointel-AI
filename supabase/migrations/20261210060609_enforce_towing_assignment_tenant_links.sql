@@ -1,0 +1,3 @@
+alter table public.tow_drivers add constraint tow_drivers_id_org_unique unique (id,organization_id);
+alter table public.tow_trucks add constraint tow_trucks_id_org_unique unique (id,organization_id);
+alter table public.tow_jobs add constraint tow_jobs_driver_org_fk foreign key (assigned_driver_id,organization_id) references public.tow_drivers(id,organization_id) on delete set null (assigned_driver_id), add constraint tow_jobs_truck_org_fk foreign key (assigned_truck_id,organization_id) references public.tow_trucks(id,organization_id) on delete set null (assigned_truck_id), drop constraint tow_jobs_assigned_driver_id_fkey, drop constraint tow_jobs_assigned_truck_id_fkey;
