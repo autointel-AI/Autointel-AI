@@ -29,6 +29,40 @@ export default function WorkspaceDashboard({org,data={},orgType="dealer",role="s
     <button type="button" onClick={()=>onNavigate("tasks")} style={{background:"#111",color:"#ddd",border:"1px solid #514321",borderRadius:8,padding:"11px 14px",fontWeight:700,cursor:"pointer"}}>View tasks</button>
    </div>
   </div>
+  {(()=>{
+   const workByType={
+    dealer:{label:"Open your first repair order",detail:"Start tracking a vehicle that needs work.",section:"repairs",done:(data.repairs||[]).length>0},
+    body_shop:{label:"Start your first collision estimate",detail:"Open the collision workspace to begin an estimate.",section:"collision",done:(data.estimates||[]).length>0},
+    mechanic_shop:{label:"Create your first repair order",detail:"Record the customer's concern and work to perform.",section:"repairs",done:(data.repairs||[]).length>0},
+    rental_company:{label:"Create your first rental",detail:"Set up a rental using a vehicle in your fleet.",section:"rentals",done:(data.rentals||[]).length>0},
+    towing_company:{label:"Create your first dispatch job",detail:"Record a pickup and assign a driver or truck.",section:"tow",done:(data.towJobs||[]).length>0},
+    fleet:{label:"Schedule your first maintenance job",detail:"Start tracking service work for a fleet vehicle.",section:"repairs",done:(data.repairs||[]).length>0}
+   };
+   const work=workByType[orgType]||workByType.dealer;
+   const steps=[
+    {label:"Add your first vehicle",detail:"Create a vehicle record or scan its VIN.",section:"vehicles",done:(data.vehicles||[]).length>0},
+    {label:"Add your first customer",detail:"Create or import a customer profile.",section:"customers",done:(data.customers||[]).length>0},
+    {...work}
+   ];
+   const completed=steps.filter(x=>x.done).length;
+   if(completed===steps.length)return null;
+   return <div style={{...panel,marginBottom:18,borderColor:"#72591f",background:"linear-gradient(135deg,#17130a,#101010)"}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+     <div><div style={{fontSize:10,color:"#f0d477",fontWeight:800,letterSpacing:1.4}}>YOUR FIRST STEPS</div><h2 style={{fontSize:19,margin:"6px 0 4px"}}>Let’s get your business up and running.</h2><p style={{fontSize:12,color:"#aaa",margin:0}}>Complete these simple steps at your own pace. You can come back anytime.</p></div>
+     <strong style={{color:gold,fontSize:14}}>{completed} of 3 complete</strong>
+    </div>
+    <div role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={3} aria-valuenow={completed} style={{height:6,background:"#302817",borderRadius:8,overflow:"hidden",margin:"15px 0"}}>
+     <div style={{height:"100%",width:(completed/3*100)+"%",background:gold,transition:"width .2s"}}/>
+    </div>
+    <div style={{display:"grid",gap:8}}>
+     {steps.map((step,index)=><div key={step.label} style={{display:"flex",alignItems:"center",gap:11,padding:11,borderRadius:10,background:"#0d0d0d",border:"1px solid "+(step.done?"#514321":"#34302a")}}>
+      <span aria-hidden="true" style={{width:25,height:25,flex:"0 0 25px",display:"grid",placeItems:"center",borderRadius:"50%",background:step.done?"#263b2b":"#29220f",color:step.done?"#a8e0b0":gold,fontWeight:800}}>{step.done?"✓":index+1}</span>
+      <span style={{flex:1,minWidth:0}}><strong style={{display:"block",fontSize:13,color:step.done?"#a8e0b0":"#f2f2f2",textDecoration:step.done?"line-through":"none"}}>{step.label}</strong><span style={{display:"block",fontSize:11,color:"#999",marginTop:3}}>{step.detail}</span></span>
+      {!step.done&&<button type="button" onClick={()=>onNavigate(step.section)} style={{background:"#2a210d",color:"#f0d477",border:"1px solid #765c20",borderRadius:8,padding:"8px 10px",fontSize:12,fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"}}>Start</button>}
+     </div>)}
+    </div>
+   </div>;
+  })()}
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:10,marginBottom:18}}>
    {metrics.map(([title,value,section])=><button key={title} type="button" onClick={()=>onNavigate(section)} style={{...panel,textAlign:"left",cursor:"pointer",color:"#fff"}}>
     <div style={{fontSize:11,color:"#aaa"}}>{title}</div><strong style={{display:"block",fontSize:26,color:gold,marginTop:8}}>{value}</strong><div style={{fontSize:11,color:"#8f8f8f",marginTop:5}}>Open workspace →</div>
