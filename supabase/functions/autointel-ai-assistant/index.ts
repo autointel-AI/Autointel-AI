@@ -141,7 +141,7 @@ Deno.serve(async (req: Request) => {
 
     if (conversationId) {
       const { data: existing, error } = await db.from("ai_conversations").select("id")
-        .eq("id", conversationId).eq("organization_id", organizationId).eq("created_by", user.id).maybeSingle();
+        .eq("id", conversationId).eq("organization_id", organizationId).eq("created_by", user.id).eq("direction", "internal").maybeSingle();
       if (error || !existing) return respond({ error: "That conversation is unavailable in this workspace." }, 404);
     } else {
       const { data: created, error } = await db.from("ai_conversations").insert({
@@ -257,7 +257,7 @@ ${JSON.stringify(snapshots).slice(0, 24000)}`;
     if (typeof answer !== "string" || !answer.trim()) return respond({ error: "The AI provider returned an empty response. Please try again." }, 502);
 
     const usage = result.usage || {};
-    const { data: stillAuthorized, error: authorizationError } = await db.from("ai_conversations").select("id").eq("id", conversationId).eq("organization_id", organizationId).eq("created_by", user.id).maybeSingle();
+    const { data: stillAuthorized, error: authorizationError } = await db.from("ai_conversations").select("id").eq("id", conversationId).eq("organization_id", organizationId).eq("created_by", user.id).eq("direction", "internal").maybeSingle();
     if (authorizationError || !stillAuthorized) return respond({ error: "Conversation access has changed." }, 403);
 
     const { error: assistantMessageError } = await responseWriter.from("ai_messages").insert({
