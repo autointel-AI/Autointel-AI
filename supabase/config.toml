@@ -29,3 +29,7 @@ verify_jwt = false
 [functions.auction-import-purchase]
 # The handler validates the caller JWT itself; allow browser OPTIONS preflight.
 verify_jwt = false
+
+[functions.customer-progress-share]
+# Public view uses opaque, expiring tokens; create/revoke actions validate bearer sessions in-handler.
+verify_jwt = false
