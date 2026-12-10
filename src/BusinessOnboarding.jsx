@@ -52,12 +52,12 @@ export default function BusinessOnboarding({companyName,onCompanyNameChange,busi
      {error&&<p role="alert" style={{color:"#ff9999",fontSize:13,marginTop:14}}>{error}</p>}
      <div style={{display:"flex",gap:10,marginTop:22}}>
       <button type="button" onClick={()=>setStep(1)} style={{...secondary,flex:"0 0 auto"}}>Back</button>
-      <button type="submit" disabled={busy||companyName.trim().length<2} style={{...primary,flex:1,opacity:busy||companyName.trim().length<2?.65:1,cursor:busy?"wait":"pointer"}}>{busy?"Creating your workspace…":"Create my workspace"}</button>
+      <button type="submit" disabled={busy||companyName.trim().length<2} style={{...primary,flex:1,opacity:(busy||companyName.trim().length<2)?0.65:1,cursor:busy?"wait":"pointer"}}>{busy?"Creating your workspace…":"Create my workspace"}</button>
      </div>
     </form>
    </>}
    <p style={{color:"#777",fontSize:11,textAlign:"center",lineHeight:1.5,margin:"22px 0 0"}}>Secure sign-in · Your company data stays in its own workspace</p>
-   <button type="button" onClick={onBack} style={{display:"block",margin:"16px auto 0",background:"transparent",border:0,color:"#aaa",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Back to sign in</button>
+   <button type="button" onClick={onBack} style={{display:"block",margin:"16px auto 0",background:"transparent",border:0,color:"#aaa",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Back to account portal</button>
   </section>
  </main>;
 }
