@@ -55,3 +55,27 @@ All tables require RLS and server-side authorization. Do not expose provider sec
 The current GPSFleetCenter is a truthful setup/status page wired into role-aware navigation. It intentionally displays an empty map state and does not query nonexistent GPS tables, generate sample coordinates, or claim any provider is connected. The database schema, provider adapters, map rendering, location ingestion, geofences, trips, alerts, and customer progress-token backend remain implementation work tracked in GitHub issue #28.
 
 Development/staging only. No production database changes, live customer messages, paid provider commitments, or production deployment without explicit owner approval.
+
+## Existing staging-schema findings (2026-12-09)
+
+The development Supabase project currently has no GPS provider, device, location-event, latest-location, geofence, or trip tables. The GPS UI must therefore continue to show a pending/empty state until a reviewed migration and real provider feed exist.
+
+Relevant existing customer records are not equivalent to public share links:
+
+- `customer_portal_access` grants a signed-in Supabase user access to a specific organization/customer pair. Its current policies use the authenticated user ID and organization membership/admin checks.
+- `customer_repair_updates` is organization/customer/repair-order scoped. Current read policies allow organization admins and authenticated customer-portal users for the matching customer and repair order; inserts require organization-admin authorization and a matching repair order/customer pair.
+- These policies do not create an anonymous, expiring, revocable URL token. Do not expose these tables through a public route or weaken their RLS to simulate share links.
+- Vehicle and tow-job access already includes branch-related policy gates. A future progress-link endpoint must independently verify the repair order, customer, organization, branch, and explicitly approved fields; it must not infer that an organization membership alone grants branch access.
+
+## Safe implementation sequence
+
+1. Add reviewed migration files on the development branch only. Follow the repository's established migration workflow; do not apply schema changes directly to a shared or production database as part of UI work.
+2. Keep provider credentials and raw webhook payloads in server-only storage. Client-readable tables contain only non-secret connection metadata and normalized data that the requesting user is authorized to see.
+3. Create a dedicated server endpoint for public progress links. Accept only a high-entropy token, hash it immediately, compare against a stored hash, and return an explicit allow-list projection. Enforce expiry, revocation, rate limits, and audit logging on every request.
+4. Require verified company/branch/repair-order ownership before creating a link. The link must not return raw GPS, staff identity/contact details, internal notes, customer account data, unrelated vehicles, or arbitrary database fields.
+5. Add automated negative tests before enabling the endpoint: wrong organization, wrong customer, wrong repair order, wrong branch, expired token, revoked token, malformed token, replay/rate-limit behavior, and attempted field overreach.
+6. Add GPS ingestion only after a provider has been selected and its official API/webhook requirements, licensing, credentials, signature verification, and sample event are verified. Until then, keep all connections pending.
+
+## Current security review note
+
+The existing authenticated customer portal is a useful base for signed-in customers, but it is not a substitute for a scoped public progress link. The existing staging RLS policies also demonstrate why the GPS and public-link tables need purpose-built policies and server-side authorization rather than broad `authenticated` access. No database schema or production setting was changed during this review.
