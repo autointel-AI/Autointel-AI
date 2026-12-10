@@ -5,7 +5,7 @@ const panel = { background:"#151515", border:"1px solid #40351f", borderRadius:1
 const button = { borderRadius:9, padding:"12px 14px", fontWeight:800, cursor:"pointer", minHeight:44 };
 const businessActions = {
   dealer: [
-    ["Scan / add a vehicle","Decode a VIN and add it to inventory.","vehicles","⌕"],
+    ["Scan a VIN / add vehicle","Decode a VIN and add it to inventory.","vehicles","⌕"],
     ["Review inventory","Find vehicles, photos and listing details.","vehicles","▣"],
     ["Appraise a vehicle","Open appraisal and pricing tools.","appraisal_pricing","$"],
     ["Find parts","Search parts, stock and purchasing.","parts","⚙"],
@@ -77,12 +77,12 @@ export default function WorkspaceDashboard({org,data={},orgType="dealer",role="s
     <div style={{...panel,background:"linear-gradient(120deg,#17130a,#101010 60%,#241c0c)",borderColor:"#72591f",padding:22}}>
       <div style={{color:"#f0d477",fontSize:10,fontWeight:800,letterSpacing:1.6}}>AUTOINTEL AI · YOUR WORKSPACE</div>
       <h1 style={{fontSize:27,margin:"9px 0 5px"}}>Welcome back.</h1>
-      <div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"8px 0 10px"}}><span style={{fontSize:11,color:"#f0d477",border:"1px solid #72591f",borderRadius:20,padding:"4px 9px"}}>{greetingName}</span><span style={{fontSize:11,color:"#bbb",border:"1px solid #444",borderRadius:20,padding:"4px 9px"}}>{role==="owner"?"Owner":role==="admin"?"Company admin":"Team member"}</span></div>
+      <div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"8px 0 10px"}}><span style={{fontSize:11,color:"#f0d477",border:"1px solid #72591f",borderRadius:20,padding:"4px 9px"}}>{greetingName}</span><span style={{fontSize:11,color:"#bbb",border:"1px solid #444",borderRadius:20,padding:"4px 9px"}}>{role==="owner"?"Owner access":role==="admin"?"Company admin access":"Employee access"}</span></div>
       <p style={{color:"#b9b9b9",margin:0}}>Here are the most useful things to do in {org?.name||"your company"} today.</p>
       <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:17}}>
         <button type="button" onClick={()=>onNavigate(actions[0]?.[2]||"vehicles")} style={{...button,background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0}}>Start a task <span aria-hidden="true">→</span></button>
         <button type="button" onClick={()=>onNavigate("copilot")} style={{...button,background:"#211b0d",color:"#f0d477",border:"1px solid #765c20"}}>Ask AI Assist</button>
-        {role==="owner"&&<button type="button" onClick={()=>onNavigate("executive")} style={{...button,background:"#111",color:"#ddd",border:"1px solid #514321"}}>Command Center</button>}
+        {role==="owner"&&<button type="button" onClick={()=>onNavigate("executive")} style={{...button,background:"#111",color:"#ddd",border:"1px solid #514321"}}><span>Command Center</span><span style={{display:"block",fontSize:9,letterSpacing:1}}>COMMAND CENTER</span></button>}
       </div>
     </div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10}}>
