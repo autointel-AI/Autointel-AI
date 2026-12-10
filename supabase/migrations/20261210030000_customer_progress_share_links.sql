@@ -46,3 +46,57 @@ revoke all on public.customer_progress_links from anon, authenticated;
 revoke all on public.customer_progress_link_events from anon, authenticated;
 grant all on public.customer_progress_links to service_role;
 grant all on public.customer_progress_link_events to service_role;
+
+-- Serialize each link's rolling-window counter to prevent concurrent requests
+-- from bypassing the public-view limit. Only service_role may execute this RPC.
+create or replace function public.consume_customer_progress_view(
+  p_link_id uuid,
+  p_organization_id uuid,
+  p_max_per_minute integer default 30
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_link public.customer_progress_links%rowtype;
+  v_count integer;
+begin
+  select * into v_link
+  from public.customer_progress_links
+  where id = p_link_id
+    and organization_id = p_organization_id
+  for update;
+
+  if not found or v_link.revoked_at is not null or v_link.expires_at <= pg_catalog.now() then
+    return false;
+  end if;
+
+  select pg_catalog.count(*) into v_count
+  from public.customer_progress_link_events
+  where link_id = p_link_id
+    and organization_id = p_organization_id
+    and event_type = 'viewed'
+    and created_at >= pg_catalog.now() - interval '1 minute';
+
+  if v_count >= greatest(1, least(coalesce(p_max_per_minute, 30), 120)) then
+    insert into public.customer_progress_link_events (organization_id, link_id, event_type)
+    values (p_organization_id, p_link_id, 'rate_limited');
+    return false;
+  end if;
+
+  insert into public.customer_progress_link_events (organization_id, link_id, event_type)
+  values (p_organization_id, p_link_id, 'viewed');
+
+  update public.customer_progress_links
+  set last_accessed_at = pg_catalog.now()
+  where id = p_link_id
+    and organization_id = p_organization_id;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.consume_customer_progress_view(uuid, uuid, integer) from public, anon, authenticated;
+grant execute on function public.consume_customer_progress_view(uuid, uuid, integer) to service_role;
