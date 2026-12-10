@@ -105,6 +105,18 @@ Deno.serve(async (request: Request) => {
       return membership.role === "owner" && workspace?.created_by === user.id && workspace?.is_founding_owner === true;
     }) && (prestigeDivisions[name.toLowerCase()] || []).includes(organizationType);
 
+    if (isFoundingOwner) {
+      const { data: existingDivision, error: divisionError } = await admin
+        .from("organizations")
+        .select("id")
+        .eq("created_by", user.id)
+        .eq("is_founding_owner", true)
+        .ilike("name", name)
+        .limit(1);
+      if (divisionError) return respond({ error: "Could not verify founding-owner division access." }, 503, origin);
+      if (existingDivision?.length) return respond({ error: "This founding-owner division already exists. Select its existing workspace." }, 409, origin);
+    }
+
     const { data: trialPlan, error: planError } = await admin
       .from("subscription_plans")
       .select("id,trial_days")
