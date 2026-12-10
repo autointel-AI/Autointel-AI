@@ -116,6 +116,8 @@ Deno.serve(async request=>{
       if(accountError||!account||account.provider_account_id!==accountId) return respond({error:"Connected payment account could not be verified."},400);
       const {data:link,error:linkError}=await admin.from("ar_ap_payment_links").select("*").eq("id",linkId).eq("organization_id",organizationId).maybeSingle();
       if(linkError||!link||link.provider!=="stripe") return respond({error:"Payment link could not be verified."},404);
+      if(typeof session.id!=="string"||!session.id.startsWith(paymentMode==="live"?"cs_live_":"cs_test_")||link.provider_reference!==session.id)
+        return respond({error:"Checkout session does not match the recorded payment link."},409);
       if(link.status==="paid") return respond({received:true,already_processed:true});
       if(session.amount_total!==Math.round(Number(link.amount)*100)||session.currency!=="usd")
         return respond({error:"Paid amount does not match the invoice payment link."},409);
@@ -276,7 +278,11 @@ Deno.serve(async request=>{
       if(amount<=0) return respond({error:"This invoice has no remaining balance."},409,origin);
       const {data:existing,error:existingError}=await admin.from("ar_ap_payment_links").select("*").eq("organization_id",organizationId).eq("document_id",documentId).eq("provider","stripe").eq("status","active").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle();
       if(existingError) throw existingError;
-      if(existing?.checkout_url) return respond({checkout_url:existing.checkout_url,payment_link_id:existing.id,reused:true});
+      if(existing?.checkout_url) {
+        if(Math.round(Number(existing.amount)*100)!==Math.round(amount*100))
+          return respond({error:"An existing checkout has a different balance. Reconcile or expire it before creating another payment link."},409,origin);
+        return respond({checkout_url:existing.checkout_url,payment_link_id:existing.id,reused:true});
+      }
       const {data:link,error:linkError}=await admin.from("ar_ap_payment_links").insert({
         organization_id:organizationId,document_id:documentId,provider:"stripe",status:"draft",
         amount,currency:"USD",created_by:user.id,
