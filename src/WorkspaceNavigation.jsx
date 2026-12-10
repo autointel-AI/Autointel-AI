@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 const groups = [
   { label: "HOME", items: [["dashboard","Home"],["tasks","Tasks"],["opportunities","Opportunities"],["copilot","AI Copilot"]] },
-  { label: "VEHICLES", items: [["vehicles","Vehicle Inventory"],["auctions","Auction Center"],["vehicle_intel","Vehicle Intelligence"],["vehicle_lifecycle","Vehicle Lifecycle"],["inspections","Inspections"],["vin","VIN & Recalls"],["gps","GPS & Fleet Tracking"]] },
+  { label: "VEHICLES", items: [["vehicles","Vehicle Inventory"],["auctions","Auction Center"],["vehicle_intel","Vehicle Intelligence"],["vehicle_lifecycle","Vehicle Lifecycle"],["inspections","Inspections"],["vin","VIN & Vehicle History"],["gps","GPS & Fleet Tracking"]] },
   { label: "WORK", items: [["service_schedule","Service Scheduling"],["repairs","Repair Orders"],["estimates","Estimates"],["collision","Collision Center"],["parts","Parts & Purchasing"],["visual_repair","Diagrams & Repair"]] },
   { label: "CUSTOMERS", items: [["customers","Customer Hub"],["rentals","Rentals"],["tow","Tow Center"],["network","AutoIntel Network"]] },
   { label: "BUSINESS", items: [["branch_reports","Branch Reports"],["time_clock","Time Clock"],["subscriptions","Subscriptions"],["settings","Settings"]] },
@@ -11,8 +11,8 @@ const groups = [
 
 const roleSections = {
   dealer: null,
-  body_shop: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","collision","parts","visual_repair","gps","network","subscriptions","settings"]),
-  mechanic_shop: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","parts","visual_repair","gps","subscriptions","settings"]),
+  body_shop: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","inspections","customers","service_schedule","repairs","estimates","collision","parts","visual_repair","gps","network","subscriptions","settings"]),
+  mechanic_shop: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","inspections","customers","service_schedule","repairs","estimates","parts","visual_repair","gps","subscriptions","settings"]),
   rental_company: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_lifecycle","inspections","customers","rentals","tow","gps","network","subscriptions","settings"]),
   fleet: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","vehicle_lifecycle","inspections","service_schedule","repairs","parts","customers","rentals","tow","gps","network","subscriptions","settings"]),
   towing_company: new Set(["dashboard","tasks","copilot","tow","gps","network","customers","subscriptions","settings"]),
