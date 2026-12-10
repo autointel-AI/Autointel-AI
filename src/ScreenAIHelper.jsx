@@ -54,14 +54,14 @@ export default function ScreenAIHelper({org,user,supabase,section,sectionLabel,r
    </header>
    <div aria-live="polite" style={{padding:13,overflowY:"auto",flex:1}}>
     {!messages.length&&<><p style={{fontSize:13,color:"#ccc",lineHeight:1.5,marginTop:0}}>Ask about the screen you’re using. I can explain, check, recommend, and prepare drafts using the context available to your account.</p><div style={{display:"grid",gap:8}}>{prompts.map(([label,prompt])=><button key={label} type="button" onClick={()=>ask(prompt)} disabled={busy} style={{textAlign:"left",background:"#19160f",border:"1px solid #57451f",color:"#e8d28b",borderRadius:8,padding:10,cursor:"pointer"}}>{label} →</button>)}</div></>}
-    {messages.map((message,index)=><div key={index} style={{margin:"10px 0",padding:11,borderRadius:10,background:message.role==="assistant"?"#1a1a1a":"#29210f",border:"1px solid "+(message.role==="assistant"?"#3c3526":"#66501e"),whiteSpace:"pre-wrap",fontSize:13,lineHeight:1.5}}><div style={{fontSize:10,color:message.role==="assistant"?gold:"#d9c27b",fontWeight:800,marginBottom:5}}>{message.role==="assistant"?"AUT OINTEL AI":"YOU"}</div>{message.content}</div>)}
+    {messages.map((message,index)=><div key={index} style={{margin:"10px 0",padding:11,borderRadius:10,background:message.role==="assistant"?"#1a1a1a":"#29210f",border:"1px solid "+(message.role==="assistant"?"#3c3526":"#66501e"),whiteSpace:"pre-wrap",fontSize:13,lineHeight:1.5}}><div style={{fontSize:10,color:message.role==="assistant"?gold:"#d9c27b",fontWeight:800,marginBottom:5}}>{message.role==="assistant"?"AUTOINTEL AI":"YOU"}</div>{message.content}</div>)}
     {busy&&<p style={{color:gold,fontSize:12}}>Reviewing this screen…</p>}
     {error&&<p role="alert" style={{color:"#ff9b8d",fontSize:12}}>{error}</p>}
     {notice&&<p style={{color:"#b8e5bd",fontSize:12}}>{notice}</p>}
    </div>
    <form onSubmit={e=>{e.preventDefault();ask();}} style={{padding:11,borderTop:"1px solid #3c321c",display:"flex",gap:7,background:"#0b0b0b"}}>
     <input aria-label="Ask AutoIntel AI about this screen" value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Ask about this screen…" style={{minWidth:0,flex:1,background:"#151515",border:"1px solid #59471e",borderRadius:8,padding:"10px 11px",color:"#fff"}}/>
-    <button type="submit" disabled={busy||!question.trim()} style={{...button,opacity:busy||!question.trim()?.45:1}}>Ask</button>
+    <button type="submit" disabled={busy||!question.trim()} style={{...button,opacity:(busy||!question.trim())?0.45:1}}>Ask</button>
    </form>
    <div style={{padding:"0 12px 10px",background:"#0b0b0b",fontSize:10,color:"#777"}}>Suggestions and drafts only. Protected actions still require your approval.</div>
   </section>}
