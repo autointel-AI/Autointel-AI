@@ -102,8 +102,9 @@ Deno.serve(async request=>{
       const {data:doc,error:docError}=await admin.from("ar_ap_documents").select("id,total_amount,document_status,customer_id,document_number").eq("id",link.document_id).eq("organization_id",organizationId).maybeSingle();
       if(docError||!doc||doc.document_status!=="open") return respond({error:"Invoice is unavailable for payment posting."},409);
       const reference="stripe:"+session.id;
-      const {data:existing,error:existingError}=await admin.from("ar_ap_payments").select("id").eq("reference_number",reference).eq("organization_id",organizationId).eq("document_id",doc.id).eq("payment_method","card").maybeSingle();
+      const {data:existing,error:existingError}=await admin.from("ar_ap_payments").select("id,amount").eq("reference_number",reference).eq("organization_id",organizationId).eq("document_id",doc.id).eq("payment_method","card").maybeSingle();
       if(existingError) return respond({error:"Could not check payment idempotency."},500);
+      if(existing&&Math.round(Number(existing.amount)*100)!==Number(session.amount_total)) return respond({error:"Recorded payment amount does not match Stripe."},409);
       let paymentId=existing?.id||null;
       if(!paymentId) {
         const [{data:paymentRows,error:paymentError},{data:adjustmentRows,error:adjustmentError}]=await Promise.all([
@@ -121,10 +122,16 @@ Deno.serve(async request=>{
           notes:"Stripe Checkout payment "+session.id,created_by:link.created_by,
         }).select("id").single();
         if(insertError||!inserted) {
-          console.error("Payment ledger insert failed",insertError?.message);
-          return respond({error:"Payment received by Stripe but ledger posting needs reconciliation."},500);
+          // A concurrent request may already have posted this exact session.
+          const {data:posted,error:postedError}=await admin.from("ar_ap_payments").select("id,amount").eq("reference_number",reference).eq("organization_id",organizationId).eq("document_id",doc.id).eq("payment_method","card").maybeSingle();
+          if(postedError||!posted||Math.round(Number(posted.amount)*100)!==Number(session.amount_total)) {
+            console.error("Payment ledger insert failed",insertError?.message);
+            return respond({error:"Payment received by Stripe but ledger posting needs reconciliation."},500);
+          }
+          paymentId=posted.id;
+        } else {
+          paymentId=inserted.id;
         }
-        paymentId=inserted.id;
       }
       // Send a receipt only when the customer explicitly opted in to transactional billing email.
       if(paymentId&&doc.customer_id) {
