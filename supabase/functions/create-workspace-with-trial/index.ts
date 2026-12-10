@@ -77,7 +77,7 @@ Deno.serve(async (request: Request) => {
 
     const { data: existingMemberships, error: membershipLookupError } = await admin
       .from("organization_memberships")
-      .select("organization_id,role,organizations!inner(created_by)")
+      .select("organization_id,role,organizations!inner(created_by,is_founding_owner)")
       .eq("user_id", user.id);
     if (membershipLookupError) {
       return respond({ error: "Could not verify your existing workspace access." }, 500, origin);
@@ -91,13 +91,24 @@ Deno.serve(async (request: Request) => {
       return respond({ error: "Only the owner of all existing company workspaces can add another company to this owner account." }, 403, origin);
     }
 
+    const prestigeDivisions: Record<string, string[]> = {
+      "prestige auto works": ["dealer", "mechanic_shop"],
+      "prestige auto body": ["body_shop"],
+      "prestige auto rental": ["rental_company"],
+      "prestige auto finance": ["finance_company"],
+    };
+    const isFoundingOwner = ownsEveryExistingWorkspace && (existingMemberships || []).some((membership) => {
+      const workspace = (Array.isArray(membership.organizations) ? membership.organizations[0] : membership.organizations) as { created_by?: string; is_founding_owner?: boolean } | null;
+      return membership.role === "owner" && workspace?.created_by === user.id && workspace?.is_founding_owner === true;
+    }) && (prestigeDivisions[name.toLowerCase()] || []).includes(organizationType);
+
     const { data: trialPlan, error: planError } = await admin
       .from("subscription_plans")
       .select("id,trial_days")
       .eq("plan_code", "business")
       .eq("is_active", true)
       .maybeSingle();
-    if (planError || !trialPlan) {
+    if (!isFoundingOwner && (planError || !trialPlan)) {
       return respond({ error: "The 30-day free-trial plan is not configured. Please contact AutoIntel support." }, 503, origin);
     }
 
@@ -108,8 +119,9 @@ Deno.serve(async (request: Request) => {
         organization_type: organizationType,
         created_by: user.id,
         subscription_enforcement_enabled: false,
+        is_founding_owner: isFoundingOwner,
       })
-      .select("id,name,organization_type,subscription_enforcement_enabled,created_at")
+      .select("id,name,organization_type,subscription_enforcement_enabled,is_founding_owner,created_at")
       .single();
     if (organizationError || !organization) {
       return respond({ error: "Could not create your company workspace." }, 500, origin);
@@ -125,6 +137,11 @@ Deno.serve(async (request: Request) => {
       console.error("Workspace owner membership setup failed", ownerError.message);
       return respond({ error: "Could not finish workspace setup. Please try again." }, 500, origin);
     }
+
+    if (isFoundingOwner) {
+      return respond({ organization, trial: { status: "founding_owner", included_modules: [] } }, 201, origin);
+    }
+    if (!trialPlan) throw new Error("Trial plan unavailable.");
 
     // The database trigger is the single source of truth for trial claims and included modules.
     // Do not create a second plan or module subscription here.
