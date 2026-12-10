@@ -982,6 +982,9 @@ test("customer progress links use hashed opaque tokens, expiry, revocation, and 
   assert.match(endpoint, /crypto\.subtle\.digest\("SHA-256"/);
   assert.match(endpoint, /crypto\.getRandomValues/);
   assert.match(endpoint, /expires_at/);
+  assert.match(endpoint, /consume_customer_progress_view/);
+  assert.match(endpoint, /baseCandidate = origin && originAllowed/);
+  assert.match(endpoint, /auto-29e4/);
   assert.match(endpoint, /revoked_at/);
   assert.match(endpoint, /Only a company owner or admin can manage public progress links/);
   assert.match(endpoint, /customer_repair_updates/);
