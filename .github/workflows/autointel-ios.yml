@@ -18,7 +18,9 @@ permissions:
 
 concurrency:
   group: autointel-ios-${{ github.ref }}
-  cancel-in-progress: true
+  # macOS runners can remain queued for a while. Keep the active verification
+  # instead of letting a retry or duplicate event cancel it before any step runs.
+  cancel-in-progress: false
 
 jobs:
   ios-simulator:
