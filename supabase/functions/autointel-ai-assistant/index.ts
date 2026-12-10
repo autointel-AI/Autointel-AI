@@ -86,14 +86,17 @@ Deno.serve(async (req: Request) => {
 
     const { data: membership, error: membershipError } = await db
       .from("organization_memberships")
-      .select("role, organizations(name)")
+      .select("role, organizations(name,subscription_enforcement_enabled,is_founding_owner)")
       .eq("organization_id", organizationId)
       .eq("user_id", user.id)
       .maybeSingle();
     if (membershipError || !membership) return respond({ error: "You do not have access to this AutoIntel workspace." }, 403);
 
     const role = String(membership.role || "staff");
-    const orgName = (membership.organizations as any)?.name || "your dealership";
+    const related = membership.organizations as unknown;
+    const org = (Array.isArray(related) ? related.length === 1 ? related[0] : null : related) as {name?:string;subscription_enforcement_enabled?:boolean;is_founding_owner?:boolean} | null;
+    if (!org || typeof org.subscription_enforcement_enabled !== "boolean" || typeof org.is_founding_owner !== "boolean") return respond({error:"Could not verify workspace entitlement."},403);
+    const orgName = org.name || "your dealership";
     const { data: employeeProfile, error: employeePermissionError } = await db
       .from("organization_member_permissions").select("permissions")
       .eq("organization_id", organizationId).eq("user_id", user.id).maybeSingle();
@@ -117,7 +120,20 @@ Deno.serve(async (req: Request) => {
     const configuredModules = Array.isArray(profile?.allowed_modules)
       ? profile.allowed_modules.map(String)
       : roleModules;
-    const allowed = roleModules.filter((module) => configuredModules.includes(module));
+    const requiredProducts: Record<string,string> = {parts_inventory:"parts_inventory",loaner_management:"loaner_management",collision_suite:"collision_suite",mechanical_suite:"mechanical_suite",rental_fleet:"rental_fleet",transportation:"transportation_center",tow_center:"tow_center",tow_network:"tow_network",ai_copilot:"ai_copilot_advanced"};
+    const subscriptionRequired = org.subscription_enforcement_enabled && !org.is_founding_owner;
+    let products: string[] = [];
+    if (subscriptionRequired) {
+      const [plans, modules] = await Promise.all([
+        db.from("organization_plan_subscriptions").select("status,ends_at").eq("organization_id",organizationId).in("status",["active","trialing"]),
+        db.from("organization_subscriptions").select("status,ends_at,subscription_catalog(product_code)").eq("organization_id",organizationId).in("status",["active","trialing"])
+      ]);
+      if (plans.error || modules.error) return respond({error:"Could not verify AI subscriptions."},500);
+      const valid = (row:any) => !row.ends_at || new Date(row.ends_at).getTime() > Date.now();
+      if (!(plans.data || []).some(valid)) return respond({error:"An active AutoIntel plan is required."},403);
+      products = (modules.data || []).filter(valid).map((row:any)=>(Array.isArray(row.subscription_catalog)?row.subscription_catalog[0]:row.subscription_catalog)?.product_code).filter(Boolean);
+    }
+    const allowed = roleModules.filter(module => configuredModules.includes(module) && (!subscriptionRequired || !requiredProducts[module] || products.includes(requiredProducts[module])));
     if (!allowed.length) return respond({ error: "The AI assistant has no modules enabled for your role." }, 403);
 
     if (conversationId) {
