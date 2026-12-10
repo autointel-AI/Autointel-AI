@@ -15,6 +15,10 @@ assert len(parts)==14
 markers=[v for p in parts for v in re.findall(r'^-- Migration (\d{14}) ',p.read_text(),re.M)]
 assert len(markers)==104 and markers==[m['version'] for m in manifest['migrations']]
 PY
+# The hosted development database includes this managed helper; local CLI may not.
+if [[ "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select to_regprocedure('public.rls_auto_enable()') is null")" == t ]]; then
+  psql "$db" -X -v ON_ERROR_STOP=1 -f supabase/production-bootstrap/prerequisite-rls-helper.sql
+fi
 for part in supabase/production-bootstrap/parts/*.sql; do
   printf 'Replaying %s\n' "$part"
   psql "$db" -X -v ON_ERROR_STOP=1 -f "$part"
