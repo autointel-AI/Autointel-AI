@@ -19,3 +19,9 @@ with check (exists (select 1 from public.ai_conversations c where c.id = ai_mess
 -- Before applying: prevent changes to conversation direction/creator that could
 -- bypass privacy; audit anonymous grants, other channels, message role spoofing,
 -- and both backend writers. Test all denial paths. Not a complete fix.
+
+-- Prevent authenticated clients from changing privacy-defining fields.
+-- Table-level UPDATE must be revoked before column-level grants can constrain it.
+revoke update on public.ai_conversations from authenticated;
+grant update (status, subject, assigned_to, ended_at, metadata) on public.ai_conversations to authenticated;
+-- Verify inherited grants and all callers before applying. Message role spoofing remains open.
