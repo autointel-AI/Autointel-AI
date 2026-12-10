@@ -11,11 +11,11 @@ const groups = [
 
 const roleSections = {
   dealer: null,
-  body_shop: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","collision","parts","visual_repair","network","subscriptions","settings"]),
-  mechanic_shop: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","parts","visual_repair","subscriptions","settings"]),
-  rental_company: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_lifecycle","inspections","customers","rentals","tow","network","subscriptions","settings"]),
-  fleet: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","vehicle_lifecycle","inspections","service_schedule","repairs","parts","customers","rentals","tow","network","subscriptions","settings"]),
-  towing_company: new Set(["dashboard","tasks","copilot","tow","network","customers","subscriptions","settings"]),
+  body_shop: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","collision","parts","visual_repair","gps","network","gps","subscriptions","settings"]),
+  mechanic_shop: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","customers","service_schedule","repairs","estimates","parts","visual_repair","gps","subscriptions","settings"]),
+  rental_company: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_lifecycle","inspections","customers","rentals","tow","gps","network","gps","subscriptions","settings"]),
+  fleet: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","vehicle_lifecycle","inspections","service_schedule","repairs","parts","customers","rentals","tow","gps","network","gps","subscriptions","settings"]),
+  towing_company: new Set(["dashboard","tasks","copilot","tow","gps","network","customers","gps","subscriptions","settings"]),
 };
 
 export default function WorkspaceNavigation({ section, onNavigate, orgType="dealer", role="staff", permissions={}, isPlatformAdmin=false }) {
