@@ -101,7 +101,7 @@ export default function WorkspaceDashboard({org,data={},orgType="dealer",role="s
     <div>
       <div style={{marginBottom:10}}><h2 style={{fontSize:19,margin:"0 0 4px"}}>What do you need to do?</h2><p style={{fontSize:12,color:"#999",margin:0}}>Choose a task. AutoIntel will take you to the right place.</p></div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,230px),1fr))",gap:10}}>
-        {actions.map(([title,detail,section,symbol])=><button key={section} type="button" onClick={()=>onNavigate(section)} style={{...panel,textAlign:"left",cursor:"pointer",display:"flex",gap:12,alignItems:"flex-start",minHeight:94,color:"#fff"}}>
+        {actions.map(([title,detail,section,symbol])=><button key={title} type="button" onClick={()=>onNavigate(section)} style={{...panel,textAlign:"left",cursor:"pointer",display:"flex",gap:12,alignItems:"flex-start",minHeight:94,color:"#fff"}}>
           <span aria-hidden="true" style={{display:"grid",placeItems:"center",width:38,height:38,flex:"0 0 38px",borderRadius:10,background:"#2a210d",color:gold,fontSize:19}}>{symbol}</span>
           <span><strong style={{display:"block",color:"#f3d77d",fontSize:14}}>{title}</strong><span style={{display:"block",color:"#999",fontSize:11,lineHeight:1.5,marginTop:5}}>{detail}</span></span>
         </button>)}
