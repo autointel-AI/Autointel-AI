@@ -84,6 +84,21 @@ test("owner can add isolated company workspaces that share one original 30-day t
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.start_first_workspace_trial\(\) FROM PUBLIC, anon, authenticated/);
 });
 
+test("automotive finance is a supported first-class workspace type", async () => {
+  const auth = await read("../src/AuthGate.jsx");
+  const onboarding = await read("../src/BusinessOnboarding.jsx");
+  const app = await read("../src/App.jsx");
+  const dashboard = await read("../src/WorkspaceDashboard.jsx");
+  const navigation = await read("../src/WorkspaceNavigation.jsx");
+  const endpoint = await read("../supabase/functions/create-workspace-with-trial/index.ts");
+  assert.match(auth, /finance_company.*Automotive finance company/);
+  assert.match(onboarding, /finance_company.*Automotive Finance/);
+  assert.match(app, /"finance_company"/);
+  assert.match(dashboard, /finance_company:\s*\[/);
+  assert.match(navigation, /finance_company: new Set\(/);
+  assert.match(endpoint, /"finance_company"/);
+});
+
 test("founding owners bypass subscription expiry for first-party AI modules", async () => {
   const source = await read("../api/autointel-ai-assistant.ts");
   assert.match(source, /const isFoundingOwner=Boolean\(organization\.is_founding_owner\)/);
