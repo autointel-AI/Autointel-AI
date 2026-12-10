@@ -1,0 +1,4 @@
+alter table public.ai_conversations add constraint ai_conversations_id_org_unique unique (id,organization_id);
+alter table public.ai_messages add constraint ai_messages_conversation_org_fk foreign key (conversation_id,organization_id) references public.ai_conversations(id,organization_id) on delete cascade, drop constraint ai_messages_conversation_id_fkey;
+alter table public.ai_usage_events add constraint ai_usage_events_conversation_org_fk foreign key (conversation_id,organization_id) references public.ai_conversations(id,organization_id) on delete set null (conversation_id), drop constraint ai_usage_events_conversation_id_fkey;
+alter table public.ai_action_approvals add constraint ai_action_approvals_conversation_org_fk foreign key (conversation_id,organization_id) references public.ai_conversations(id,organization_id) on delete set null (conversation_id), drop constraint ai_action_approvals_conversation_id_fkey;
