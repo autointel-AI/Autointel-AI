@@ -1,16 +1,7 @@
 import React,{useState,useRef,useEffect} from "react";
 import {CapacitorBarcodeScanner,CapacitorBarcodeScannerTypeHint,CapacitorBarcodeScannerCameraDirection,CapacitorBarcodeScannerAndroidScanningLibrary} from "@capacitor/barcode-scanner";
 
-export function parseLicenseName(raw){
- if(!/ANSI\s|AAMVA/i.test(String(raw||"")))return "";
- const fields={};
- for(const line of String(raw||"").split(/[\r\n\x1e]+/)){
-  const match=line.match(/^(?:DL|ID)?(DCS|DAC|DAD)([^\r\n]+)$/);
-  if(match)fields[match[1]]=match[2].trim();
- }
- if(!fields.DAC||!fields.DCS)return "";
- return [fields.DAC,/^(NONE|NA|N\/A)$/i.test(fields.DAD||"")?null:fields.DAD,fields.DCS].filter(Boolean).join(" ");
-}
+import {parseLicenseName} from "./licenseName.mjs";
 export default function RentalIdScanner({onConfirm}){
  const [name,setName]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const mounted=useRef(true);
