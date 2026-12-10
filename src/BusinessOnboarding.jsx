@@ -7,7 +7,8 @@ const types=[
  {id:"mechanic_shop",title:"Mechanic Shop",detail:"Service, repair orders and inspections",icon:"🔧"},
  {id:"rental_company",title:"Rental Company",detail:"Reservations, vehicles and returns",icon:"🚗"},
  {id:"towing_company",title:"Towing Company",detail:"Dispatch, drivers and trucks",icon:"🚛"},
- {id:"fleet",title:"Fleet Management",detail:"Vehicles, maintenance and operations",icon:"🚐"}
+ {id:"fleet",title:"Fleet Management",detail:"Vehicles, maintenance and operations",icon:"🚐"},
+ {id:"finance_company",title:"Automotive Finance",detail:"Financing, receivables and payment operations",icon:"💼"}
 ];
 const field={width:"100%",boxSizing:"border-box",padding:"14px 15px",background:"#090909",border:"1px solid #65501f",borderRadius:10,color:"#fff",fontSize:16};
 const primary={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:10,padding:"14px 18px",fontWeight:800,fontSize:15,cursor:"pointer"};
