@@ -25,3 +25,9 @@ with check (exists (select 1 from public.ai_conversations c where c.id = ai_mess
 revoke update on public.ai_conversations from authenticated;
 grant update (status, subject, assigned_to, ended_at, metadata) on public.ai_conversations to authenticated;
 -- Verify inherited grants and all callers before applying. Message role spoofing remains open.
+
+-- Remove anonymous direct table access; authenticated RLS remains required.
+revoke all privileges on public.ai_conversations, public.ai_messages from anon;
+-- Messages are append-only for authenticated clients.
+revoke update, delete, truncate on public.ai_messages from authenticated;
+-- Verify effective privileges, including PUBLIC and inherited grants.
