@@ -72,7 +72,7 @@ test("owner can add isolated company workspaces that share one original 30-day t
   assert.match(app, /shares the owner account’s original 30-day trial/);
   assert.match(endpoint, /organizations!inner\(created_by\)/);
   assert.match(endpoint, /membership\.role === "owner"/);
-  assert.match(endpoint, /membership\.organizations\?\.created_by === user\.id/);
+  assert.match(endpoint, /membership\.organizations\?\.\[0\]\?\.created_by === user\.id/);
   assert.match(endpoint, /Only the owner of all existing company workspaces can add another company/);
   assert.match(migration, /ON CONFLICT \(user_id\) DO NOTHING/);
   assert.match(migration, /make_interval\(days => v_trial_days\)/);
