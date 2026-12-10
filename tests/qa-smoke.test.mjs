@@ -438,7 +438,7 @@ test("dashboard navigation is grouped, task-first, and role-aware", async () => 
   const dashboard = await read("../src/WorkspaceDashboard.jsx");
   assert.match(app, /<WorkspaceNavigation section=\{section\}/);
   assert.match(app, /<WorkspaceDashboard org=\{org\}/);
-  for (const group of ["HOME","INVENTORY & BUYING","SERVICE & COLLISION","CUSTOMERS & FLEET","BUSINESS MANAGEMENT","OWNER TOOLS"]) {
+  for (const group of ["HOME","VEHICLES","WORK","CUSTOMERS","BUSINESS","COMMAND CENTER"]) {
     assert.ok(navigation.includes(group), "missing navigation group " + group);
   }
   assert.match(navigation, /roleSections/);
