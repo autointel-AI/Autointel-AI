@@ -1,0 +1,30 @@
+name: Isolated production bootstrap replay
+on:
+  push:
+    branches: [qa/isolated-bootstrap-replay]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Supabase CLI
+        run: npm install --prefix "$RUNNER_TEMP/bootstrap-cli" supabase@2.72.7
+      - name: Start disposable local database
+        run: |
+          mkdir -p "$RUNNER_TEMP/bootstrap-local"
+          cd "$RUNNER_TEMP/bootstrap-local"
+          "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" init
+          "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" start
+      - name: Replay and verify
+        run: bash scripts/verify-local-production-bootstrap.sh
+      - name: Stop disposable database
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/bootstrap-local" || exit 0
+          "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" stop --no-backup
