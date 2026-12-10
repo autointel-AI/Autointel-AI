@@ -12,7 +12,7 @@ const types=[
 const field={width:"100%",boxSizing:"border-box",padding:"14px 15px",background:"#090909",border:"1px solid #65501f",borderRadius:10,color:"#fff",fontSize:16};
 const primary={background:"linear-gradient(135deg,#f0d477,#b58b24)",color:"#111",border:0,borderRadius:10,padding:"14px 18px",fontWeight:800,fontSize:15,cursor:"pointer"};
 const secondary={background:"transparent",color:"#ddd",border:"1px solid #51421f",borderRadius:10,padding:"13px 16px",fontWeight:700,fontSize:14,cursor:"pointer"};
-export default function BusinessOnboarding({companyName,onCompanyNameChange,businessType,onBusinessTypeChange,error,busy,onSubmit,onBack}){
+export default function BusinessOnboarding({companyName,onCompanyNameChange,businessType,onBusinessTypeChange,error,busy,onSubmit,onBack,backLabel="Back to account portal"}){
  const [step,setStep]=useState(1);
  const selected=types.find(x=>x.id===businessType)||types[0];
  return <main style={{minHeight:"100vh",background:"radial-gradient(ellipse at top,#211b0d,#080808 58%)",color:"#fff",display:"grid",placeItems:"center",padding:"28px 16px",fontFamily:"Arial,sans-serif"}}>
@@ -57,7 +57,7 @@ export default function BusinessOnboarding({companyName,onCompanyNameChange,busi
     </form>
    </>}
    <p style={{color:"#777",fontSize:11,textAlign:"center",lineHeight:1.5,margin:"22px 0 0"}}>Secure sign-in · Your company data stays in its own workspace</p>
-   <button type="button" onClick={onBack} style={{display:"block",margin:"16px auto 0",background:"transparent",border:0,color:"#aaa",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Back to account portal</button>
+   <button type="button" onClick={onBack} style={{display:"block",margin:"16px auto 0",background:"transparent",border:0,color:"#aaa",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>{backLabel}</button>
   </section>
  </main>;
 }
