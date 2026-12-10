@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
 const allowedOrigins = new Set(["https://autointel-ai.online", "https://www.autointel-ai.online"]);
 const allowedPreview = (host: string) => host === "autointel-ai-r9ge.vercel.app" ||
-  ((host.startsWith("autointel-ai-mgqr-") || host.startsWith("autointel-ai-r9ge-")) && host.endsWith("-auto-29e4.vercel.app"));
+  /^autointel-ai(?:-[a-z0-9-]+)?-auto-29e4\.vercel\.app$/.test(host);
 const originAllowed = (origin: string | null) => {
   if (!origin) return true;
   try { const u = new URL(origin); return u.protocol === "https:" && (allowedOrigins.has(u.origin) || allowedPreview(u.hostname)); }
@@ -29,7 +29,10 @@ const newToken = () => {
 
 Deno.serve(async request => {
   const origin = request.headers.get("origin");
-  if (request.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
+  if (request.method === "OPTIONS") {
+    if (!originAllowed(origin)) return new Response("Origin not allowed.", { status: 403 });
+    return new Response("ok", { headers: cors(origin) });
+  }
   if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405, origin);
   if (!originAllowed(origin)) return reply({ error: "Origin not allowed." }, 403, origin);
   try {
@@ -45,13 +48,14 @@ Deno.serve(async request => {
       const tokenHash = await hashToken(token);
       const { data: link, error: linkError } = await admin.from("customer_progress_links").select("id,organization_id,customer_id,repair_order_id,expires_at,revoked_at").eq("token_hash", tokenHash).maybeSingle();
       if (linkError || !link || link.revoked_at || new Date(link.expires_at).getTime() <= Date.now()) return reply({ error: "This progress link is invalid or expired. Please contact the business for a new link." }, 404, origin);
-      const since = new Date(Date.now() - 60_000).toISOString();
-      const { count, error: rateError } = await admin.from("customer_progress_link_events").select("id", { count: "exact", head: true }).eq("link_id", link.id).eq("event_type", "viewed").gte("created_at", since);
+
+      // A database row lock serializes concurrent views and enforces the rolling limit.
+      const { data: viewAllowed, error: rateError } = await admin.rpc("consume_customer_progress_view", {
+        p_link_id: link.id, p_organization_id: link.organization_id, p_max_per_minute: 30,
+      });
       if (rateError) throw rateError;
-      if ((count || 0) >= 30) {
-        await admin.from("customer_progress_link_events").insert({ organization_id: link.organization_id, link_id: link.id, event_type: "rate_limited" });
-        return reply({ error: "Too many requests. Please wait a moment and try again." }, 429, origin);
-      }
+      if (viewAllowed !== true) return reply({ error: "This progress link is invalid, expired, or temporarily rate-limited. Please try again later." }, 429, origin);
+
       const [{ data: ro, error: roError }, { data: updates, error: updatesError }, { data: company, error: companyError }] = await Promise.all([
         admin.from("repair_orders").select("id,organization_id,customer_id,repair_order_number,status,vehicle_id").eq("id", link.repair_order_id).eq("organization_id", link.organization_id).eq("customer_id", link.customer_id).maybeSingle(),
         admin.from("customer_repair_updates").select("stage,message,created_at").eq("organization_id", link.organization_id).eq("customer_id", link.customer_id).eq("repair_order_id", link.repair_order_id).order("created_at", { ascending: false }).limit(50),
@@ -65,11 +69,6 @@ Deno.serve(async request => {
         if (error) throw new Error("Vehicle information could not be loaded.");
         if (data) vehicle = data;
       }
-      const now = new Date().toISOString();
-      await Promise.all([
-        admin.from("customer_progress_links").update({ last_accessed_at: now }).eq("id", link.id),
-        admin.from("customer_progress_link_events").insert({ organization_id: link.organization_id, link_id: link.id, event_type: "viewed" }),
-      ]);
       return reply({
         companyName: company?.name || "Your service provider",
         repairOrder: { number: ro.repair_order_number || null, status: ro.status || "in_progress", vehicle },
@@ -106,7 +105,13 @@ Deno.serve(async request => {
       }).select("id,expires_at").single();
       if (insertError || !link) throw insertError || new Error("Could not create a progress link.");
       await admin.from("customer_progress_link_events").insert({ organization_id: organizationId, link_id: link.id, event_type: "created", actor_user_id: user.id });
-      const base = (Deno.env.get("APP_BASE_URL") || "https://autointel-ai.online").replace(/\/+$/, "");
+
+      // Prefer the requesting preview/site origin so a preview link never falls back to production.
+      const baseCandidate = origin && originAllowed(origin) ? origin : Deno.env.get("APP_BASE_URL");
+      if (!baseCandidate || !originAllowed(baseCandidate)) {
+        return reply({ error: "The progress-link website address is not configured for this environment." }, 503, origin);
+      }
+      const base = new URL(baseCandidate).origin;
       return reply({ linkId: link.id, url: base + "/customer-progress?token=" + rawToken, expiresAt: link.expires_at }, 200, origin);
     }
 
