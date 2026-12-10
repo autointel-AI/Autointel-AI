@@ -1,6 +1,6 @@
 # Owner company workspaces and shared 30-day trial
 
-**Approved product decision (2026-12-09):** one Prestige owner account can create and switch between separate workspaces for Prestige Auto Works, Prestige Auto Body, Prestige Auto Rental, and Prestige Auto Finance. Each workspace keeps its own organization ID, records, employee memberships, roles, permissions, branches, and integrations. The owner account has access to each workspace.
+**Approved product decision (2026-12-09):** one Prestige owner account can create and switch between separate workspaces for Prestige Auto Works, Prestige Auto Body, Prestige Auto Rental, and Prestige Auto Finance. Each workspace keeps its own organization ID, records, employee memberships, roles, permissions, branches, and integrations. The onboarding catalog now includes a dedicated `finance_company` type so Prestige Auto Finance can have its own finance-oriented workspace alongside the dealer, body-shop, and rental workspaces. The owner account has access to each workspace.
 
 ## Trial policy
 
