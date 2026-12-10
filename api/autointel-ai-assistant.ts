@@ -195,8 +195,13 @@ ${JSON.stringify(snapshots).slice(0,24000)}`;
     const result=await response.json(),answer=result?.choices?.[0]?.message?.content;
     if(typeof answer!=="string"||!answer.trim())return res.status(502).json({error:"The AI provider returned an empty response. Please try again."});
     const usage=result.usage||{};
-    const {error:saveError}=await db.from("ai_messages").insert({organization_id:organizationId,conversation_id:conversationId,role:"assistant",content:answer,usage:{model,prompt_tokens:usage.prompt_tokens||0,completion_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0}});
-    if(saveError)console.error("Could not persist assistant response",saveError.message);
+    const {data:stillAuthorized,error:authorizationError}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).eq("created_by",user.id).maybeSingle();
+    if(authorizationError||!stillAuthorized)return res.status(403).json({error:"Conversation access has changed."});
+    const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if(!serviceKey)return res.status(503).json({error:"AI response storage is not configured."});
+    const responseWriter=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    const {error:saveError}=await responseWriter.from("ai_messages").insert({organization_id:organizationId,conversation_id:conversationId,role:"assistant",content:answer,usage:{model,prompt_tokens:usage.prompt_tokens||0,completion_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0}});
+    if(saveError)return res.status(500).json({error:"Could not securely save the AI response."});
     await db.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,input_tokens:usage.prompt_tokens||0,output_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0,request_status:"success"});
     return res.status(200).json({answer,conversationId,model,usage:{inputTokens:usage.prompt_tokens||0,outputTokens:usage.completion_tokens||0}});
   }catch(error){
