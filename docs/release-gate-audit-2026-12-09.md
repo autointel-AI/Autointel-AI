@@ -33,3 +33,14 @@ Before implementing multi-company owner setup, product policy must define whethe
 4. Test company isolation with two organizations and owner/admin/employee/customer roles; do not rely only on the client-side organization filter.
 5. Keep production untouched until every gate passes and the owner approves release.
 
+
+
+## Owner multi-company decision resolved (2026-12-09)
+
+The owner approved four separate Prestige company workspaces under one owner account, sharing one original 30-day trial window. The trial start and expiration dates must be identical across all workspaces; adding a workspace never restarts the trial. Each company remains a separate organization with its own records, roles, permissions, branches, and provider connections. Billing after the shared trial remains separate per workspace for now; group invoicing is not part of this change.
+
+Implementation is now on the development branch:
+- Owner-only add-company flow in the app, with refreshed explicit workspace choices.
+- Server-side creation allows another workspace only if all existing memberships are owner memberships and each organization was created by the same authenticated user.
+- Development migration updates the owner-trial trigger so each additional organization gets its own plan/module rows with the original claim's exact start/end timestamps. The claim remains one-per-user and is row-locked to serialize concurrent creation.
+- No Prestige workspace was created and no trial was consumed for testing. A real end-to-end test still needs an explicitly approved owner login or test account.
