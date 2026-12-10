@@ -11,6 +11,7 @@ const businessActions = {
     ["Find parts","Search parts, stock and purchasing.","parts","⚙"],
     ["Start a repair","Create and track a repair order.","repairs","🔧"],
     ["View customers","Find customer records and activity.","customers","♙"],
+    ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],
   ],
   body_shop: [
     ["Start collision intake","Review damage photos and prepare an estimate.","collision","▧"],
@@ -35,12 +36,14 @@ const businessActions = {
     ["View customers","Find renter profiles and details.","customers","♙"],
     ["Schedule service","Keep rental vehicles maintained.","service_schedule","◷"],
     ["Review subscriptions","Check available workspace modules.","subscriptions","◇"],
+    ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],
   ],
   towing_company: [
     ["Create a dispatch job","Record pickup, destination and job details.","tow","↗"],
     ["Manage drivers & trucks","Open your tow fleet and dispatch tools.","tow","▣"],
     ["Find customers","Look up customer contact details.","customers","♙"],
     ["Join the provider network","Manage your AutoIntel network profile.","network","◎"],
+    ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],
   ],
   fleet: [
     ["View fleet vehicles","Review your vehicles and records.","vehicles","⌕"],
@@ -49,6 +52,7 @@ const businessActions = {
     ["Manage rentals","Review rental or loaner activity.","rentals","▣"],
     ["Inspect a vehicle","Record vehicle condition.","inspections","✓"],
     ["Find parts","Search parts and purchasing.","parts","⚙"],
+    ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],
   ],
 };
 const metricConfig = {
