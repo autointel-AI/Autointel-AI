@@ -137,28 +137,32 @@ Deno.serve(async request=>{
       if(paymentId&&doc.customer_id) {
         const {data:customer}=await admin.from("customers").select("display_name,email,email_notifications_enabled,status").eq("id",doc.customer_id).eq("organization_id",organizationId).maybeSingle();
         if(customer?.status==="active"&&customer.email&&customer.email_notifications_enabled) {
-          const {data:delivery}=await admin.from("payment_receipt_deliveries").select("*").eq("payment_id",paymentId).eq("organization_id",organizationId).maybeSingle();
-          if(!delivery||delivery.status==="failed"||delivery.status==="queued") {
-            let deliveryId=delivery?.id;
-            if(!deliveryId) {
+          const {data:delivery,error:deliveryError}=await admin.from("payment_receipt_deliveries").select("*").eq("payment_id",paymentId).eq("organization_id",organizationId).eq("recipient_email",customer.email).maybeSingle();
+          if(!deliveryError&&(!delivery||delivery.status==="failed"||delivery.status==="queued")) {
+            let receipt=delivery;
+            if(!receipt) {
               const {data:created}=await admin.from("payment_receipt_deliveries").insert({
                 organization_id:organizationId,payment_id:paymentId,customer_id:doc.customer_id,
                 recipient_email:customer.email,status:"queued",
-              }).select("id").single();
-              deliveryId=created?.id;
+              }).select("*").single();
+              receipt=created;
             }
+            // Do not send without a durable delivery record or retry beyond the provider deduplication window.
+            const deliveryId=receipt?.id;
+            if(deliveryId&&Date.now()-Date.parse(receipt.created_at)<23*60*60*1000) {
             try {
               const resendKey=Deno.env.get("RESEND_API_KEY");
               if(!resendKey) throw new Error("RESEND_API_KEY is not configured.");
               const from=Deno.env.get("RESEND_FROM_EMAIL")||"AutoIntel Receipts <receipts@autointel-ai.online>";
               const html=`<div style="font-family:Arial,sans-serif;color:#222;max-width:620px;margin:auto"><h2 style="color:#9b771d">Payment receipt</h2><p>Hello ${String(customer.display_name||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c))},</p><p>We received your payment of <strong>${(Number(session.amount_total)/100).toFixed(2)}</strong> for invoice <strong>${String(doc.document_number||doc.id.slice(0,8)).replace(/[&<>"']/g,"")}</strong>.</p><p>Payment reference: ${String(session.id).replace(/[&<>"']/g,"")}</p><p>Thank you for your business.</p><p style="color:#777;font-size:12px">This is a transactional payment receipt from AutoIntel.</p></div>`;
-              const emailResponse=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json"},body:JSON.stringify({from,to:[customer.email],subject:"Payment receipt · "+(doc.document_number||"AutoIntel invoice"),html}),signal:AbortSignal.timeout(20000)});
+              const emailResponse=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json","Idempotency-Key":"payment-receipt/"+deliveryId},body:JSON.stringify({from,to:[customer.email],subject:"Payment receipt · "+(doc.document_number||"AutoIntel invoice"),html}),signal:AbortSignal.timeout(20000)});
               const emailData=await emailResponse.json().catch(()=>({}));
               if(!emailResponse.ok) throw new Error(emailData?.message||"Receipt email delivery failed.");
               if(deliveryId) await admin.from("payment_receipt_deliveries").update({status:"sent",provider_reference:emailData.id||null,sent_at:new Date().toISOString(),error_message:null}).eq("id",deliveryId);
             } catch(receiptError) {
               console.error("Receipt email delivery failed",receiptError instanceof Error?receiptError.message:"unknown");
               if(deliveryId) await admin.from("payment_receipt_deliveries").update({status:"failed",error_message:String(receiptError instanceof Error?receiptError.message:"Email delivery failed").slice(0,500)}).eq("id",deliveryId);
+            }
             }
           }
         }
