@@ -90,6 +90,20 @@ Deno.serve(async request=>{
         return respond({error:"Invalid webhook signature."},400,origin);
       const event=JSON.parse(raw);
       if(event.livemode!==(paymentMode==="live")) return respond({error:"Webhook payment mode mismatch."},400,origin);
+      if(event.type==="account.updated") {
+        const account=event.data?.object;
+        const accountId=event.account;
+        if(typeof accountId!=="string"||account?.id!==accountId) return respond({error:"Connected account metadata is incomplete."},400);
+        const {error:accountUpdateError}=await admin.from("payment_provider_accounts").update({
+          charges_enabled:Boolean(account.charges_enabled),payouts_enabled:Boolean(account.payouts_enabled),
+          details_submitted:Boolean(account.details_submitted),
+          onboarding_completed_at:account.details_submitted?new Date().toISOString():null,
+          requirements_due:account.requirements?.currently_due||[],
+          last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString(),
+        }).eq("provider","stripe").eq("provider_account_id",accountId);
+        if(accountUpdateError) return respond({error:"Could not synchronize the connected account."},500);
+        return respond({received:true,account_updated:true});
+      }
       if(!["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type))
         return respond({received:true,ignored:true});
       const session=event.data?.object;
