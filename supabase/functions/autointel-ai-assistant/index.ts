@@ -76,6 +76,9 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await db.auth.getUser(token);
     if (authError || !authData.user) return respond({ error: "Your session is invalid or expired. Please sign in again." }, 401);
     const user = authData.user;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return respond({ error: "AI response storage is not configured." }, 503);
+    const responseWriter = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
     const body = await req.json().catch(() => ({}));
     const organizationId = typeof body.organizationId === "string" ? body.organizationId : "";
@@ -237,7 +240,7 @@ ${JSON.stringify(snapshots).slice(0, 24000)}`;
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
       console.error("AI Gateway error", response.status, detail.slice(0, 500));
-      await db.from("ai_usage_events").insert({
+      await responseWriter.from("ai_usage_events").insert({
         organization_id: organizationId, user_id: user.id, conversation_id: conversationId,
         model, request_status: "failed",
       });
@@ -251,9 +254,7 @@ ${JSON.stringify(snapshots).slice(0, 24000)}`;
     const usage = result.usage || {};
     const { data: stillAuthorized, error: authorizationError } = await db.from("ai_conversations").select("id").eq("id", conversationId).eq("organization_id", organizationId).eq("created_by", user.id).maybeSingle();
     if (authorizationError || !stillAuthorized) return respond({ error: "Conversation access has changed." }, 403);
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!serviceKey) return respond({ error: "AI response storage is not configured." }, 503);
-    const responseWriter = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
     const { error: assistantMessageError } = await responseWriter.from("ai_messages").insert({
       organization_id: organizationId, conversation_id: conversationId,
       role: "assistant", content: answer,
@@ -261,7 +262,7 @@ ${JSON.stringify(snapshots).slice(0, 24000)}`;
     });
     if (assistantMessageError) return respond({ error: "Could not securely save the AI response." }, 500);
 
-    await db.from("ai_usage_events").insert({
+    await responseWriter.from("ai_usage_events").insert({
       organization_id: organizationId, user_id: user.id, conversation_id: conversationId,
       model, input_tokens: usage.prompt_tokens || 0, output_tokens: usage.completion_tokens || 0,
       total_tokens: usage.total_tokens || 0, request_status: "success",
