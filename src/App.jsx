@@ -196,7 +196,7 @@ export default function App(){
    const availableWorkspaces=(memberships||[]).filter(item=>item.organizations?.id);
    setWorkspaceChoices(availableWorkspaces.length>1?availableWorkspaces:[]);
    setOrg(result.organization);setOrgRole("owner");setOrgJobTitle("Owner");setOrgPermissions({});setShowWorkspaceSetup(false);setSection("dashboard");
-   setNotice(result.trial?.status==="trialing"?(hadExistingWorkspaces?"Company workspace added. It shares the owner account’s original 30-day trial and expiration date.":"Workspace created. Your 30-day free trial is active."):result.trial?.status==="suspended"?"Company workspace created. The shared trial period has ended; choose a subscription plan to reactivate modules.": "Workspace created. Trial activation is being verified; refresh Subscription Center shortly.");
+   setNotice(result.trial?.status==="founding_owner"?"Prestige company workspace created. Permanent AutoIntel owner access is active.":result.trial?.status==="trialing"?(hadExistingWorkspaces?"Company workspace added. It shares the owner account’s original 30-day trial and expiration date.":"Workspace created. Your 30-day free trial is active."):result.trial?.status==="suspended"?"Company workspace created. The shared trial period has ended; choose a subscription plan to reactivate modules.": "Workspace created. Trial activation is being verified; refresh Subscription Center shortly.");
    setOrgName("");
   }catch(e){setError(e.message||"Could not create your workspace.");}finally{setBusy(false);}
  };
