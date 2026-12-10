@@ -233,12 +233,17 @@ ${JSON.stringify(snapshots).slice(0, 24000)}`;
     if (typeof answer !== "string" || !answer.trim()) return respond({ error: "The AI provider returned an empty response. Please try again." }, 502);
 
     const usage = result.usage || {};
-    const { error: assistantMessageError } = await db.from("ai_messages").insert({
+    const { data: stillAuthorized, error: authorizationError } = await db.from("ai_conversations").select("id").eq("id", conversationId).eq("organization_id", organizationId).eq("created_by", user.id).maybeSingle();
+    if (authorizationError || !stillAuthorized) return respond({ error: "Conversation access has changed." }, 403);
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return respond({ error: "AI response storage is not configured." }, 503);
+    const responseWriter = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { error: assistantMessageError } = await responseWriter.from("ai_messages").insert({
       organization_id: organizationId, conversation_id: conversationId,
       role: "assistant", content: answer,
       usage: { model, prompt_tokens: usage.prompt_tokens || 0, completion_tokens: usage.completion_tokens || 0, total_tokens: usage.total_tokens || 0 },
     });
-    if (assistantMessageError) console.error("Could not persist assistant response", assistantMessageError.message);
+    if (assistantMessageError) return respond({ error: "Could not securely save the AI response." }, 500);
 
     await db.from("ai_usage_events").insert({
       organization_id: organizationId, user_id: user.id, conversation_id: conversationId,
