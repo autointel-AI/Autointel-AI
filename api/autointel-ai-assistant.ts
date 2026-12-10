@@ -64,7 +64,9 @@ export default async function handler(req:any,res:any){
       .eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
     if(membershipError||!membership)return res.status(403).json({error:"You do not have access to this AutoIntel workspace."});
     const role=String(membership.role||"staff");
-    const organization=(membership.organizations as any)||{};
+    const relatedOrganization=membership.organizations as unknown;
+    const organization=(Array.isArray(relatedOrganization) ? relatedOrganization.length===1 ? relatedOrganization[0] : null : relatedOrganization) as {name?:string;organization_type?:string;subscription_enforcement_enabled?:boolean;is_founding_owner?:boolean} | null;
+    if(!organization||typeof organization.subscription_enforcement_enabled!=="boolean"||typeof organization.is_founding_owner!=="boolean")return res.status(403).json({error:"Could not verify workspace entitlement."});
     const isFoundingOwner=Boolean(organization.is_founding_owner);
     const orgName=organization.name||"your automotive business";
     const organizationType=String(organization.organization_type||"dealer");
@@ -97,7 +99,7 @@ export default async function handler(req:any,res:any){
       if(planResult.error||moduleResult.error)return res.status(500).json({error:"Could not verify your AI module subscriptions."});
       const now=Date.now(),valid=(row:any)=>!row.ends_at||new Date(row.ends_at).getTime()>now;
       if(!(planResult.data||[]).some(valid))return res.status(403).json({error:"An active AutoIntel platform plan is required to use the AI assistant."});
-      subscribedProducts=(moduleResult.data||[]).filter(valid).map((row:any)=>row.subscription_catalog?.product_code).filter(Boolean);
+      subscribedProducts=(moduleResult.data||[]).filter(valid).map((row:any)=>(Array.isArray(row.subscription_catalog)?row.subscription_catalog[0]:row.subscription_catalog)?.product_code).filter(Boolean);
     }
     const allowed=roleModules.filter(module=>{
       if(!configuredModules.includes(module))return false;
