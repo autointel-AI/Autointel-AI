@@ -72,6 +72,11 @@ Deno.serve(async request=>{
     const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const stripeSecret=Deno.env.get("STRIPE_SECRET_KEY");
     if(!supabaseUrl||!serviceKey||!stripeSecret) return respond({error:"Payment service configuration is incomplete."},503,origin);
+    // Default to test credentials. Live processing requires an explicit server-side opt-in.
+    const paymentMode=Deno.env.get("AUTOINTEL_STRIPE_MODE")||"test";
+    if(!["test","live"].includes(paymentMode)||!stripeSecret.startsWith(paymentMode==="live"?"sk_live_":"sk_test_"))
+      return respond({error:"Payment credentials do not match the configured payment mode."},503,origin);
+
     const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
     const webhookSecret=Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET");
 
@@ -84,6 +89,7 @@ Deno.serve(async request=>{
       if(!await verifyStripeSignature(raw,request.headers.get("stripe-signature")||"",webhookSecret))
         return respond({error:"Invalid webhook signature."},400,origin);
       const event=JSON.parse(raw);
+      if(event.livemode!==(paymentMode==="live")) return respond({error:"Webhook payment mode mismatch."},400,origin);
       if(!["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type))
         return respond({received:true,ignored:true});
       const session=event.data?.object;
@@ -134,7 +140,7 @@ Deno.serve(async request=>{
         }
       }
       // Send a receipt only when the customer explicitly opted in to transactional billing email.
-      if(paymentId&&doc.customer_id) {
+      if(paymentMode==="live"&&paymentId&&doc.customer_id) {
         const {data:customer}=await admin.from("customers").select("display_name,email,email_notifications_enabled,status").eq("id",doc.customer_id).eq("organization_id",organizationId).maybeSingle();
         if(customer?.status==="active"&&customer.email&&customer.email_notifications_enabled) {
           const {data:delivery,error:deliveryError}=await admin.from("payment_receipt_deliveries").select("*").eq("payment_id",paymentId).eq("organization_id",organizationId).eq("recipient_email",customer.email).maybeSingle();
