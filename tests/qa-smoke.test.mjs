@@ -161,11 +161,16 @@ test("signup and workspace setup support the platform's distinct automotive busi
   const app = await read("../src/App.jsx");
   const onboarding = await read("../src/BusinessOnboarding.jsx");
   const migration = await read("../supabase/migrations/20261203050000_expand_organization_business_types.sql");
-  for (const type of ["dealer", "body_shop", "mechanic_shop", "rental_company", "fleet", "towing_company"]) {
+  const financeMigration = await read("../supabase/migrations/20261210020000_add_finance_company_workspace_type.sql");
+  const navigation = await read("../src/WorkspaceNavigation.jsx");
+  const dashboard = await read("../src/WorkspaceDashboard.jsx");
+  for (const type of ["dealer", "body_shop", "mechanic_shop", "rental_company", "fleet", "towing_company", "finance_company"]) {
     assert.match(auth, new RegExp('value: "' + type + '"'));
     assert.match(onboarding, new RegExp('id:\\s*"' + type + '"'));
-    assert.match(migration, new RegExp("'" + type + "'"));
+    assert.match(type === "finance_company" ? financeMigration : migration, new RegExp("'" + type + "'"));
   }
+  assert.match(navigation, /finance_company: new Set/);
+  assert.match(dashboard, /finance_company: \[/);
   assert.match(app, /requested_account_type/);
   assert.match(app, /supportedTypes\.includes\(requestedType\)/);
   assert.match(app, /onBusinessTypeChange=\{setOrgType\}/);
