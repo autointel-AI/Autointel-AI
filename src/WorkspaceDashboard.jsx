@@ -13,21 +13,23 @@ const businessActions = {
     ["View customers","Find customer records and activity.","customers","♙"],
     ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],
   ],
-    ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],  body_shop: [
+  body_shop: [
     ["Start collision intake","Review damage photos and prepare an estimate.","collision","▧"],
     ["Create an estimate","Build a repair estimate for a customer.","estimates","$"],
     ["Find parts","Search parts and purchasing.","parts","⚙"],
     ["Track repairs","Open repair orders and shop work.","repairs","🔧"],
     ["Schedule service","Manage upcoming shop work.","service_schedule","◷"],
     ["View customers","Find customer records and activity.","customers","♙"],
+    ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],
   ],
-    ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],  mechanic_shop: [
+  mechanic_shop: [
     ["Create a repair order","Record a customer concern and work to perform.","repairs","🔧"],
     ["Schedule service","Manage upcoming shop work.","service_schedule","◷"],
     ["Scan / add a vehicle","Decode a VIN and add vehicle details.","vehicles","⌕"],
     ["Find parts","Search parts and purchasing.","parts","⚙"],
     ["Create an estimate","Prepare a repair estimate.","estimates","$"],
     ["View customers","Find customer records and activity.","customers","♙"],
+    ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],
   ],
   rental_company: [
     ["Create a rental","Start a rental contract for a fleet vehicle.","rentals","▣"],
