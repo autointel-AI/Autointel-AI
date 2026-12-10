@@ -12,7 +12,7 @@ const isAllowedOrigin = (origin: string | null) => {
     return parsed.protocol === "https:" && (
       allowedOrigins.has(parsed.origin) ||
       host === "autointel-ai-r9ge.vercel.app" ||
-      (host.startsWith("autointel-ai-mgqr-") && host.endsWith("-auto-29e4.vercel.app")) ||
+      (host.startsWith("autointel-") && host.endsWith("-auto-29e4.vercel.app")) ||
       (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app"))
     );
   } catch {
@@ -36,6 +36,7 @@ const allowedTypes = new Set([
   "rental_company",
   "fleet",
   "towing_company",
+  "finance_company",
 ]);
 
 Deno.serve(async (request: Request) => {
@@ -76,14 +77,18 @@ Deno.serve(async (request: Request) => {
 
     const { data: existingMemberships, error: membershipLookupError } = await admin
       .from("organization_memberships")
-      .select("organization_id")
-      .eq("user_id", user.id)
-      .limit(1);
+      .select("organization_id,role,organizations!inner(created_by)")
+      .eq("user_id", user.id);
     if (membershipLookupError) {
       return respond({ error: "Could not verify your existing workspace access." }, 500, origin);
     }
-    if (existingMemberships?.length) {
-      return respond({ error: "Your account is already connected to a workspace. Contact support if you need another company workspace." }, 409, origin);
+    // Additional company workspaces are allowed only for the same verified owner account.
+    // Employee/admin/customer memberships must never be converted into a new owner workspace.
+    const ownsEveryExistingWorkspace = (existingMemberships || []).every((membership) =>
+      membership.role === "owner" && membership.organizations?.[0]?.created_by === user.id
+    );
+    if (existingMemberships?.length && !ownsEveryExistingWorkspace) {
+      return respond({ error: "Only the owner of all existing company workspaces can add another company to this owner account." }, 403, origin);
     }
 
     const { data: trialPlan, error: planError } = await admin
@@ -151,15 +156,13 @@ Deno.serve(async (request: Request) => {
           trial: { status: "verification_pending", trial_days: 30, included_modules: [] },
         }, 201, origin);
       }
-      if (!priorClaim) {
-        await admin.from("organizations").delete().eq("id", organization.id);
-        createdOrganizationId = null;
-        return respond({ error: "The workspace was not activated because its free trial could not be created. Please try again or contact support." }, 500, origin);
-      }
+      await admin.from("organizations").delete().eq("id", organization.id);
+      createdOrganizationId = null;
       return respond({
-        organization: { ...organization, subscription_enforcement_enabled: true },
-        trial: { status: "not_eligible", ends_at: priorClaim.ends_at, trial_days: 0, included_modules: [] },
-      }, 201, origin);
+        error: priorClaim
+          ? "The shared owner trial could not be attached to this company workspace. No workspace was activated; please try again or contact support."
+          : "The workspace was not activated because its free trial could not be created. Please try again or contact support.",
+      }, 500, origin);
     }
 
     const { data: moduleRows, error: moduleError } = await admin

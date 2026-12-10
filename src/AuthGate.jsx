@@ -16,6 +16,7 @@ const accountTypes = [
   { value: "rental_company", label: "Vehicle rental company" },
   { value: "fleet", label: "Fleet management company" },
   { value: "towing_company", label: "Towing / transportation company" },
+  { value: "finance_company", label: "Automotive finance company" },
 ];
 
 export default function AuthGate({ children }) {

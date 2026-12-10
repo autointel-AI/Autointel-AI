@@ -3,10 +3,12 @@ name: AutoIntel iOS simulator build
 on:
   push:
     branches:
+      - feature/guided-customer-onboarding
       - release-prep/founding-owner-access
       - integration/release-candidate-2026-12
   pull_request:
     branches:
+      - feature/guided-customer-onboarding
       - release-prep/founding-owner-access
       - integration/release-candidate-2026-12
   workflow_dispatch:

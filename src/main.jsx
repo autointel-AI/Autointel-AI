@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import AuthGate from "./AuthGate.jsx";
+import CustomerProgressPage from "./CustomerProgressPage.jsx";
 import "./style.css";
 
 class AppErrorBoundary extends React.Component {
@@ -44,9 +45,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <AppErrorBoundary>
       <StartupCleanup />
-      <AuthGate>
-        <App />
-      </AuthGate>
+      {window.location.pathname === "/customer-progress" ? <CustomerProgressPage /> : <AuthGate><App /></AuthGate>}
     </AppErrorBoundary>
   </React.StrictMode>
 );

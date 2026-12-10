@@ -28,6 +28,8 @@ export default function CustomerHub({ supabase, org, user, role, initialCustomer
   const [repairUpdates,setRepairUpdates] = useState([]);
   const [progressDrafts,setProgressDrafts] = useState({});
   const [progressBusy,setProgressBusy] = useState(false);
+  const [shareLinkBusy,setShareLinkBusy] = useState(false);
+  const [progressShareLinks,setProgressShareLinks] = useState({});
   const [portalBusy,setPortalBusy] = useState(false);
 
   const loadCustomers = useCallback(async () => {
@@ -123,6 +125,34 @@ export default function CustomerHub({ supabase, org, user, role, initialCustomer
     setProgressBusy(false);
   };
 
+  const createProgressShareLink = async repair => {
+    if (!selected || !["owner","admin"].includes(role)) return;
+    setShareLinkBusy(true); setError(""); setNotice("");
+    try {
+      const {data,error}=await supabase.functions.invoke("customer-progress-share",{body:{
+        action:"create",organization_id:org.id,customer_id:selected.id,repair_order_id:repair.id
+      }});
+      if(error) throw error;
+      if(data?.error) throw new Error(data.error);
+      if(!data?.url||!data?.linkId) throw new Error("The progress link was not returned.");
+      setProgressShareLinks(current=>({...current,[repair.id]:data}));
+      setNotice("Secure customer progress link created. It expires in 30 days; copy it and share it with the verified customer.");
+    } catch(e) { setError(e.message||"Could not create a customer progress link."); }
+    finally { setShareLinkBusy(false); }
+  };
+  const revokeProgressShareLink = async repair => {
+    const link=progressShareLinks[repair.id];
+    if(!link?.linkId) return;
+    setShareLinkBusy(true); setError(""); setNotice("");
+    try {
+      const {data,error}=await supabase.functions.invoke("customer-progress-share",{body:{action:"revoke",organization_id:org.id,link_id:link.linkId}});
+      if(error) throw error;
+      if(data?.error) throw new Error(data.error);
+      setProgressShareLinks(current=>{const next={...current};delete next[repair.id];return next;});
+      setNotice("Customer progress link revoked.");
+    } catch(e) { setError(e.message||"Could not revoke the progress link."); }
+    finally { setShareLinkBusy(false); }
+  };
   const togglePortalAccess = async row => {
     if (!["owner","admin"].includes(role)) return;
     setPortalBusy(true); setError(""); setNotice("");
@@ -221,6 +251,17 @@ export default function CustomerHub({ supabase, org, user, role, initialCustomer
           {rows("Repair orders",related.repairs,v=><>
             <strong>RO {v.repair_order_number||"—"}</strong><div style={{color:"#aaa",fontSize:12}}>{v.complaint||"No complaint"} · {v.status}</div>
             {repairUpdates.filter(u=>u.repair_order_id===v.id).map(u=><div key={u.id} style={{borderLeft:"2px solid #80652a",padding:"6px 9px",marginTop:7,background:"#101010"}}><strong style={{color:gold,fontSize:12}}>{u.stage.replaceAll("_"," ")}</strong><div style={{fontSize:12,color:"#ddd"}}>{u.message}</div><div style={{fontSize:11,color:"#888"}}>{new Date(u.created_at).toLocaleString()}</div></div>)}
+            {["owner","admin"].includes(role)&&<div style={{display:"grid",gap:8,marginTop:10}}>
+              <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                <button type="button" style={{...button,background:"#2b220f",color:"#f0d477",border:"1px solid #715923"}} disabled={shareLinkBusy} onClick={()=>createProgressShareLink(v)}>{shareLinkBusy?"Working…":"Create secure customer progress link"}</button>
+                {progressShareLinks[v.id]?.url&&<button type="button" style={{...button,background:"#202020",color:"#f0d477",border:"1px solid #715923"}} onClick={()=>navigator.clipboard?.writeText(progressShareLinks[v.id].url).then(()=>setNotice("Progress link copied."),()=>setError("Could not copy automatically. Select and copy the link below."))}>Copy link</button>}
+                {progressShareLinks[v.id]?.linkId&&<button type="button" style={{...button,background:"#432323",color:"#fff"}} disabled={shareLinkBusy} onClick={()=>revokeProgressShareLink(v)}>Revoke link</button>}
+              </div>
+              {progressShareLinks[v.id]?.url&&<div style={{padding:9,background:"#0c0c0c",border:"1px solid #403316",borderRadius:8,overflowWrap:"anywhere",fontSize:12}}>
+                <div style={{color:"#aaa",marginBottom:5}}>Share only with the verified customer · Expires {new Date(progressShareLinks[v.id].expiresAt).toLocaleDateString()}</div>
+                <a href={progressShareLinks[v.id].url} target="_blank" rel="noreferrer" style={{color:"#f0d477"}}>{progressShareLinks[v.id].url}</a>
+              </div>}
+            </div>}
             {["owner","admin"].includes(role)&&<div style={{display:"grid",gridTemplateColumns:"minmax(140px,1fr) minmax(180px,2fr) auto",gap:7,marginTop:9}}>
               <select style={input} value={(progressDrafts[v.id]||{}).stage||"diagnosis"} onChange={e=>setProgressDrafts(d=>({...d,[v.id]:{stage:e.target.value,message:d[v.id]?.message||""}}))}>{[["checked_in","Checked in"],["diagnosis","Diagnosis"],["estimate_pending","Estimate pending"],["waiting_customer_approval","Waiting for your approval"],["waiting_insurance_approval","Waiting for insurer approval"],["waiting_for_parts","Waiting for parts"],["repairs_in_progress","Repairs in progress"],["quality_check","Quality check"],["ready_for_pickup","Ready for pickup"],["completed","Completed"],["on_hold","On hold"]].map(([value,title])=><option key={value} value={value}>{title}</option>)}</select>
               <input style={input} value={(progressDrafts[v.id]||{}).message||""} onChange={e=>setProgressDrafts(d=>({...d,[v.id]:{stage:d[v.id]?.stage||"diagnosis",message:e.target.value}}))} placeholder="Message the customer"/>

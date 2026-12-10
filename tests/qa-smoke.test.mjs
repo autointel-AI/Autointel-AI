@@ -63,6 +63,42 @@ test("multi-company accounts must explicitly select a workspace instead of takin
   assert.match(source, /clearWorkspaceState\(\);setOrg\(null\)/);
 });
 
+test("owner can add isolated company workspaces that share one original 30-day trial", async () => {
+  const app = await read("../src/App.jsx");
+  const endpoint = await read("../supabase/functions/create-workspace-with-trial/index.ts");
+  const migration = await read("../supabase/migrations/20261210010000_share_owner_trial_across_company_workspaces.sql");
+  assert.match(app, /\+ Add company workspace/);
+  assert.match(app, /availableWorkspaces\.length>1\?availableWorkspaces:\[\]/);
+  assert.match(app, /shares the owner account’s original 30-day trial/);
+  assert.match(endpoint, /organizations!inner\(created_by\)/);
+  assert.match(endpoint, /membership\.role === "owner"/);
+  assert.match(endpoint, /membership\.organizations\?\.\[0\]\?\.created_by === user\.id/);
+  assert.match(endpoint, /Only the owner of all existing company workspaces can add another company/);
+  assert.match(migration, /ON CONFLICT \(user_id\) DO NOTHING/);
+  assert.match(migration, /make_interval\(days => v_trial_days\)/);
+  assert.match(migration, /FOR UPDATE/);
+  assert.match(migration, /v_subscription_status := CASE/);
+  assert.match(migration, /INSERT INTO public\.organization_plan_subscriptions/);
+  assert.match(migration, /INSERT INTO public\.organization_subscriptions/);
+  assert.match(migration, /v_started_at, v_ends_at/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.start_first_workspace_trial\(\) FROM PUBLIC, anon, authenticated/);
+});
+
+test("automotive finance is a supported first-class workspace type", async () => {
+  const auth = await read("../src/AuthGate.jsx");
+  const onboarding = await read("../src/BusinessOnboarding.jsx");
+  const app = await read("../src/App.jsx");
+  const dashboard = await read("../src/WorkspaceDashboard.jsx");
+  const navigation = await read("../src/WorkspaceNavigation.jsx");
+  const endpoint = await read("../supabase/functions/create-workspace-with-trial/index.ts");
+  assert.match(auth, /finance_company.*Automotive finance company/);
+  assert.match(onboarding, /finance_company.*Automotive Finance/);
+  assert.match(app, /"finance_company"/);
+  assert.match(dashboard, /finance_company:\s*\[/);
+  assert.match(navigation, /finance_company: new Set\(/);
+  assert.match(endpoint, /"finance_company"/);
+});
+
 test("founding owners bypass subscription expiry for first-party AI modules", async () => {
   const source = await read("../api/autointel-ai-assistant.ts");
   assert.match(source, /const isFoundingOwner=Boolean\(organization\.is_founding_owner\)/);
@@ -138,14 +174,24 @@ test("customer notification and Stripe Edge Functions enforce their own authenti
 test("signup and workspace setup support the platform's distinct automotive business types", async () => {
   const auth = await read("../src/AuthGate.jsx");
   const app = await read("../src/App.jsx");
+  const onboarding = await read("../src/BusinessOnboarding.jsx");
   const migration = await read("../supabase/migrations/20261203050000_expand_organization_business_types.sql");
-  for (const type of ["dealer", "body_shop", "mechanic_shop", "rental_company", "fleet", "towing_company"]) {
+  const financeMigration = await read("../supabase/migrations/20261210020000_add_finance_company_workspace_type.sql");
+  const navigation = await read("../src/WorkspaceNavigation.jsx");
+  const dashboard = await read("../src/WorkspaceDashboard.jsx");
+  const workspaceEndpoint = await read("../supabase/functions/create-workspace-with-trial/index.ts");
+  for (const type of ["dealer", "body_shop", "mechanic_shop", "rental_company", "fleet", "towing_company", "finance_company"]) {
     assert.match(auth, new RegExp('value: "' + type + '"'));
-    assert.match(app, new RegExp('value="' + type + '"'));
-    assert.match(migration, new RegExp("'" + type + "'"));
+    assert.match(onboarding, new RegExp('id:\\s*"' + type + '"'));
+    assert.match(type === "finance_company" ? financeMigration : migration, new RegExp("'" + type + "'"));
   }
+  assert.match(navigation, /finance_company: new Set/);
+  assert.match(dashboard, /finance_company: \[/);
+  assert.match(app, /finance_company/);
+  assert.match(workspaceEndpoint, /"finance_company"/);
   assert.match(app, /requested_account_type/);
   assert.match(app, /supportedTypes\.includes\(requestedType\)/);
+  assert.match(app, /onBusinessTypeChange=\{setOrgType\}/);
 });
 
 
@@ -436,7 +482,7 @@ test("dashboard navigation is grouped, task-first, and role-aware", async () => 
   const dashboard = await read("../src/WorkspaceDashboard.jsx");
   assert.match(app, /<WorkspaceNavigation section=\{section\}/);
   assert.match(app, /<WorkspaceDashboard org=\{org\}/);
-  for (const group of ["HOME","INVENTORY & BUYING","SERVICE & COLLISION","CUSTOMERS & FLEET","BUSINESS MANAGEMENT","OWNER TOOLS"]) {
+  for (const group of ["HOME","VEHICLES","WORK","CUSTOMERS","BUSINESS","COMMAND CENTER"]) {
     assert.ok(navigation.includes(group), "missing navigation group " + group);
   }
   assert.match(navigation, /roleSections/);
@@ -917,4 +963,36 @@ test("AI Copilot render failures are isolated from the main application", async 
   assert.match(app, /<CopilotErrorBoundary><AICopilot/);
   assert.match(boundary, /static getDerivedStateFromError/);
   assert.match(boundary, /Copilot could not load/);
+});
+
+
+test("customer progress links use hashed opaque tokens, expiry, revocation, and an explicit public allow-list", async () => {
+  const migration = await read("../supabase/migrations/20261210030000_customer_progress_share_links.sql");
+  const endpoint = await read("../supabase/functions/customer-progress-share/index.ts");
+  const page = await read("../src/CustomerProgressPage.jsx");
+  const main = await read("../src/main.jsx");
+  const hub = await read("../src/CustomerHub.jsx");
+  assert.match(migration, /token_hash text not null unique/);
+  assert.match(migration, /enable row level security/);
+  assert.match(migration, /force row level security/);
+  assert.match(migration, /for update/);
+  assert.match(migration, /consume_customer_progress_view/);
+  assert.match(migration, /grant execute on function public\.consume_customer_progress_view.*to service_role/s);
+  assert.match(migration, /revoke all on public\.customer_progress_links from anon, authenticated/);
+  assert.match(endpoint, /crypto\.subtle\.digest\("SHA-256"/);
+  assert.match(endpoint, /crypto\.getRandomValues/);
+  assert.match(endpoint, /expires_at/);
+  assert.match(endpoint, /consume_customer_progress_view/);
+  assert.match(endpoint, /baseCandidate = origin && originAllowed/);
+  assert.match(endpoint, /auto-29e4/);
+  assert.match(endpoint, /revoked_at/);
+  assert.match(endpoint, /Only a company owner or admin can manage public progress links/);
+  assert.match(endpoint, /customer_repair_updates/);
+  assert.match(endpoint, /select\("stage,message,created_at"\)/);
+  assert.doesNotMatch(endpoint, /select\("\*"/);
+  assert.match(page, /customer-progress-share/);
+  assert.match(page, /does not share live driver or vehicle GPS location/);
+  assert.match(main, /window\.location\.pathname === "\/customer-progress"/);
+  assert.match(hub, /Create secure customer progress link/);
+  assert.match(hub, /revokeProgressShareLink/);
 });
