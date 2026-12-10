@@ -85,7 +85,7 @@ Deno.serve(async (request: Request) => {
     // Additional company workspaces are allowed only for the same verified owner account.
     // Employee/admin/customer memberships must never be converted into a new owner workspace.
     const ownsEveryExistingWorkspace = (existingMemberships || []).every((membership) =>
-      membership.role === "owner" && membership.organizations?.[0]?.created_by === user.id
+      membership.role === "owner" && (Array.isArray(membership.organizations) ? membership.organizations[0]?.created_by : (membership.organizations as { created_by?: string } | null)?.created_by) === user.id
     );
     if (existingMemberships?.length && !ownsEveryExistingWorkspace) {
       return respond({ error: "Only the owner of all existing company workspaces can add another company to this owner account." }, 403, origin);
