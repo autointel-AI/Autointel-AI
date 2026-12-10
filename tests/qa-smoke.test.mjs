@@ -964,3 +964,29 @@ test("AI Copilot render failures are isolated from the main application", async 
   assert.match(boundary, /static getDerivedStateFromError/);
   assert.match(boundary, /Copilot could not load/);
 });
+
+
+test("customer progress links use hashed opaque tokens, expiry, revocation, and an explicit public allow-list", async () => {
+  const migration = await read("../supabase/migrations/20261210030000_customer_progress_share_links.sql");
+  const endpoint = await read("../supabase/functions/customer-progress-share/index.ts");
+  const page = await read("../src/CustomerProgressPage.jsx");
+  const main = await read("../src/main.jsx");
+  const hub = await read("../src/CustomerHub.jsx");
+  assert.match(migration, /token_hash text not null unique/);
+  assert.match(migration, /enable row level security/);
+  assert.match(migration, /force row level security/);
+  assert.match(migration, /revoke all on public\.customer_progress_links from anon, authenticated/);
+  assert.match(endpoint, /crypto\.subtle\.digest\("SHA-256"/);
+  assert.match(endpoint, /crypto\.getRandomValues/);
+  assert.match(endpoint, /expires_at/);
+  assert.match(endpoint, /revoked_at/);
+  assert.match(endpoint, /Only a company owner or admin can manage public progress links/);
+  assert.match(endpoint, /customer_repair_updates/);
+  assert.match(endpoint, /select\("stage,message,created_at"\)/);
+  assert.doesNotMatch(endpoint, /select\("\*"/);
+  assert.match(page, /customer-progress-share/);
+  assert.match(page, /does not share live driver or vehicle GPS location/);
+  assert.match(main, /window\.location\.pathname === "\/customer-progress"/);
+  assert.match(hub, /Create secure customer progress link/);
+  assert.match(hub, /revokeProgressShareLink/);
+});
