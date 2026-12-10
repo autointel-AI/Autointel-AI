@@ -122,7 +122,7 @@ Deno.serve(async (req: Request) => {
 
     if (conversationId) {
       const { data: existing, error } = await db.from("ai_conversations").select("id")
-        .eq("id", conversationId).eq("organization_id", organizationId).maybeSingle();
+        .eq("id", conversationId).eq("organization_id", organizationId).eq("created_by", user.id).maybeSingle();
       if (error || !existing) return respond({ error: "That conversation is unavailable in this workspace." }, 404);
     } else {
       const { data: created, error } = await db.from("ai_conversations").insert({
