@@ -13,7 +13,7 @@ const businessActions = {
     ["View customers","Find customer records and activity.","customers","♙"],
     ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],
   ],
-  body_shop: [
+    ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],  body_shop: [
     ["Start collision intake","Review damage photos and prepare an estimate.","collision","▧"],
     ["Create an estimate","Build a repair estimate for a customer.","estimates","$"],
     ["Find parts","Search parts and purchasing.","parts","⚙"],
@@ -21,7 +21,7 @@ const businessActions = {
     ["Schedule service","Manage upcoming shop work.","service_schedule","◷"],
     ["View customers","Find customer records and activity.","customers","♙"],
   ],
-  mechanic_shop: [
+    ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],  mechanic_shop: [
     ["Create a repair order","Record a customer concern and work to perform.","repairs","🔧"],
     ["Schedule service","Manage upcoming shop work.","service_schedule","◷"],
     ["Scan / add a vehicle","Decode a VIN and add vehicle details.","vehicles","⌕"],
