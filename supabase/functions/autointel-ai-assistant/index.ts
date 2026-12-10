@@ -160,6 +160,11 @@ Deno.serve(async (req: Request) => {
     });
     if (userMessageError) return respond({ error: "Could not save your message." }, 500);
 
+    const { count: dailyCount, error: usageReadError } = await db.from("ai_usage_events").select("id", { count: "exact", head: true })
+      .eq("organization_id", organizationId).eq("user_id", user.id).gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+    if (usageReadError) return respond({ error: "Could not verify your AI usage allowance." }, 500);
+    if ((dailyCount || 0) >= 60) return respond({ error: "You've reached the current limit of 60 AI requests per 24 hours. Please try again later." }, 429);
+
     const snapshots: Record<string, unknown> = {};
     const jobs: Promise<void>[] = [];
     const load = async (key: string, table: string, fields: string[]) => {
