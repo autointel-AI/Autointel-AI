@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 import MobileVinScanner from "./MobileVinScanner";
 import RentalIdScanner from "./RentalIdScanner";
+import DealerTransportPanel from "./DealerTransportPanel";
 import WorkspaceNavigation from "./WorkspaceNavigation";
 import WorkspaceDashboard from "./WorkspaceDashboard";
 import { VehicleHistoryAccess } from "./ProviderAccessPanels";
@@ -297,7 +298,7 @@ export default function App(){
   if(section==="inspections")return <VehicleInspectionCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>;
   if(section==="acquisition_sales")return canAccessSection(section)?<VehicleAcquisitionCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Vehicle acquisition and sales financial records are available to owners and admins.</p></div>;
   if(section==="appraisal_pricing")return canAccessSection(section)?<VehicleAppraisalCenter supabase={supabase} org={org} user={user} role={orgRole} onNavigate={setSection}/>:<div style={panel}><h2 style={heading}>Access restricted</h2><p style={{color:"#aaa"}}>Appraisal and pricing intelligence is available to owners and admins.</p></div>;
-  if(section==="auctions")return <AuctionCenter supabase={supabase} org={org} user={user} role={orgRole} onRefresh={()=>load(org)}/>;
+  if(section==="auctions")return <>{org.organization_type==="dealer"&&<DealerTransportPanel key={org.id} vehicles={data.vehicles}/>}<AuctionCenter supabase={supabase} org={org} user={user} role={orgRole} onRefresh={()=>load(org)}/></>;
   if(section==="network")return <NetworkCenter supabase={supabase} org={org} user={user} role={orgRole}/>;
   if(section==="opportunities")return <OpportunityEngine supabase={supabase} org={org} user={user} data={data} onNavigate={setSection}/>;
   if(section==="executive")return <ExecutiveManager supabase={supabase} org={org} user={user} role={orgRole} data={data} onNavigate={setSection}/>;
