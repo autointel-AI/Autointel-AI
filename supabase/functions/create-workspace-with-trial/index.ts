@@ -111,7 +111,7 @@ Deno.serve(async (request: Request) => {
         .select("id")
         .eq("created_by", user.id)
         .eq("is_founding_owner", true)
-        .ilike("name", name)
+                .or(name.toLowerCase() === "prestige auto finance" ? "name.ilike.Prestige Auto Finance,name.ilike.Prestige Auto Finance Inc,name.ilike.Prestige Auto Finance Inc." : `name.ilike.${name}`)
         .limit(1);
       if (divisionError) return respond({ error: "Could not verify founding-owner division access." }, 503, origin);
       if (existingDivision?.length) return respond({ error: "This founding-owner division already exists. Select its existing workspace." }, 409, origin);
