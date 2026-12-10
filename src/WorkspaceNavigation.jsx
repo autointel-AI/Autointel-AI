@@ -16,6 +16,7 @@ const roleSections = {
   rental_company: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_lifecycle","inspections","customers","rentals","tow","gps","network","subscriptions","settings"]),
   fleet: new Set(["dashboard","tasks","copilot","vehicles","vin","vehicle_intel","vehicle_lifecycle","inspections","service_schedule","repairs","parts","customers","rentals","tow","gps","network","subscriptions","settings"]),
   towing_company: new Set(["dashboard","tasks","copilot","tow","gps","network","customers","subscriptions","settings"]),
+  finance_company: new Set(["dashboard","tasks","copilot","customers","finance","accounts","collections","subscriptions","settings"]),
 };
 
 export default function WorkspaceNavigation({ section, onNavigate, orgType="dealer", role="staff", permissions={}, isPlatformAdmin=false }) {
