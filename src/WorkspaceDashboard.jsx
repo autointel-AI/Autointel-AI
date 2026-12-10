@@ -39,8 +39,11 @@ export default function WorkspaceDashboard({org,data={},orgType="dealer",role="s
     fleet:{label:"Schedule your first maintenance job",detail:"Start tracking service work for a fleet vehicle.",section:"repairs",done:(data.repairs||[]).length>0}
    };
    const work=workByType[orgType]||workByType.dealer;
+   const firstAsset=orgType==="towing_company"
+    ?{label:"Add your first tow truck",detail:"Register a truck so dispatch can assign equipment.",section:"tow",done:(data.towTrucks||[]).length>0}
+    :{label:"Add your first vehicle",detail:"Create a vehicle record or scan its VIN.",section:"vehicles",done:(data.vehicles||[]).length>0};
    const steps=[
-    {label:"Add your first vehicle",detail:"Create a vehicle record or scan its VIN.",section:"vehicles",done:(data.vehicles||[]).length>0},
+    firstAsset,
     {label:"Add your first customer",detail:"Create or import a customer profile.",section:"customers",done:(data.customers||[]).length>0},
     {...work}
    ];
