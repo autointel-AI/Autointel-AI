@@ -29,6 +29,9 @@ const headersFor = (origin: string | null) => ({
 const respond = (body: unknown, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), { status, headers: headersFor(origin) });
 
+const relatedOne = <T>(value: T | T[] | null | undefined): T | undefined =>
+  Array.isArray(value) ? value[0] : value ?? undefined;
+
 const allowedTypes = new Set([
   "dealer",
   "body_shop",
@@ -189,7 +192,7 @@ Deno.serve(async (request: Request) => {
       .eq("status", "trialing");
     if (moduleError) console.error("Trial module list could not be verified", moduleError.message);
     const includedModules = (moduleRows || [])
-      .map((row) => row.subscription_catalog?.[0]?.product_code)
+      .map((row) => relatedOne(row.subscription_catalog as { product_code?: string } | { product_code?: string }[] | null)?.product_code)
       .filter((code: string | undefined): code is string => Boolean(code));
 
     return respond({
@@ -198,7 +201,7 @@ Deno.serve(async (request: Request) => {
         status: trialSubscription.status,
         starts_at: trialSubscription.starts_at,
         ends_at: trialSubscription.ends_at,
-        trial_days: trialSubscription.subscription_plans?.[0]?.trial_days ?? 30,
+        trial_days: relatedOne(trialSubscription.subscription_plans as { trial_days?: number } | { trial_days?: number }[] | null)?.trial_days ?? trialPlan.trial_days,
         included_modules: includedModules,
       },
     }, 201, origin);
