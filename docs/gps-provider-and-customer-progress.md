@@ -79,3 +79,23 @@ Relevant existing customer records are not equivalent to public share links:
 ## Current security review note
 
 The existing authenticated customer portal is a useful base for signed-in customers, but it is not a substitute for a scoped public progress link. The existing staging RLS policies also demonstrate why the GPS and public-link tables need purpose-built policies and server-side authorization rather than broad `authenticated` access. No database schema or production setting was changed during this review.
+
+
+## Customer progress link implementation (development branch)
+
+The development branch now contains the first secure public-link implementation:
+- `customer_progress_links` stores only a SHA-256 token hash, organization/customer/repair-order scope, creator, expiry, revocation, and last-access timestamp.
+- `customer_progress_link_events` records creation, viewing, revocation, and rate-limiting events.
+- Both tables have RLS enabled and forced; direct anon/authenticated table grants are revoked. The service-role Edge Function is the only intended access path.
+- `customer-progress-share` supports owner/admin create and revoke actions, and a public view action for a 256-bit random URL token. The endpoint returns only repair-order number/status, basic vehicle year/make/model, and explicitly published customer repair updates.
+- Public access is limited to 30 reads per token per minute. Invalid, expired, and revoked tokens share the same not-found response.
+- The customer page is available at `/customer-progress?token=...`; the Customer Hub can create, copy, and revoke a 30-day link.
+- No customer email/SMS is sent automatically. No live GPS location, VIN, internal complaint/diagnosis, customer contact details, staff details, estimates, or internal notes are returned.
+
+## Remaining validation before enabling publicly
+
+The migration and Edge Function are committed to the feature branch only. They have not been applied to the development database or deployed. Required next checks: CI/typecheck; local integration tests against a disposable Supabase branch; cross-organization and cross-customer negative tests; expiry/revocation/rate-limit tests; verify public link works on iOS/Android; then apply the migration to a dedicated development branch only after review. Production remains untouched.
+
+## GPS provider status
+
+GPS remains setup-only. No provider has been selected or authorized, and no GPS schema/ingestion adapter is deployed. The next implementation requires the company's chosen vendor, its approved API/OAuth method, and authorized test credentials. Do not simulate coordinates or expose raw vehicle locations to customer links.
