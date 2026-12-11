@@ -38,6 +38,15 @@ jobs:
           psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/production-review.sql"
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
           sha256sum "$RUNNER_TEMP/production-review.sql"
+          sed '$s/^ROLLBACK;$/COMMIT;/' "$RUNNER_TEMP/production-review.sql" > "$RUNNER_TEMP/production-install.sql"
+          sha256sum "$RUNNER_TEMP/production-install.sql"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reviewed-production-sql
+          path: |
+            ${{ runner.temp }}/production-review.sql
+            ${{ runner.temp }}/production-install.sql
+          if-no-files-found: error
       - name: Persistent disposable installation
         run: |
           export PGPASSWORD=postgres
