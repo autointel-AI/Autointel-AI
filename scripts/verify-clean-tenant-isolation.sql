@@ -70,4 +70,21 @@ BEGIN
  IF EXISTS (SELECT 1 FROM public.customers) THEN RAISE EXCEPTION 'revoked portal access still active'; END IF;
 END $revoked$;
 RESET ROLE;
+INSERT INTO auth.users(id,email) VALUES ('10000000-0000-4000-8000-000000000005','employee@example.invalid');
+INSERT INTO public.organization_memberships(organization_id,user_id,role,job_title) VALUES
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000005','staff','Employee');
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated"}',true);
+DO $employee$
+BEGIN
+ IF (SELECT count(*) FROM public.organizations) <> 1 THEN RAISE EXCEPTION 'employee workspace isolation failed'; END IF;
+ IF EXISTS (SELECT 1 FROM public.customers WHERE organization_id='20000000-0000-4000-8000-000000000002') THEN RAISE EXCEPTION 'employee cross tenant disclosure'; END IF;
+ BEGIN
+ UPDATE public.organization_memberships SET role='owner' WHERE user_id='10000000-0000-4000-8000-000000000005';
+ IF FOUND THEN RAISE EXCEPTION 'employee self promotion succeeded'; END IF;
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END $employee$;
+RESET ROLE;
 ROLLBACK;
