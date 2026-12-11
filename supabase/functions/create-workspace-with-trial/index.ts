@@ -125,7 +125,7 @@ Deno.serve(async (request: Request) => {
       .eq("plan_code", "business")
       .eq("is_active", true)
       .maybeSingle();
-    if (!isFoundingOwner && (planError || !trialPlan)) {
+    if (!isFoundingOwner && (planError || !trialPlan || trialPlan.trial_days !== 30)) {
       return respond({ error: "The 30-day free-trial plan is not configured. Please contact AutoIntel support." }, 503, origin);
     }
 
