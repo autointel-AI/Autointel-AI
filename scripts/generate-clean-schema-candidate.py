@@ -81,5 +81,18 @@ for f in load("function-definitions"):
         assert rights in ("X/postgres","X*/postgres")
         if grantee=="postgres": continue
         print("GRANT EXECUTE ON FUNCTION "+target+" TO "+role(grantee or "PUBLIC")+(" WITH GRANT OPTION" if rights.startswith("X*") else "")+";")
-# Private schema ACLs and platform-managed storage prerequisites require separate verification.
+# Restore private schema ACL exactly; leave managed public schema ownership alone.
+private=next(s for s in load("schema-grants") if s["name"]=="private")
+assert private["owner"]=="postgres" and private["acl"]=="{postgres=UC/postgres,authenticated=U/postgres}"
+print("REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated, service_role;")
+print("GRANT USAGE ON SCHEMA private TO authenticated;")
+# Assert counts before rolling back. Counts are not a substitute for semantic comparison.
+print("""DO $verify$
+BEGIN
+ IF (SELECT count(*) FROM pg_tables WHERE schemaname='public') <> 73 THEN RAISE EXCEPTION 'table count mismatch'; END IF;
+ IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname='public' AND NOT rowsecurity) THEN RAISE EXCEPTION 'RLS missing'; END IF;
+ IF (SELECT count(*) FROM pg_policies WHERE schemaname='public') <> 342 THEN RAISE EXCEPTION 'policy count mismatch'; END IF;
+ IF (SELECT count(*) FROM pg_views WHERE schemaname='public') <> 9 THEN RAISE EXCEPTION 'view count mismatch'; END IF;
+END $verify$;""")
+# Storage bucket settings and semantic permission tests remain separate gates.
 print("ROLLBACK;")
