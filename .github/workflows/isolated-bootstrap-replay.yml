@@ -38,6 +38,10 @@ jobs:
           python3 scripts/generate-clean-schema-candidate.py --disposable-ci > "$RUNNER_TEMP/persistent-schema.sql"
           psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/persistent-schema.sql"
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
+      - name: Verify authenticated tenant isolation
+        run: |
+          export PGPASSWORD=postgres
+          psql postgresql://postgres@127.0.0.1:54322/postgres -X -v ON_ERROR_STOP=1 -f scripts/verify-clean-tenant-isolation.sql
       - name: Stop disposable database
         if: always()
         run: |
