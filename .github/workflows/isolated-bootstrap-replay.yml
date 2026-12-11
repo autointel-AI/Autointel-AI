@@ -53,6 +53,9 @@ jobs:
           db=postgresql://postgres@127.0.0.1:54322/postgres
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
           python3 scripts/generate-clean-schema-candidate.py --disposable-ci > "$RUNNER_TEMP/persistent-schema.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/production-install.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; CREATE SCHEMA public AUTHORIZATION pg_database_owner; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; COMMIT;"
           psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/persistent-schema.sql"
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
       - name: Verify exact column and constraint parity
