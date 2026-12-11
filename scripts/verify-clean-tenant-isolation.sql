@@ -100,4 +100,13 @@ BEGIN
  IF private.has_org_permission('20000000-0000-4000-8000-000000000002','customers') THEN RAISE EXCEPTION 'assigned permission crossed tenant'; END IF;
 END $assigned$;
 RESET ROLE;
+-- Verify entitlement behavior without charging or creating real subscriptions.
+UPDATE public.organizations SET subscription_enforcement_enabled=true WHERE id='20000000-0000-4000-8000-000000000003';
+UPDATE public.organization_plan_subscriptions SET status='suspended' WHERE organization_id='20000000-0000-4000-8000-000000000001';
+DO $entitlements$
+BEGIN
+ IF NOT private.has_org_module_access('20000000-0000-4000-8000-000000000003',ARRAY['qa_unsubscribed_module']) THEN RAISE EXCEPTION 'founding owner module exemption missing'; END IF;
+ IF private.has_org_module_access('20000000-0000-4000-8000-000000000001',ARRAY['qa_unsubscribed_module']) THEN RAISE EXCEPTION 'suspended organization module access allowed'; END IF;
+ IF private.has_org_module_access('20000000-0000-4000-8000-000000000099',ARRAY['qa_unsubscribed_module']) THEN RAISE EXCEPTION 'unknown organization module access allowed'; END IF;
+END $entitlements$;
 ROLLBACK;
