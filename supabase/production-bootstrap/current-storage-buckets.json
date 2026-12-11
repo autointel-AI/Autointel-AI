@@ -1,0 +1,14 @@
+[
+  {
+    "id": "vehicle-inspection-media",
+    "name": "vehicle-inspection-media",
+    "public": false,
+    "file_size_limit": 12582912,
+    "allowed_mime_types": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/heic"
+    ]
+  }
+]
