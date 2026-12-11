@@ -38,6 +38,8 @@ jobs:
           python3 scripts/generate-clean-schema-candidate.py --disposable-ci > "$RUNNER_TEMP/persistent-schema.sql"
           psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/persistent-schema.sql"
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
+      - name: Verify exact column and constraint parity
+        run: python3 scripts/verify-clean-structure-parity.py
       - name: Verify exact RLS policy parity
         run: python3 scripts/verify-clean-policy-parity.py
       - name: Verify authenticated tenant isolation
