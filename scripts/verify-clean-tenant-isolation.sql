@@ -1,0 +1,30 @@
+-- Synthetic fixtures only; run exclusively on disposable CI database.
+BEGIN;
+INSERT INTO auth.users(id,email) VALUES
+ ('10000000-0000-4000-8000-000000000001','owner-a@example.invalid'),
+ ('10000000-0000-4000-8000-000000000002','owner-b@example.invalid');
+INSERT INTO public.organizations(id,name,organization_type,created_by) VALUES
+ ('20000000-0000-4000-8000-000000000001','QA Dealer A','dealer','10000000-0000-4000-8000-000000000001'),
+ ('20000000-0000-4000-8000-000000000002','QA Dealer B','dealer','10000000-0000-4000-8000-000000000002');
+INSERT INTO public.organization_memberships(organization_id,user_id,role,job_title) VALUES
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','owner','Owner'),
+ ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','owner','Owner') ON CONFLICT (organization_id,user_id) DO NOTHING;
+INSERT INTO public.customers(organization_id,display_name) VALUES
+ ('20000000-0000-4000-8000-000000000001','QA Customer A'),
+ ('20000000-0000-4000-8000-000000000002','QA Customer B');
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+DO $test$
+BEGIN
+ IF (SELECT count(*) FROM public.organizations) <> 1 THEN RAISE EXCEPTION 'organization isolation failed'; END IF;
+ IF (SELECT count(*) FROM public.customers) <> 1 THEN RAISE EXCEPTION 'customer isolation failed'; END IF;
+ IF EXISTS (SELECT 1 FROM public.customers WHERE organization_id='20000000-0000-4000-8000-000000000002') THEN RAISE EXCEPTION 'cross tenant disclosure'; END IF;
+ BEGIN
+  INSERT INTO public.customers(organization_id,display_name,created_by) VALUES ('20000000-0000-4000-8000-000000000002','Forbidden','10000000-0000-4000-8000-000000000001');
+  RAISE EXCEPTION 'cross tenant insert succeeded';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END $test$;
+RESET ROLE;
+ROLLBACK;
