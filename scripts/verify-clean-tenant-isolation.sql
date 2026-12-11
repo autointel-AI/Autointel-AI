@@ -78,6 +78,8 @@ SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005'
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated"}',true);
 DO $employee$
 BEGIN
+ IF private.has_org_permission('20000000-0000-4000-8000-000000000001','financials') THEN RAISE EXCEPTION 'employee financial permission granted by default'; END IF;
+ IF private.has_org_permission('20000000-0000-4000-8000-000000000001','customers') THEN RAISE EXCEPTION 'employee customer permission granted by default'; END IF;
  IF (SELECT count(*) FROM public.organizations) <> 1 THEN RAISE EXCEPTION 'employee workspace isolation failed'; END IF;
  IF EXISTS (SELECT 1 FROM public.customers WHERE organization_id='20000000-0000-4000-8000-000000000002') THEN RAISE EXCEPTION 'employee cross tenant disclosure'; END IF;
  BEGIN
@@ -86,5 +88,16 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
 END $employee$;
+RESET ROLE;
+INSERT INTO public.organization_member_permissions(organization_id,user_id,permissions)
+VALUES ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000005','{"customers":true,"financials":false}'::jsonb)
+ON CONFLICT (organization_id,user_id) DO UPDATE SET permissions=excluded.permissions;
+SET LOCAL ROLE authenticated;
+DO $assigned$
+BEGIN
+ IF NOT private.has_org_permission('20000000-0000-4000-8000-000000000001','customers') THEN RAISE EXCEPTION 'assigned employee permission missing'; END IF;
+ IF private.has_org_permission('20000000-0000-4000-8000-000000000001','financials') THEN RAISE EXCEPTION 'employee financial permission unexpectedly granted'; END IF;
+ IF private.has_org_permission('20000000-0000-4000-8000-000000000002','customers') THEN RAISE EXCEPTION 'assigned permission crossed tenant'; END IF;
+END $assigned$;
 RESET ROLE;
 ROLLBACK;
