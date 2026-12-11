@@ -94,7 +94,18 @@ BEGIN
  IF (SELECT count(*) FROM pg_policies WHERE schemaname='public') <> 342 THEN RAISE EXCEPTION 'policy count mismatch'; END IF;
  IF (SELECT count(*) FROM pg_views WHERE schemaname='public') <> 9 THEN RAISE EXCEPTION 'view count mismatch'; END IF;
 END $verify$;""")
-# Storage bucket settings and semantic permission tests remain separate gates.
+# Restore only reviewed storage configuration, never stored objects.
+def literal(s):
+    return "'" + s.replace("'", "''") + "'"
+for b in load("storage-buckets"):
+    assert not b["public"] and b["id"]=="vehicle-inspection-media"
+    mime="ARRAY["+ ", ".join(literal(m) for m in b["allowed_mime_types"])+"]::text[]"
+    print("INSERT INTO storage.buckets (id,name,public,file_size_limit,allowed_mime_types) VALUES ("+literal(b["id"])+","+literal(b["name"])+",false,"+str(int(b["file_size_limit"]))+","+mime+") ON CONFLICT (id) DO UPDATE SET name=excluded.name,public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;")
+print("""DO $storage$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='vehicle-inspection-media' AND NOT public AND file_size_limit=12582912) THEN RAISE EXCEPTION 'private media bucket missing'; END IF;
+END $storage$;""")
+# Semantic permission tests remain a separate gate.
 # Persistent mode is exclusively for the disposable CI database.
 import sys
 assert sys.argv[1:] in ([], ["--disposable-ci"])
