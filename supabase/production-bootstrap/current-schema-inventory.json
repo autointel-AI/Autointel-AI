@@ -1,0 +1,443 @@
+{
+  "source": "development schema catalog; metadata only",
+  "tables": [
+    {
+      "name": "activity_events",
+      "rls": true,
+      "force_rls": false,
+      "columns": 12
+    },
+    {
+      "name": "ai_action_approvals",
+      "rls": true,
+      "force_rls": false,
+      "columns": 13
+    },
+    {
+      "name": "ai_agent_profiles",
+      "rls": true,
+      "force_rls": false,
+      "columns": 18
+    },
+    {
+      "name": "ai_conversations",
+      "rls": true,
+      "force_rls": false,
+      "columns": 15
+    },
+    {
+      "name": "ai_messages",
+      "rls": true,
+      "force_rls": false,
+      "columns": 9
+    },
+    {
+      "name": "ai_usage_events",
+      "rls": true,
+      "force_rls": false,
+      "columns": 11
+    },
+    {
+      "name": "ar_ap_adjustments",
+      "rls": true,
+      "force_rls": false,
+      "columns": 13
+    },
+    {
+      "name": "ar_ap_documents",
+      "rls": true,
+      "force_rls": false,
+      "columns": 24
+    },
+    {
+      "name": "ar_ap_payment_links",
+      "rls": true,
+      "force_rls": false,
+      "columns": 12
+    },
+    {
+      "name": "ar_ap_payments",
+      "rls": true,
+      "force_rls": false,
+      "columns": 10
+    },
+    {
+      "name": "ar_ap_recurring_bills",
+      "rls": true,
+      "force_rls": false,
+      "columns": 18
+    },
+    {
+      "name": "ar_ap_reminder_events",
+      "rls": true,
+      "force_rls": false,
+      "columns": 14
+    },
+    {
+      "name": "ar_ap_vendor_approvals",
+      "rls": true,
+      "force_rls": false,
+      "columns": 11
+    },
+    {
+      "name": "billing_customer_profiles",
+      "rls": true,
+      "force_rls": false,
+      "columns": 6
+    },
+    {
+      "name": "billing_payment_records",
+      "rls": true,
+      "force_rls": false,
+      "columns": 12
+    },
+    {
+      "name": "billing_webhook_events",
+      "rls": true,
+      "force_rls": false,
+      "columns": 7
+    },
+    {
+      "name": "business_tasks",
+      "rls": true,
+      "force_rls": false,
+      "columns": 17
+    },
+    {
+      "name": "collision_estimates",
+      "rls": true,
+      "force_rls": false,
+      "columns": 34
+    },
+    {
+      "name": "customer_email_consent_events",
+      "rls": true,
+      "force_rls": false,
+      "columns": 8
+    },
+    {
+      "name": "customer_portal_access",
+      "rls": true,
+      "force_rls": false,
+      "columns": 8
+    },
+    {
+      "name": "customer_portal_actions",
+      "rls": true,
+      "force_rls": false,
+      "columns": 15
+    },
+    {
+      "name": "customer_progress_link_events",
+      "rls": true,
+      "force_rls": true,
+      "columns": 6
+    },
+    {
+      "name": "customer_progress_links",
+      "rls": true,
+      "force_rls": true,
+      "columns": 11
+    },
+    {
+      "name": "customer_repair_updates",
+      "rls": true,
+      "force_rls": false,
+      "columns": 8
+    },
+    {
+      "name": "customers",
+      "rls": true,
+      "force_rls": false,
+      "columns": 23
+    },
+    {
+      "name": "dealer_auction_connections",
+      "rls": true,
+      "force_rls": false,
+      "columns": 14
+    },
+    {
+      "name": "dealer_auction_inventory",
+      "rls": true,
+      "force_rls": false,
+      "columns": 29
+    },
+    {
+      "name": "dealer_provider_connections",
+      "rls": true,
+      "force_rls": false,
+      "columns": 8
+    },
+    {
+      "name": "employee_time_breaks",
+      "rls": true,
+      "force_rls": false,
+      "columns": 7
+    },
+    {
+      "name": "employee_time_entries",
+      "rls": true,
+      "force_rls": false,
+      "columns": 9
+    },
+    {
+      "name": "employee_time_entry_audit",
+      "rls": true,
+      "force_rls": false,
+      "columns": 9
+    },
+    {
+      "name": "financial_transactions",
+      "rls": true,
+      "force_rls": false,
+      "columns": 22
+    },
+    {
+      "name": "follow_up_schedules",
+      "rls": true,
+      "force_rls": false,
+      "columns": 14
+    },
+    {
+      "name": "network_provider_profiles",
+      "rls": true,
+      "force_rls": false,
+      "columns": 20
+    },
+    {
+      "name": "organization_branch_memberships",
+      "rls": true,
+      "force_rls": false,
+      "columns": 8
+    },
+    {
+      "name": "organization_branches",
+      "rls": true,
+      "force_rls": false,
+      "columns": 19
+    },
+    {
+      "name": "organization_employee_invites",
+      "rls": true,
+      "force_rls": false,
+      "columns": 11
+    },
+    {
+      "name": "organization_member_permissions",
+      "rls": true,
+      "force_rls": false,
+      "columns": 6
+    },
+    {
+      "name": "organization_memberships",
+      "rls": true,
+      "force_rls": false,
+      "columns": 6
+    },
+    {
+      "name": "organization_plan_subscriptions",
+      "rls": true,
+      "force_rls": false,
+      "columns": 13
+    },
+    {
+      "name": "organization_subscription_requests",
+      "rls": true,
+      "force_rls": false,
+      "columns": 12
+    },
+    {
+      "name": "organization_subscriptions",
+      "rls": true,
+      "force_rls": false,
+      "columns": 13
+    },
+    {
+      "name": "organization_trial_claims",
+      "rls": true,
+      "force_rls": false,
+      "columns": 5
+    },
+    {
+      "name": "organizations",
+      "rls": true,
+      "force_rls": false,
+      "columns": 8
+    },
+    {
+      "name": "parts_inventory",
+      "rls": true,
+      "force_rls": false,
+      "columns": 15
+    },
+    {
+      "name": "parts_inventory_movements",
+      "rls": true,
+      "force_rls": false,
+      "columns": 10
+    },
+    {
+      "name": "payment_provider_accounts",
+      "rls": true,
+      "force_rls": false,
+      "columns": 14
+    },
+    {
+      "name": "payment_receipt_deliveries",
+      "rls": true,
+      "force_rls": false,
+      "columns": 9
+    },
+    {
+      "name": "platform_admins",
+      "rls": true,
+      "force_rls": false,
+      "columns": 3
+    },
+    {
+      "name": "purchase_order_lines",
+      "rls": true,
+      "force_rls": false,
+      "columns": 11
+    },
+    {
+      "name": "purchase_orders",
+      "rls": true,
+      "force_rls": false,
+      "columns": 17
+    },
+    {
+      "name": "rental_contracts",
+      "rls": true,
+      "force_rls": false,
+      "columns": 21
+    },
+    {
+      "name": "repair_estimates",
+      "rls": true,
+      "force_rls": false,
+      "columns": 16
+    },
+    {
+      "name": "repair_orders",
+      "rls": true,
+      "force_rls": false,
+      "columns": 17
+    },
+    {
+      "name": "subscription_catalog",
+      "rls": true,
+      "force_rls": false,
+      "columns": 15
+    },
+    {
+      "name": "subscription_plans",
+      "rls": true,
+      "force_rls": false,
+      "columns": 14
+    },
+    {
+      "name": "tow_company_profiles",
+      "rls": true,
+      "force_rls": false,
+      "columns": 16
+    },
+    {
+      "name": "tow_drivers",
+      "rls": true,
+      "force_rls": false,
+      "columns": 9
+    },
+    {
+      "name": "tow_jobs",
+      "rls": true,
+      "force_rls": false,
+      "columns": 23
+    },
+    {
+      "name": "tow_trucks",
+      "rls": true,
+      "force_rls": false,
+      "columns": 10
+    },
+    {
+      "name": "user_notifications",
+      "rls": true,
+      "force_rls": false,
+      "columns": 11
+    },
+    {
+      "name": "user_preferences",
+      "rls": true,
+      "force_rls": false,
+      "columns": 4
+    },
+    {
+      "name": "vehicle_appraisals",
+      "rls": true,
+      "force_rls": false,
+      "columns": 24
+    },
+    {
+      "name": "vehicle_deal_records",
+      "rls": true,
+      "force_rls": false,
+      "columns": 18
+    },
+    {
+      "name": "vehicle_inspection_photos",
+      "rls": true,
+      "force_rls": false,
+      "columns": 10
+    },
+    {
+      "name": "vehicle_inspections",
+      "rls": true,
+      "force_rls": false,
+      "columns": 16
+    },
+    {
+      "name": "vehicle_lifecycle_events",
+      "rls": true,
+      "force_rls": false,
+      "columns": 17
+    },
+    {
+      "name": "vehicle_maintenance",
+      "rls": true,
+      "force_rls": false,
+      "columns": 15
+    },
+    {
+      "name": "vehicle_ownership_events",
+      "rls": true,
+      "force_rls": false,
+      "columns": 14
+    },
+    {
+      "name": "vehicle_recall_records",
+      "rls": true,
+      "force_rls": false,
+      "columns": 18
+    },
+    {
+      "name": "vehicle_reports",
+      "rls": true,
+      "force_rls": false,
+      "columns": 15
+    },
+    {
+      "name": "vehicle_service_reminders",
+      "rls": true,
+      "force_rls": false,
+      "columns": 13
+    },
+    {
+      "name": "vehicles",
+      "rls": true,
+      "force_rls": false,
+      "columns": 22
+    }
+  ]
+}
