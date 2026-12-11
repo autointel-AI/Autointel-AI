@@ -30,6 +30,14 @@ jobs:
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
           psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/clean-schema.sql"
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+      - name: Verify rollback-only production review artifact
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          python3 scripts/generate-clean-schema-candidate.py --production-review > "$RUNNER_TEMP/production-review.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/production-review.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+          sha256sum "$RUNNER_TEMP/production-review.sql"
       - name: Persistent disposable installation
         run: |
           export PGPASSWORD=postgres
