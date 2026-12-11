@@ -10,6 +10,7 @@ def compare(name, keys, query):
     e,a=keyed(expected),keyed(actual)
     missing=sorted(e.keys()-a.keys()); extra=sorted(a.keys()-e.keys())
     changed=sorted(k for k in e.keys() & a.keys() if e[k]!=a[k])
+    for k in changed[:5]: print('Expected:', e[k], 'Actual:', a[k], flush=True)
     assert not missing and not extra and not changed, (name,missing,extra,changed)
     print(name, len(e), "exact matches")
 compare("column-definitions",("name","column_name"),"""
