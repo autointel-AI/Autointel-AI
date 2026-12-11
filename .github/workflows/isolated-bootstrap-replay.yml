@@ -70,6 +70,19 @@ jobs:
           psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; ROLLBACK;"
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
           echo "Schema backup archive created and destructive rollback verified; full restore remains separate."
+      - name: Rehearse full clean recovery from reviewed generator
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 0
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; CREATE SCHEMA public AUTHORIZATION pg_database_owner; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; COMMIT;"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/persistent-schema.sql"
+          python3 scripts/verify-clean-structure-parity.py
+          python3 scripts/verify-clean-policy-parity.py
+          python3 scripts/verify-clean-grant-parity.py
+          python3 scripts/verify-clean-function-parity.py
+          python3 scripts/verify-clean-object-parity.py
+          psql "$db" -X -v ON_ERROR_STOP=1 -f scripts/verify-clean-tenant-isolation.sql
       - name: Stop disposable database
         if: always()
         run: |
