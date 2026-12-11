@@ -42,6 +42,24 @@ for i in load("index-definitions"):
     if not i["constraint_backed"]: print(stmt(i["definition"]))
 for c in constraints:
     if c["type"]=="f": print(stmt("ALTER TABLE "+rel(c["table_name"])+" ADD CONSTRAINT "+ident(c["name"])+" "+c["definition"]))
-# Deliberately roll back: views, policies, ACLs, triggers and storage prerequisites
-# must be assembled and reviewed before any persistent installation.
+# Restore views and RLS before granting any access.
+for v in load("view-definitions"):
+    options=v["options"] or []
+    assert "security_invoker=true" in options
+    print(stmt("CREATE VIEW "+rel(v["name"])+" WITH ("+", ".join(options)+") AS "+v["definition"]))
+    print("REVOKE ALL ON "+rel(v["name"])+" FROM PUBLIC, anon, authenticated, service_role;")
+for p in load("policy-definitions"):
+    roles=p["roles"].strip("{}").split(",")
+    assert all(r in ("public","anon","authenticated","service_role","postgres") for r in roles)
+    target=ident(p["schemaname"])+"."+ident(p["tablename"])
+    print("DROP POLICY IF EXISTS "+ident(p["policyname"])+" ON "+target+";")
+    d="CREATE POLICY "+ident(p["policyname"])+" ON "+target+" AS "+p["permissive"]+" FOR "+p["cmd"]+" TO "+", ".join("PUBLIC" if r=="public" else ident(r) for r in roles)
+    if p["qual"] is not None: d+=" USING ("+p["qual"]+")"
+    if p["with_check"] is not None: d+=" WITH CHECK ("+p["with_check"]+")"
+    print(stmt(d))
+for t in load("trigger-definitions"):
+    print(stmt(t["definition"]))
+    mode={"O":"ENABLE","D":"DISABLE","R":"ENABLE REPLICA","A":"ENABLE ALWAYS"}[t["enabled"]]
+    print("ALTER TABLE "+rel(t["table_name"])+" "+mode+" TRIGGER "+ident(t["name"])+";")
+# ACL restoration remains deliberately excluded until reviewed.
 print("ROLLBACK;")
