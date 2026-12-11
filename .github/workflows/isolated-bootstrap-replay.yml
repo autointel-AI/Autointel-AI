@@ -92,6 +92,16 @@ jobs:
           python3 scripts/verify-clean-function-parity.py
           python3 scripts/verify-clean-object-parity.py
           psql "$db" -X -v ON_ERROR_STOP=1 -f scripts/verify-clean-tenant-isolation.sql
+      - name: Verify production catalog seed and repeatability
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          python3 scripts/generate-production-catalog-seed.py > "$RUNNER_TEMP/catalog-seed.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/catalog-seed.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/catalog-seed.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_plans where trial_days=30")" = 4
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog")" = 21
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog where stripe_monthly_price_id is not null or stripe_annual_price_id is not null")" = 0
       - name: Stop disposable database
         if: always()
         run: |
