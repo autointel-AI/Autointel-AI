@@ -1,0 +1,994 @@
+[
+  {
+    "table_name": "ai_conversations",
+    "column_name": "assigned_to",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "ai_conversations",
+    "column_name": "ended_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "ai_conversations",
+    "column_name": "metadata",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "ai_conversations",
+    "column_name": "status",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "ai_conversations",
+    "column_name": "subject",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "column_name": "account_label",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "column_name": "account_label",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "column_name": "auction_key",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "column_name": "auction_name",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "column_name": "enabled_for_search",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "column_name": "organization_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "column_name": "requested_by",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "column_name": "updated_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "column_name": "break_type",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "column_name": "ended_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "column_name": "organization_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "column_name": "time_entry_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "employee_time_entries",
+    "column_name": "branch_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "employee_time_entries",
+    "column_name": "clocked_in_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "employee_time_entries",
+    "column_name": "clocked_out_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "employee_time_entries",
+    "column_name": "department",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "employee_time_entries",
+    "column_name": "organization_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "employee_time_entries",
+    "column_name": "user_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "accepts_referrals",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "accepts_referrals",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "categories",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "categories",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "city",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "city",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "company_name",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "company_name",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "contact_email",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "contact_email",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "contact_phone",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "contact_phone",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "created_by",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "description",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "description",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "organization_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "postal_code",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "postal_code",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "service_radius_miles",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "service_radius_miles",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "state",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "state",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "street_address",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "street_address",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "updated_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "website_url",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "column_name": "website_url",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "organization_memberships",
+    "column_name": "job_title",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "organization_memberships",
+    "column_name": "role",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "organizations",
+    "column_name": "name",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "organizations",
+    "column_name": "organization_type",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "branch_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "category",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "created_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "created_by",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "description",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "is_active",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "location",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "on_hand",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "on_hand",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "organization_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "part_number",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "reorder_point",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "sku",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "updated_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "column_name": "updated_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "column_name": "created_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "column_name": "created_by",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "column_name": "id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "column_name": "inventory_item_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "column_name": "movement_type",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "column_name": "notes",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "column_name": "organization_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "column_name": "purchase_order_line_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "column_name": "quantity_delta",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "acquisition_method",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "auction_lot_number",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "auction_name",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "buyer_name",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "notes",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "purchase_odometer",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "purchased_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "sale_channel",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "sale_odometer",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "seller_name",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "sold_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "updated_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "column_name": "updated_by",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "checklist",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "completed_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "completed_by",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "damage_summary",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "inspection_date",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "inspection_type",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "notes",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "odometer",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "overall_condition",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "status",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "column_name": "updated_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "column_name": "last_checked_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "column_name": "notes",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "column_name": "status",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "column_name": "updated_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "column_name": "verified_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "column_name": "imported_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "column_name": "provider_order_id",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "column_name": "provider_reference",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "column_name": "report_data",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "column_name": "report_notes",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "column_name": "report_status",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "column_name": "report_type",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "column_name": "source_url",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "column_name": "completed_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "column_name": "completed_by",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "column_name": "description",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "column_name": "due_date",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "column_name": "due_mileage",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "column_name": "reminder_type",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "column_name": "status",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "column_name": "updated_at",
+    "grantor": "postgres",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": false
+  }
+]
