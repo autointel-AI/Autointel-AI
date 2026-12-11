@@ -61,5 +61,25 @@ for t in load("trigger-definitions"):
     print(stmt(t["definition"]))
     mode={"O":"ENABLE","D":"DISABLE","R":"ENABLE REPLICA","A":"ENABLE ALWAYS"}[t["enabled"]]
     print("ALTER TABLE "+rel(t["table_name"])+" "+mode+" TRIGGER "+ident(t["name"])+";")
-# ACL restoration remains deliberately excluded until reviewed.
+# Restore explicit application ACLs only after RLS and views exist.
+def role(s):
+    assert s in ("PUBLIC","postgres","anon","authenticated","service_role")
+    return "PUBLIC" if s=="PUBLIC" else ident(s)
+for g in load("relation-grants"):
+    assert g["grantor"]=="postgres"
+    if g["grantee"]=="postgres": continue
+    print("GRANT "+g["privilege_type"]+" ON TABLE "+rel(g["table_name"])+" TO "+role(g["grantee"])+(" WITH GRANT OPTION" if g["is_grantable"]=="YES" else "")+";")
+for g in load("explicit-column-grants"):
+    assert g["grantor"]=="postgres"
+    print("GRANT "+g["privilege_type"]+" ("+ident(g["column_name"])+") ON TABLE "+rel(g["table_name"])+" TO "+role(g["grantee"])+(" WITH GRANT OPTION" if g["is_grantable"] else "")+";")
+for f in load("function-definitions"):
+    assert f["owner"]=="postgres"
+    target=ident(f["schema_name"])+"."+ident(f["name"])+"("+f["arguments"]+")"
+    entries=f["acl"].strip("{}").split(",") if f["acl"] is not None else ["=X/postgres","postgres=X/postgres"]
+    for entry in entries:
+        grantee, rights=entry.split("=")
+        assert rights in ("X/postgres","X*/postgres")
+        if grantee=="postgres": continue
+        print("GRANT EXECUTE ON FUNCTION "+target+" TO "+role(grantee or "PUBLIC")+(" WITH GRANT OPTION" if rights.startswith("X*") else "")+";")
+# Private schema ACLs and platform-managed storage prerequisites require separate verification.
 print("ROLLBACK;")
