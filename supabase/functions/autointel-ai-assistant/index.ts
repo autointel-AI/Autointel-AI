@@ -13,6 +13,8 @@ const isAllowedOrigin = (origin: string | null) => {
     return parsed.protocol === "https:" && (
       allowedOrigins.has(parsed.origin) ||
       host === "autointel-ai-r9ge.vercel.app" ||
+      host === "autointel-ai-production.vercel.app" ||
+      (host.startsWith("autointel-ai-production-") && host.endsWith("-auto-29e4.vercel.app")) ||
       (host.startsWith("autointel-ai-mgqr-") && host.endsWith("-auto-29e4.vercel.app")) ||
       (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app"))
     );
@@ -51,7 +53,10 @@ const safeRows = (rows: any[], fields: string[]) =>
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   const respond = (body: unknown, status = 200) => json(body, status, origin);
-  if (req.method === "OPTIONS") return new Response("ok", { headers: headersFor(origin) });
+  if (req.method === "OPTIONS") {
+    if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed." }, 403);
+    return new Response("ok", { headers: headersFor(origin) });
+  }
   if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed." }, 403);
   if (req.method !== "POST") return respond({ error: "Method not allowed." }, 405);
 
