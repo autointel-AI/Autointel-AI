@@ -1,4 +1,4 @@
-name: Isolated production bootstrap replay
+name: Isolated clean schema candidate
 on:
   push:
     branches: [qa/isolated-bootstrap-replay]
@@ -21,8 +21,15 @@ jobs:
           cd "$RUNNER_TEMP/bootstrap-local"
           "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" init
           "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" start
-      - name: Replay and verify
-        run: bash scripts/verify-local-production-bootstrap.sh
+      - name: Generate rollback-only schema candidate
+        run: python3 scripts/generate-clean-schema-candidate.py > "$RUNNER_TEMP/clean-schema.sql"
+      - name: Verify candidate on disposable database
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/clean-schema.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
       - name: Stop disposable database
         if: always()
         run: |
