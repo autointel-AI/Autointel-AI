@@ -95,4 +95,7 @@ BEGIN
  IF (SELECT count(*) FROM pg_views WHERE schemaname='public') <> 9 THEN RAISE EXCEPTION 'view count mismatch'; END IF;
 END $verify$;""")
 # Storage bucket settings and semantic permission tests remain separate gates.
-print("ROLLBACK;")
+# Persistent mode is exclusively for the disposable CI database.
+import sys
+assert sys.argv[1:] in ([], ["--disposable-ci"])
+print("COMMIT;" if sys.argv[1:] else "ROLLBACK;")
