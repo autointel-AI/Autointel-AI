@@ -1,5 +1,8 @@
 -- Synthetic fixtures only; run exclusively on disposable CI database.
 BEGIN;
+-- Synthetic plan required by the first-workspace trial trigger.
+INSERT INTO public.subscription_plans(plan_code,plan_name,trial_days,is_active)
+VALUES ('business','QA Business',30,true);
 INSERT INTO auth.users(id,email) VALUES
  ('10000000-0000-4000-8000-000000000001','owner-a@example.invalid'),
  ('10000000-0000-4000-8000-000000000002','owner-b@example.invalid');
@@ -12,6 +15,10 @@ INSERT INTO public.organization_memberships(organization_id,user_id,role,job_tit
 INSERT INTO public.customers(organization_id,display_name) VALUES
  ('20000000-0000-4000-8000-000000000001','QA Customer A'),
  ('20000000-0000-4000-8000-000000000002','QA Customer B');
+DO $trial$
+BEGIN
+ IF (SELECT count(*) FROM public.organization_trial_claims WHERE ends_at-started_at=interval '30 days') <> 2 THEN RAISE EXCEPTION '30 day trial not established'; END IF;
+END $trial$;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
