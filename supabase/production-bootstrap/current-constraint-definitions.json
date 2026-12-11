@@ -1,0 +1,3880 @@
+[
+  {
+    "table_name": "activity_events",
+    "name": "activity_events_actor_user_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "activity_events",
+    "name": "activity_events_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "activity_events",
+    "name": "activity_events_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "activity_events",
+    "name": "activity_events_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "activity_events",
+    "name": "activity_events_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "ai_action_approvals_conversation_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (conversation_id, organization_id) REFERENCES ai_conversations(id, organization_id) ON DELETE SET NULL (conversation_id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "ai_action_approvals_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "ai_action_approvals_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "ai_action_approvals_requested_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (requested_by) REFERENCES auth.users(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "ai_action_approvals_reviewed_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "ai_action_approvals_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'executed'::text, 'failed'::text, 'expired'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ai_agent_profiles",
+    "name": "ai_agent_profiles_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "ai_agent_profiles",
+    "name": "ai_agent_profiles_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "ai_agent_profiles",
+    "name": "ai_agent_profiles_organization_id_key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_agent_profiles",
+    "name": "ai_agent_profiles_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_assigned_to_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (assigned_to) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_channel_check",
+    "type": "c",
+    "definition": "CHECK (channel = ANY (ARRAY['web'::text, 'voice'::text, 'sms'::text, 'email'::text, 'whatsapp'::text, 'internal'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_direction_check",
+    "type": "c",
+    "definition": "CHECK (direction = ANY (ARRAY['inbound'::text, 'outbound'::text, 'internal'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['open'::text, 'waiting'::text, 'handed_off'::text, 'closed'::text, 'failed'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ai_messages",
+    "name": "ai_messages_conversation_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (conversation_id, organization_id) REFERENCES ai_conversations(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "ai_messages",
+    "name": "ai_messages_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "ai_messages",
+    "name": "ai_messages_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_messages",
+    "name": "ai_messages_role_check",
+    "type": "c",
+    "definition": "CHECK (role = ANY (ARRAY['system'::text, 'user'::text, 'assistant'::text, 'tool'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ai_usage_events",
+    "name": "ai_usage_events_conversation_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (conversation_id, organization_id) REFERENCES ai_conversations(id, organization_id) ON DELETE SET NULL (conversation_id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_usage_events",
+    "name": "ai_usage_events_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "ai_usage_events",
+    "name": "ai_usage_events_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ai_usage_events",
+    "name": "ai_usage_events_request_status_check",
+    "type": "c",
+    "definition": "CHECK (request_status = ANY (ARRAY['success'::text, 'failed'::text, 'rate_limited'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ai_usage_events",
+    "name": "ai_usage_events_user_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustment_document_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (document_id, organization_id) REFERENCES ar_ap_documents(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustment_payment_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (payment_id, organization_id) REFERENCES ar_ap_payments(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustment_payment_required",
+    "type": "c",
+    "definition": "CHECK (adjustment_type = 'credit_note'::text AND payment_id IS NULL OR adjustment_type = 'payment_reversal'::text AND payment_id IS NOT NULL)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustments_adjustment_type_check",
+    "type": "c",
+    "definition": "CHECK (adjustment_type = ANY (ARRAY['credit_note'::text, 'payment_reversal'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustments_amount_check",
+    "type": "c",
+    "definition": "CHECK (amount > 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustments_approved_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (approved_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustments_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustments_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustments_payment_document_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (payment_id, document_id, organization_id) REFERENCES ar_ap_payments(id, document_id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustments_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustments_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'applied'::text, 'rejected'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_branch_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_check",
+    "type": "c",
+    "definition": "CHECK (total_amount > 0::numeric AND total_amount = (subtotal + tax_amount))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_customer_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_department_check",
+    "type": "c",
+    "definition": "CHECK (department = ANY (ARRAY['dealership'::text, 'service'::text, 'collision'::text, 'rental'::text, 'towing'::text, 'transport'::text, 'parts'::text, 'general'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_description_check",
+    "type": "c",
+    "definition": "CHECK (length(TRIM(BOTH FROM description)) > 0)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_direction_check",
+    "type": "c",
+    "definition": "CHECK (direction = ANY (ARRAY['receivable'::text, 'payable'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_document_status_check",
+    "type": "c",
+    "definition": "CHECK (document_status = ANY (ARRAY['open'::text, 'void'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_party_name_check",
+    "type": "c",
+    "definition": "CHECK (length(TRIM(BOTH FROM party_name)) >= 1 AND length(TRIM(BOTH FROM party_name)) <= 200)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_rental_contract_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (rental_contract_id, organization_id) REFERENCES rental_contracts(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_repair_order_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (repair_order_id, organization_id) REFERENCES repair_orders(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_subtotal_check",
+    "type": "c",
+    "definition": "CHECK (subtotal >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_tax_amount_check",
+    "type": "c",
+    "definition": "CHECK (tax_amount >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_tow_job_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (tow_job_id, organization_id) REFERENCES tow_jobs(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_vehicle_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "ar_ap_payment_link_document_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (document_id, organization_id) REFERENCES ar_ap_documents(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "ar_ap_payment_links_amount_check",
+    "type": "c",
+    "definition": "CHECK (amount > 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "ar_ap_payment_links_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "ar_ap_payment_links_currency_check",
+    "type": "c",
+    "definition": "CHECK (currency = 'USD'::text)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "ar_ap_payment_links_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "ar_ap_payment_links_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "ar_ap_payment_links_provider_check",
+    "type": "c",
+    "definition": "CHECK (provider = ANY (ARRAY['unconfigured'::text, 'stripe'::text, 'square'::text, 'other'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "ar_ap_payment_links_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'active'::text, 'paid'::text, 'expired'::text, 'cancelled'::text, 'failed'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_amount_check",
+    "type": "c",
+    "definition": "CHECK (amount > 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_document_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (document_id, organization_id) REFERENCES ar_ap_documents(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_id_document_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, document_id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_payment_method_check",
+    "type": "c",
+    "definition": "CHECK (payment_method IS NULL OR (payment_method = ANY (ARRAY['cash'::text, 'card'::text, 'ach'::text, 'check'::text, 'wire'::text, 'other'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_branch_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_interval_check",
+    "type": "c",
+    "definition": "CHECK (\"interval\" = ANY (ARRAY['weekly'::text, 'monthly'::text, 'quarterly'::text, 'yearly'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_payment_terms_days_check",
+    "type": "c",
+    "definition": "CHECK (payment_terms_days >= 0 AND payment_terms_days <= 365)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_subtotal_check",
+    "type": "c",
+    "definition": "CHECK (subtotal >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_tax_amount_check",
+    "type": "c",
+    "definition": "CHECK (tax_amount >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "ar_ap_reminder_document_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (document_id, organization_id) REFERENCES ar_ap_documents(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "ar_ap_reminder_events_channel_check",
+    "type": "c",
+    "definition": "CHECK (channel = ANY (ARRAY['email'::text, 'sms'::text, 'phone'::text, 'manual'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "ar_ap_reminder_events_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "ar_ap_reminder_events_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "ar_ap_reminder_events_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "ar_ap_reminder_events_reminder_stage_check",
+    "type": "c",
+    "definition": "CHECK (reminder_stage = ANY (ARRAY['before_due'::text, 'due_today'::text, '1_30_days'::text, '31_60_days'::text, '61_90_days'::text, '90_plus'::text, 'custom'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "ar_ap_reminder_events_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['queued'::text, 'sent'::text, 'failed'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_approval_document_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (document_id, organization_id) REFERENCES ar_ap_documents(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_vendor_approval_one_per_document",
+    "type": "u",
+    "definition": "UNIQUE (document_id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_vendor_approvals_approved_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (approved_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_vendor_approvals_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_vendor_approvals_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_vendor_approvals_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_vendor_approvals_requested_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (requested_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_vendor_approvals_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'paid'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "billing_customer_profiles",
+    "name": "billing_customer_profiles_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "billing_customer_profiles",
+    "name": "billing_customer_profiles_organization_id_key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "billing_customer_profiles",
+    "name": "billing_customer_profiles_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "billing_customer_profiles",
+    "name": "billing_customer_profiles_stripe_customer_id_key",
+    "type": "u",
+    "definition": "UNIQUE (stripe_customer_id)",
+    "validated": true
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_amount_paid_cents_check",
+    "type": "c",
+    "definition": "CHECK (amount_paid_cents >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_stripe_checkout_session_id_key",
+    "type": "u",
+    "definition": "UNIQUE (stripe_checkout_session_id)",
+    "validated": true
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_stripe_invoice_id_key",
+    "type": "u",
+    "definition": "UNIQUE (stripe_invoice_id)",
+    "validated": true
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_stripe_payment_intent_id_key",
+    "type": "u",
+    "definition": "UNIQUE (stripe_payment_intent_id)",
+    "validated": true
+  },
+  {
+    "table_name": "billing_webhook_events",
+    "name": "billing_webhook_events_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "billing_webhook_events",
+    "name": "billing_webhook_events_processing_status_check",
+    "type": "c",
+    "definition": "CHECK (processing_status = ANY (ARRAY['received'::text, 'processed'::text, 'failed'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "billing_webhook_events",
+    "name": "billing_webhook_events_stripe_event_id_key",
+    "type": "u",
+    "definition": "UNIQUE (stripe_event_id)",
+    "validated": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_assigned_to_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (assigned_to) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_branch_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (related_customer_id, organization_id) REFERENCES customers(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_priority_check",
+    "type": "c",
+    "definition": "CHECK (priority = ANY (ARRAY['low'::text, 'normal'::text, 'high'::text, 'urgent'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_source_check",
+    "type": "c",
+    "definition": "CHECK (source = ANY (ARRAY['manual'::text, 'ai'::text, 'workflow'::text, 'integration'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['open'::text, 'in_progress'::text, 'blocked'::text, 'completed'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (related_vehicle_id, organization_id) REFERENCES vehicles(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_estimate_type_check",
+    "type": "c",
+    "definition": "CHECK (estimate_type = ANY (ARRAY['initial'::text, 'supplement'::text, 'reinspection'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_parent_estimate_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (parent_estimate_id, organization_id) REFERENCES collision_estimates(id, organization_id) ON DELETE SET NULL (parent_estimate_id)",
+    "validated": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'submitted'::text, 'approved'::text, 'supplement_requested'::text, 'completed'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE SET NULL (vehicle_id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_email_consent_events",
+    "name": "customer_email_consent_events_changed_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (changed_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "customer_email_consent_events",
+    "name": "customer_email_consent_events_customer_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_email_consent_events",
+    "name": "customer_email_consent_events_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_email_consent_events",
+    "name": "customer_email_consent_events_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_email_consent_events",
+    "name": "customer_email_consent_events_source_check",
+    "type": "c",
+    "definition": "CHECK (source = ANY (ARRAY['customer_verbal_permission'::text, 'customer_written_permission'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "customer_portal_access_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "customer_portal_access_granted_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (granted_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "customer_portal_access_one_user_per_customer",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, customer_id, user_id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "customer_portal_access_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "customer_portal_access_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "customer_portal_access_user_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_action_type_check",
+    "type": "c",
+    "definition": "CHECK (action_type = ANY (ARRAY['estimate_approval'::text, 'estimate_question'::text, 'appointment_request'::text, 'general_message'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_estimate_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (estimate_id, organization_id) REFERENCES repair_estimates(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_estimate_type_check",
+    "type": "c",
+    "definition": "CHECK ((action_type = ANY (ARRAY['estimate_approval'::text, 'estimate_question'::text])) AND estimate_id IS NOT NULL OR (action_type = ANY (ARRAY['appointment_request'::text, 'general_message'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_responded_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (responded_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['submitted'::text, 'reviewing'::text, 'accepted'::text, 'declined'::text, 'completed'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_link_events",
+    "name": "customer_progress_link_events_actor_user_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_link_events",
+    "name": "customer_progress_link_events_event_type_check",
+    "type": "c",
+    "definition": "CHECK (event_type = ANY (ARRAY['created'::text, 'viewed'::text, 'revoked'::text, 'expired'::text, 'rate_limited'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_link_events",
+    "name": "customer_progress_link_events_link_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (link_id) REFERENCES customer_progress_links(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_link_events",
+    "name": "customer_progress_link_events_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_link_events",
+    "name": "customer_progress_link_events_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_expiry_check",
+    "type": "c",
+    "definition": "CHECK (expires_at > created_at AND expires_at <= (created_at + '31 days'::interval))",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_repair_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (repair_order_id, organization_id) REFERENCES repair_orders(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_token_hash_check",
+    "type": "c",
+    "definition": "CHECK (length(token_hash) = 64)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_token_hash_key",
+    "type": "u",
+    "definition": "UNIQUE (token_hash)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "customer_repair_updates_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "customer_repair_updates_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "customer_repair_updates_message_check",
+    "type": "c",
+    "definition": "CHECK (length(TRIM(BOTH FROM message)) >= 1 AND length(TRIM(BOTH FROM message)) <= 2000)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "customer_repair_updates_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "customer_repair_updates_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "customer_repair_updates_repair_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (repair_order_id, organization_id) REFERENCES repair_orders(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "customer_repair_updates_stage_check",
+    "type": "c",
+    "definition": "CHECK (stage = ANY (ARRAY['checked_in'::text, 'diagnosis'::text, 'estimate_pending'::text, 'waiting_customer_approval'::text, 'waiting_insurance_approval'::text, 'waiting_for_parts'::text, 'repairs_in_progress'::text, 'quality_check'::text, 'ready_for_pickup'::text, 'completed'::text, 'on_hold'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_customer_type_check",
+    "type": "c",
+    "definition": "CHECK (customer_type = ANY (ARRAY['individual'::text, 'business'::text, 'fleet'::text, 'insurance'::text, 'other'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_email_consent_source_check",
+    "type": "c",
+    "definition": "CHECK (email_consent_source IS NULL OR (email_consent_source = ANY (ARRAY['customer_verbal_permission'::text, 'customer_written_permission'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_id_organization_id_key",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_preferred_contact_method_check",
+    "type": "c",
+    "definition": "CHECK (preferred_contact_method = ANY (ARRAY['phone'::text, 'sms'::text, 'email'::text, 'none'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['active'::text, 'inactive'::text, 'do_not_contact'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "name": "dealer_auction_connections_organization_id_auction_key_key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, auction_key)",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "name": "dealer_auction_connections_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "name": "dealer_auction_connections_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "name": "dealer_auction_connections_requested_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (requested_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "name": "dealer_auction_connections_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['requested'::text, 'approval_pending'::text, 'sandbox_testing'::text, 'connected'::text, 'paused'::text, 'rejected'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_auction_inventory",
+    "name": "dealer_auction_inventory_organization_id_auction_key_extern_key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, auction_key, external_listing_id)",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_auction_inventory",
+    "name": "dealer_auction_inventory_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_auction_inventory",
+    "name": "dealer_auction_inventory_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_auction_inventory",
+    "name": "dealer_auction_inventory_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (imported_vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE SET NULL (imported_vehicle_id)",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_provider_connections",
+    "name": "dealer_provider_connections_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_provider_connections",
+    "name": "dealer_provider_connections_mode_check",
+    "type": "c",
+    "definition": "CHECK (connection_mode = ANY (ARRAY['external_web'::text, 'partner_api'::text, 'oauth'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_provider_connections",
+    "name": "dealer_provider_connections_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_provider_connections",
+    "name": "dealer_provider_connections_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (organization_id, provider_key)",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_provider_connections",
+    "name": "dealer_provider_connections_provider_key_check",
+    "type": "c",
+    "definition": "CHECK (provider_key = ANY (ARRAY['carfax'::text, 'autocheck'::text, 'nmvtis'::text, 'repairlink'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_provider_connections",
+    "name": "dealer_provider_connections_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['not_connected'::text, 'requested'::text, 'approval_pending'::text, 'sandbox_testing'::text, 'connected'::text, 'paused'::text, 'rejected'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "dealer_provider_connections",
+    "name": "dealer_provider_connections_updated_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "name": "employee_time_breaks_break_type_check",
+    "type": "c",
+    "definition": "CHECK (break_type = ANY (ARRAY['paid'::text, 'unpaid'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "name": "employee_time_breaks_entry_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (time_entry_id, organization_id) REFERENCES employee_time_entries(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "name": "employee_time_breaks_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "name": "employee_time_breaks_time_check",
+    "type": "c",
+    "definition": "CHECK (ended_at IS NULL OR ended_at > started_at)",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_branch_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_department_check",
+    "type": "c",
+    "definition": "CHECK (department IS NULL OR (department = ANY (ARRAY['general'::text, 'sales'::text, 'service'::text, 'collision'::text, 'finance'::text, 'parts'::text, 'rental'::text, 'towing'::text, 'transportation'::text, 'management'::text, 'tow'::text, 'transport'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_member_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id, user_id) REFERENCES organization_memberships(organization_id, user_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_time_check",
+    "type": "c",
+    "definition": "CHECK (clocked_out_at IS NULL OR clocked_out_at > clocked_in_at)",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entry_audit",
+    "name": "employee_time_entry_audit_action_check",
+    "type": "c",
+    "definition": "CHECK (action = ANY (ARRAY['clock_in'::text, 'clock_out'::text, 'break_start'::text, 'break_end'::text, 'manager_correction'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entry_audit",
+    "name": "employee_time_entry_audit_actor_user_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entry_audit",
+    "name": "employee_time_entry_audit_entry_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (time_entry_id, organization_id) REFERENCES employee_time_entries(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "employee_time_entry_audit",
+    "name": "employee_time_entry_audit_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transaction_category_nonempty",
+    "type": "c",
+    "definition": "CHECK (length(TRIM(BOTH FROM category)) > 0)",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transaction_description_nonempty",
+    "type": "c",
+    "definition": "CHECK (length(TRIM(BOTH FROM description)) > 0)",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_amount_check",
+    "type": "c",
+    "definition": "CHECK (amount > 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_branch_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_currency_check",
+    "type": "c",
+    "definition": "CHECK (currency = 'USD'::text)",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_department_check",
+    "type": "c",
+    "definition": "CHECK (department = ANY (ARRAY['dealership'::text, 'service'::text, 'collision'::text, 'rental'::text, 'towing'::text, 'transport'::text, 'parts'::text, 'general'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_direction_check",
+    "type": "c",
+    "definition": "CHECK (direction = ANY (ARRAY['income'::text, 'expense'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_rental_contract_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (rental_contract_id, organization_id) REFERENCES rental_contracts(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_repair_order_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (repair_order_id, organization_id) REFERENCES repair_orders(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['posted'::text, 'void'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_tow_job_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (tow_job_id, organization_id) REFERENCES tow_jobs(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_vehicle_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "follow_up_schedules_assignee_membership_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id, assigned_to) REFERENCES organization_memberships(organization_id, user_id) ON DELETE SET NULL (assigned_to)",
+    "validated": true
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "follow_up_schedules_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "follow_up_schedules_frequency_check",
+    "type": "c",
+    "definition": "CHECK (frequency = ANY (ARRAY['weekly'::text, 'monthly'::text, 'quarterly'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "follow_up_schedules_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "follow_up_schedules_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "follow_up_schedules_priority_check",
+    "type": "c",
+    "definition": "CHECK (priority = ANY (ARRAY['low'::text, 'normal'::text, 'high'::text, 'urgent'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "follow_up_schedules_title_check",
+    "type": "c",
+    "definition": "CHECK (length(btrim(title)) >= 1 AND length(btrim(title)) <= 180)",
+    "validated": true
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_categories_valid",
+    "type": "c",
+    "definition": "CHECK (cardinality(categories) > 0 AND categories <@ ARRAY['dealership'::text, 'body_shop'::text, 'mechanic'::text, 'parts_supplier'::text, 'towing'::text, 'rental'::text, 'transport'::text, 'insurance_support'::text, 'finance_provider'::text])",
+    "validated": true
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_profiles_company_name_check",
+    "type": "c",
+    "definition": "CHECK (length(TRIM(BOTH FROM company_name)) >= 2 AND length(TRIM(BOTH FROM company_name)) <= 160)",
+    "validated": true
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_profiles_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_profiles_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_profiles_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_profiles_service_radius_miles_check",
+    "type": "c",
+    "definition": "CHECK (service_radius_miles >= 1 AND service_radius_miles <= 1000)",
+    "validated": true
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_profiles_verification_status_check",
+    "type": "c",
+    "definition": "CHECK (verification_status = ANY (ARRAY['pending'::text, 'verified'::text, 'rejected'::text, 'suspended'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_profiles_verified_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (verified_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "organization_branch_memberships_assigned_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (assigned_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "organization_branch_memberships_branch_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "organization_branch_memberships_department_check",
+    "type": "c",
+    "definition": "CHECK (department IS NULL OR (department = ANY (ARRAY['general'::text, 'sales'::text, 'service'::text, 'collision'::text, 'finance'::text, 'parts'::text, 'rental'::text, 'towing'::text, 'transportation'::text, 'management'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "organization_branch_memberships_member_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id, user_id) REFERENCES organization_memberships(organization_id, user_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "organization_branch_memberships_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "organization_branch_memberships_unique",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, branch_id, user_id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_branch_code_check",
+    "type": "c",
+    "definition": "CHECK (branch_code IS NULL OR length(btrim(branch_code)) >= 1 AND length(btrim(branch_code)) <= 24)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_country_code_check",
+    "type": "c",
+    "definition": "CHECK (length(country_code) = 2)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_name_check",
+    "type": "c",
+    "definition": "CHECK (length(btrim(name)) >= 2 AND length(btrim(name)) <= 120)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_invited_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (invited_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_job_title_check",
+    "type": "c",
+    "definition": "CHECK (job_title = ANY (ARRAY['General Manager'::text, 'Sales Manager'::text, 'Sales Representative'::text, 'Finance Manager'::text, 'Finance Specialist'::text, 'Service Manager'::text, 'Service Advisor'::text, 'Technician'::text, 'Parts Manager'::text, 'Parts Specialist'::text, 'Collision Manager'::text, 'Estimator'::text, 'Collision Technician'::text, 'Rental Manager'::text, 'Rental Agent'::text, 'Dispatcher'::text, 'Tow Operator'::text, 'Branch Manager'::text, 'Employee'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_organization_id_email_key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, email)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_role_check",
+    "type": "c",
+    "definition": "CHECK (role = ANY (ARRAY['admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'technician'::text, 'staff'::text, 'dispatcher'::text, 'driver'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'accepted'::text, 'revoked'::text, 'expired'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_member_permissions",
+    "name": "organization_member_permissions_member_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id, user_id) REFERENCES organization_memberships(organization_id, user_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "organization_member_permissions",
+    "name": "organization_member_permissions_permissions_object",
+    "type": "c",
+    "definition": "CHECK (jsonb_typeof(permissions) = 'object'::text)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_member_permissions",
+    "name": "organization_member_permissions_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (organization_id, user_id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_memberships",
+    "name": "organization_memberships_job_title_check",
+    "type": "c",
+    "definition": "CHECK (job_title = ANY (ARRAY['Owner'::text, 'General Manager'::text, 'Sales Manager'::text, 'Sales Representative'::text, 'Finance Manager'::text, 'Finance Specialist'::text, 'Service Manager'::text, 'Service Advisor'::text, 'Technician'::text, 'Parts Manager'::text, 'Parts Specialist'::text, 'Collision Manager'::text, 'Estimator'::text, 'Collision Technician'::text, 'Rental Manager'::text, 'Rental Agent'::text, 'Dispatcher'::text, 'Tow Operator'::text, 'Branch Manager'::text, 'Employee'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_memberships",
+    "name": "organization_memberships_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "organization_memberships",
+    "name": "organization_memberships_organization_id_user_id_key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, user_id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_memberships",
+    "name": "organization_memberships_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_memberships",
+    "name": "organization_memberships_role_check",
+    "type": "c",
+    "definition": "CHECK (role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'technician'::text, 'staff'::text, 'dispatcher'::text, 'driver'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_memberships",
+    "name": "organization_memberships_user_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "organization_plan_subscriptions_billing_interval_check",
+    "type": "c",
+    "definition": "CHECK (billing_interval = ANY (ARRAY['monthly'::text, 'annual'::text, 'custom'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "organization_plan_subscriptions_org_plan_unique",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, plan_id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "organization_plan_subscriptions_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "organization_plan_subscriptions_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "organization_plan_subscriptions_plan_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (plan_id) REFERENCES subscription_plans(id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "organization_plan_subscriptions_price_nonnegative",
+    "type": "c",
+    "definition": "CHECK (agreed_price_cents IS NULL OR agreed_price_cents >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "organization_plan_subscriptions_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'trialing'::text, 'active'::text, 'past_due'::text, 'cancelled'::text, 'suspended'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_billing_interval_check",
+    "type": "c",
+    "definition": "CHECK (billing_interval = ANY (ARRAY['monthly'::text, 'annual'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_catalog_product_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (catalog_product_id) REFERENCES subscription_catalog(id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_plan_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (plan_id) REFERENCES subscription_plans(id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_request_type_check",
+    "type": "c",
+    "definition": "CHECK (request_type = ANY (ARRAY['plan'::text, 'module'::text, 'integration'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'declined'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "subscription_request_price_nonnegative",
+    "type": "c",
+    "definition": "CHECK (requested_price_cents IS NULL OR requested_price_cents >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "subscription_request_target_check",
+    "type": "c",
+    "definition": "CHECK (request_type = 'plan'::text AND plan_id IS NOT NULL AND catalog_product_id IS NULL OR (request_type = ANY (ARRAY['module'::text, 'integration'::text])) AND catalog_product_id IS NOT NULL AND plan_id IS NULL)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "organization_subscriptions_billing_interval_check",
+    "type": "c",
+    "definition": "CHECK (billing_interval = ANY (ARRAY['monthly'::text, 'annual'::text, 'custom'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "organization_subscriptions_catalog_product_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (catalog_product_id) REFERENCES subscription_catalog(id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "organization_subscriptions_organization_id_catalog_product__key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, catalog_product_id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "organization_subscriptions_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "organization_subscriptions_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "organization_subscriptions_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'trialing'::text, 'active'::text, 'past_due'::text, 'cancelled'::text, 'suspended'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organization_trial_claims",
+    "name": "organization_trial_claims_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "organization_trial_claims",
+    "name": "organization_trial_claims_organization_id_key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_trial_claims",
+    "name": "organization_trial_claims_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (user_id)",
+    "validated": true
+  },
+  {
+    "table_name": "organization_trial_claims",
+    "name": "organization_trial_claims_user_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "organization_trial_claims",
+    "name": "organization_trial_claims_valid_window",
+    "type": "c",
+    "definition": "CHECK (ends_at > started_at)",
+    "validated": true
+  },
+  {
+    "table_name": "organizations",
+    "name": "organizations_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "organizations",
+    "name": "organizations_name_check",
+    "type": "c",
+    "definition": "CHECK (length(TRIM(BOTH FROM name)) >= 2 AND length(TRIM(BOTH FROM name)) <= 160)",
+    "validated": true
+  },
+  {
+    "table_name": "organizations",
+    "name": "organizations_organization_type_check",
+    "type": "c",
+    "definition": "CHECK (organization_type = ANY (ARRAY['dealer'::text, 'body_shop'::text, 'mechanic_shop'::text, 'rental_company'::text, 'fleet'::text, 'platform'::text, 'towing_company'::text, 'finance_company'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "organizations",
+    "name": "organizations_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_branch_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_finite_values_check",
+    "type": "c",
+    "definition": "CHECK ((unit_cost::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND (on_hand::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND (reorder_point::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_on_hand_check",
+    "type": "c",
+    "definition": "CHECK (on_hand >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_org_sku_unique",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, sku)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_reorder_point_check",
+    "type": "c",
+    "definition": "CHECK (reorder_point >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_unit_cost_check",
+    "type": "c",
+    "definition": "CHECK (unit_cost >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_inventory_movements_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_inventory_movements_finite_values_check",
+    "type": "c",
+    "definition": "CHECK ((quantity_delta::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND (unit_cost::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_inventory_movements_movement_type_check",
+    "type": "c",
+    "definition": "CHECK (movement_type = ANY (ARRAY['purchase_receipt'::text, 'adjustment'::text, 'usage'::text, 'return'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_inventory_movements_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_inventory_movements_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_inventory_movements_quantity_delta_check",
+    "type": "c",
+    "definition": "CHECK (quantity_delta <> 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_inventory_movements_unit_cost_check",
+    "type": "c",
+    "definition": "CHECK (unit_cost >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_movement_inventory_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (inventory_item_id, organization_id) REFERENCES parts_inventory(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_movement_po_line_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (purchase_order_line_id, organization_id) REFERENCES purchase_order_lines(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_organization_id_key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_provider_check",
+    "type": "c",
+    "definition": "CHECK (provider = 'stripe'::text)",
+    "validated": true
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_stripe_account_id_key",
+    "type": "u",
+    "definition": "UNIQUE (stripe_account_id)",
+    "validated": true
+  },
+  {
+    "table_name": "payment_receipt_deliveries",
+    "name": "payment_receipt_deliveries_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "payment_receipt_deliveries",
+    "name": "payment_receipt_deliveries_payment_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (payment_id, organization_id) REFERENCES ar_ap_payments(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "payment_receipt_deliveries",
+    "name": "payment_receipt_deliveries_payment_id_recipient_email_key",
+    "type": "u",
+    "definition": "UNIQUE (payment_id, recipient_email)",
+    "validated": true
+  },
+  {
+    "table_name": "payment_receipt_deliveries",
+    "name": "payment_receipt_deliveries_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "payment_receipt_deliveries",
+    "name": "payment_receipt_deliveries_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['queued'::text, 'sent'::text, 'failed'::text, 'skipped'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "platform_admins",
+    "name": "platform_admins_admin_role_check",
+    "type": "c",
+    "definition": "CHECK (admin_role = ANY (ARRAY['super_admin'::text, 'support'::text, 'billing'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "platform_admins",
+    "name": "platform_admins_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (user_id)",
+    "validated": true
+  },
+  {
+    "table_name": "platform_admins",
+    "name": "platform_admins_user_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "po_line_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "po_line_inventory_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (inventory_item_id, organization_id) REFERENCES parts_inventory(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "po_line_order_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (purchase_order_id, organization_id) REFERENCES purchase_orders(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "po_line_received_not_over_ordered",
+    "type": "c",
+    "definition": "CHECK (received_quantity <= quantity)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "purchase_order_lines_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "purchase_order_lines_finite_values_check",
+    "type": "c",
+    "definition": "CHECK ((quantity::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND (received_quantity::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND (unit_cost::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "purchase_order_lines_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "purchase_order_lines_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "purchase_order_lines_quantity_check",
+    "type": "c",
+    "definition": "CHECK (quantity > 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "purchase_order_lines_received_quantity_check",
+    "type": "c",
+    "definition": "CHECK (received_quantity >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "purchase_order_lines_unit_cost_check",
+    "type": "c",
+    "definition": "CHECK (unit_cost >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_approved_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (approved_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_branch_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_finite_totals_check",
+    "type": "c",
+    "definition": "CHECK ((subtotal::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])) AND (tax_amount::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_org_number_unique",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, po_number)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_requested_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (requested_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'pending_approval'::text, 'approved'::text, 'ordered'::text, 'partially_received'::text, 'received'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_subtotal_check",
+    "type": "c",
+    "definition": "CHECK (subtotal >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_tax_amount_check",
+    "type": "c",
+    "definition": "CHECK (tax_amount >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_branch_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_daily_rate_check",
+    "type": "c",
+    "definition": "CHECK (daily_rate >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_dates_check",
+    "type": "c",
+    "definition": "CHECK (due_at > start_at)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_deposit_amount_check",
+    "type": "c",
+    "definition": "CHECK (deposit_amount >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_odometer_in_check",
+    "type": "c",
+    "definition": "CHECK (odometer_in IS NULL OR odometer_in >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_odometer_out_check",
+    "type": "c",
+    "definition": "CHECK (odometer_out IS NULL OR odometer_out >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['reserved'::text, 'active'::text, 'completed'::text, 'cancelled'::text, 'overdue'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_total_amount_check",
+    "type": "c",
+    "definition": "CHECK (total_amount IS NULL OR total_amount >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_grand_total_check",
+    "type": "c",
+    "definition": "CHECK (grand_total >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_labor_total_check",
+    "type": "c",
+    "definition": "CHECK (labor_total >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_materials_total_check",
+    "type": "c",
+    "definition": "CHECK (materials_total >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_order_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (repair_order_id, organization_id) REFERENCES repair_orders(id, organization_id) ON DELETE SET NULL (repair_order_id)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_parts_total_check",
+    "type": "c",
+    "definition": "CHECK (parts_total >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'submitted'::text, 'approved'::text, 'declined'::text, 'completed'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_tax_total_check",
+    "type": "c",
+    "definition": "CHECK (tax_total >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE SET NULL (vehicle_id)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_branch_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['open'::text, 'in_progress'::text, 'waiting_parts'::text, 'completed'::text, 'closed'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE SET NULL (vehicle_id)",
+    "validated": true
+  },
+  {
+    "table_name": "subscription_catalog",
+    "name": "subscription_catalog_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "subscription_catalog",
+    "name": "subscription_catalog_pricing_status_check",
+    "type": "c",
+    "definition": "CHECK (pricing_status = ANY (ARRAY['needs_configuration'::text, 'configured'::text, 'quote_required'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "subscription_catalog",
+    "name": "subscription_catalog_product_code_key",
+    "type": "u",
+    "definition": "UNIQUE (product_code)",
+    "validated": true
+  },
+  {
+    "table_name": "subscription_catalog",
+    "name": "subscription_catalog_product_type_check",
+    "type": "c",
+    "definition": "CHECK (product_type = ANY (ARRAY['platform_module'::text, 'software_integration'::text, 'service_addon'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "subscription_plans",
+    "name": "subscription_plans_annual_nonnegative",
+    "type": "c",
+    "definition": "CHECK (annual_price_cents IS NULL OR annual_price_cents >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "subscription_plans",
+    "name": "subscription_plans_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "subscription_plans",
+    "name": "subscription_plans_plan_code_key",
+    "type": "u",
+    "definition": "UNIQUE (plan_code)",
+    "validated": true
+  },
+  {
+    "table_name": "subscription_plans",
+    "name": "subscription_plans_price_nonnegative",
+    "type": "c",
+    "definition": "CHECK (monthly_price_cents IS NULL OR monthly_price_cents >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "subscription_plans",
+    "name": "subscription_plans_trial_nonnegative",
+    "type": "c",
+    "definition": "CHECK (trial_days >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_company_profiles",
+    "name": "tow_company_profiles_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "tow_company_profiles",
+    "name": "tow_company_profiles_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_company_profiles",
+    "name": "tow_company_profiles_service_radius_miles_check",
+    "type": "c",
+    "definition": "CHECK (service_radius_miles >= 1 AND service_radius_miles <= 500)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_company_profiles",
+    "name": "tow_company_profiles_verification_status_check",
+    "type": "c",
+    "definition": "CHECK (verification_status = ANY (ARRAY['pending'::text, 'under_review'::text, 'verified'::text, 'rejected'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "tow_drivers",
+    "name": "tow_drivers_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "tow_drivers",
+    "name": "tow_drivers_driver_status_check",
+    "type": "c",
+    "definition": "CHECK (driver_status = ANY (ARRAY['available'::text, 'on_job'::text, 'off_duty'::text, 'inactive'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "tow_drivers",
+    "name": "tow_drivers_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_drivers",
+    "name": "tow_drivers_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "tow_drivers",
+    "name": "tow_drivers_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_branch_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_driver_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (assigned_driver_id, organization_id) REFERENCES tow_drivers(id, organization_id) ON DELETE SET NULL (assigned_driver_id)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_job_status_check",
+    "type": "c",
+    "definition": "CHECK (job_status = ANY (ARRAY['requested'::text, 'dispatched'::text, 'en_route'::text, 'arrived'::text, 'loaded'::text, 'completed'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_quoted_price_check",
+    "type": "c",
+    "definition": "CHECK (quoted_price >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_tow_type_check",
+    "type": "c",
+    "definition": "CHECK (tow_type = ANY (ARRAY['flatbed'::text, 'wheel_lift'::text, 'heavy_duty'::text, 'rotator'::text, 'roadside'::text, 'other'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_truck_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (assigned_truck_id, organization_id) REFERENCES tow_trucks(id, organization_id) ON DELETE SET NULL (assigned_truck_id)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+    "validated": true
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_id_org_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_organization_id_unit_number_key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, unit_number)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_truck_status_check",
+    "type": "c",
+    "definition": "CHECK (truck_status = ANY (ARRAY['available'::text, 'on_job'::text, 'maintenance'::text, 'out_of_service'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_truck_type_check",
+    "type": "c",
+    "definition": "CHECK (truck_type = ANY (ARRAY['flatbed'::text, 'wheel_lift'::text, 'heavy_duty'::text, 'rotator'::text, 'roadside'::text, 'other'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_dedupe_key_key",
+    "type": "u",
+    "definition": "UNIQUE (dedupe_key)",
+    "validated": true
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_message_check",
+    "type": "c",
+    "definition": "CHECK (length(btrim(message)) >= 1 AND length(btrim(message)) <= 1000)",
+    "validated": true
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_notification_type_check",
+    "type": "c",
+    "definition": "CHECK (notification_type = ANY (ARRAY['task_created'::text, 'task_escalation'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_title_check",
+    "type": "c",
+    "definition": "CHECK (length(btrim(title)) >= 1 AND length(btrim(title)) <= 180)",
+    "validated": true
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_user_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "user_preferences",
+    "name": "user_preferences_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (user_id)",
+    "validated": true
+  },
+  {
+    "table_name": "user_preferences",
+    "name": "user_preferences_preferred_locale_check",
+    "type": "c",
+    "definition": "CHECK (preferred_locale = ANY (ARRAY['en'::text, 'es'::text, 'ar'::text, 'fr'::text, 'de'::text, 'pt'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "user_preferences",
+    "name": "user_preferences_user_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_buyer_fee_fixed_check",
+    "type": "c",
+    "definition": "CHECK (buyer_fee_fixed >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_buyer_fee_percent_check",
+    "type": "c",
+    "definition": "CHECK (buyer_fee_percent >= 0::numeric AND buyer_fee_percent <= 100::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_comparables_check",
+    "type": "c",
+    "definition": "CHECK (jsonb_typeof(comparables) = 'array'::text)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_condition_grade_check",
+    "type": "c",
+    "definition": "CHECK (condition_grade = ANY (ARRAY['excellent'::text, 'good'::text, 'fair'::text, 'poor'::text, 'unknown'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_contingency_reserve_check",
+    "type": "c",
+    "definition": "CHECK (contingency_reserve >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_estimated_max_bid_check",
+    "type": "c",
+    "definition": "CHECK (estimated_max_bid IS NULL OR estimated_max_bid >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_exit_channel_check",
+    "type": "c",
+    "definition": "CHECK (exit_channel = ANY (ARRAY['retail'::text, 'wholesale'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_has_value",
+    "type": "c",
+    "definition": "CHECK (retail_market_value IS NOT NULL OR wholesale_market_value IS NOT NULL OR trade_in_value IS NOT NULL)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_odometer_check",
+    "type": "c",
+    "definition": "CHECK (odometer IS NULL OR odometer >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_other_costs_check",
+    "type": "c",
+    "definition": "CHECK (other_costs >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_reconditioning_cost_check",
+    "type": "c",
+    "definition": "CHECK (reconditioning_cost >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_retail_market_value_check",
+    "type": "c",
+    "definition": "CHECK (retail_market_value IS NULL OR retail_market_value >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_target_gross_profit_check",
+    "type": "c",
+    "definition": "CHECK (target_gross_profit >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_title_registration_cost_check",
+    "type": "c",
+    "definition": "CHECK (title_registration_cost >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_trade_in_value_check",
+    "type": "c",
+    "definition": "CHECK (trade_in_value IS NULL OR trade_in_value >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_transportation_cost_check",
+    "type": "c",
+    "definition": "CHECK (transportation_cost >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_valuation_source_check",
+    "type": "c",
+    "definition": "CHECK (valuation_source = ANY (ARRAY['manual'::text, 'market_comparables'::text, 'external_report'::text, 'auction_estimate'::text, 'trade_in_offer'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_wholesale_market_value_check",
+    "type": "c",
+    "definition": "CHECK (wholesale_market_value IS NULL OR wholesale_market_value >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_acquisition_method_check",
+    "type": "c",
+    "definition": "CHECK (acquisition_method = ANY (ARRAY['auction'::text, 'dealer'::text, 'private'::text, 'trade_in'::text, 'other'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_org_vehicle_unique",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, vehicle_id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_purchase_odometer_check",
+    "type": "c",
+    "definition": "CHECK (purchase_odometer IS NULL OR purchase_odometer >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_purchase_sale_date_check",
+    "type": "c",
+    "definition": "CHECK (sold_at IS NULL OR purchased_at IS NULL OR sold_at >= purchased_at)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_sale_channel_check",
+    "type": "c",
+    "definition": "CHECK (sale_channel IS NULL OR (sale_channel = ANY (ARRAY['retail'::text, 'wholesale'::text, 'auction'::text, 'private'::text, 'other'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_sale_odometer_check",
+    "type": "c",
+    "definition": "CHECK (sale_odometer IS NULL OR sale_odometer >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_updated_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (updated_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "vehicle_inspection_photos_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "vehicle_inspection_photos_inspection_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (inspection_id, organization_id, vehicle_id) REFERENCES vehicle_inspections(id, organization_id, vehicle_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "vehicle_inspection_photos_path_check",
+    "type": "c",
+    "definition": "CHECK (storage_path ~~ (((((organization_id::text || '/'::text) || vehicle_id::text) || '/'::text) || inspection_id::text) || '/%'::text))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "vehicle_inspection_photos_photo_category_check",
+    "type": "c",
+    "definition": "CHECK (photo_category = ANY (ARRAY['front'::text, 'rear'::text, 'driver_side'::text, 'passenger_side'::text, 'interior'::text, 'odometer'::text, 'damage'::text, 'documents'::text, 'other'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "vehicle_inspection_photos_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "vehicle_inspection_photos_storage_path_key",
+    "type": "u",
+    "definition": "UNIQUE (storage_path)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_checklist_check",
+    "type": "c",
+    "definition": "CHECK (jsonb_typeof(checklist) = 'object'::text)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_completed_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (completed_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_completed_fields_check",
+    "type": "c",
+    "definition": "CHECK (status <> 'completed'::text OR completed_at IS NOT NULL AND completed_by IS NOT NULL)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_id_org_vehicle_unique",
+    "type": "u",
+    "definition": "UNIQUE (id, organization_id, vehicle_id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_inspection_type_check",
+    "type": "c",
+    "definition": "CHECK (inspection_type = ANY (ARRAY['intake'::text, 'pre_purchase'::text, 'delivery'::text, 'rental_return'::text, 'service'::text, 'collision'::text, 'other'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_odometer_check",
+    "type": "c",
+    "definition": "CHECK (odometer IS NULL OR odometer >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_overall_condition_check",
+    "type": "c",
+    "definition": "CHECK (overall_condition = ANY (ARRAY['excellent'::text, 'good'::text, 'fair'::text, 'poor'::text, 'unsafe'::text, 'unknown'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'completed'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_amount_check",
+    "type": "c",
+    "definition": "CHECK (amount IS NULL OR amount >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_amount_kind_check",
+    "type": "c",
+    "definition": "CHECK (amount_kind IS NULL OR (amount_kind = ANY (ARRAY['acquisition_cost'::text, 'reconditioning_cost'::text, 'sale_proceeds'::text, 'rental_revenue'::text, 'service_revenue'::text, 'operating_expense'::text, 'other_income'::text, 'other_expense'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_check",
+    "type": "c",
+    "definition": "CHECK (amount IS NULL AND amount_kind IS NULL OR amount IS NOT NULL AND amount_kind IS NOT NULL)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_currency_check",
+    "type": "c",
+    "definition": "CHECK (currency = 'USD'::text)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_event_type_check",
+    "type": "c",
+    "definition": "CHECK (event_type = ANY (ARRAY['auction_acquired'::text, 'inventory_received'::text, 'recon_started'::text, 'recon_completed'::text, 'retail_listed'::text, 'retail_sold'::text, 'service_opened'::text, 'service_completed'::text, 'rental_started'::text, 'rental_returned'::text, 'wholesale_sold'::text, 'disposed'::text, 'transported'::text, 'status_update'::text, 'tow_requested'::text, 'tow_completed'::text, 'tow_status_update'::text, 'estimate_created'::text, 'estimate_status_update'::text, 'financial_transaction_posted'::text, 'appraisal_created'::text, 'inspection_created'::text, 'inspection_completed'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_lifecycle_stage_check",
+    "type": "c",
+    "definition": "CHECK (lifecycle_stage = ANY (ARRAY['acquisition'::text, 'inventory'::text, 'reconditioning'::text, 'retail'::text, 'service'::text, 'rental'::text, 'wholesale'::text, 'disposed'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_linked_entity_type_check",
+    "type": "c",
+    "definition": "CHECK (linked_entity_type IS NULL OR (linked_entity_type = ANY (ARRAY['vehicle'::text, 'repair_order'::text, 'rental_contract'::text, 'tow_job'::text, 'maintenance'::text, 'estimate'::text, 'sale'::text, 'purchase_order'::text, 'financial_transaction'::text, 'vehicle_appraisal'::text, 'vehicle_inspection'::text, 'other'::text])))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_odometer_check",
+    "type": "c",
+    "definition": "CHECK (odometer IS NULL OR odometer >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_org_vehicle_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id, vehicle_id) REFERENCES vehicles(organization_id, id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_vehicle_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "vehicle_maintenance_cost_check",
+    "type": "c",
+    "definition": "CHECK (cost >= 0::numeric)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "vehicle_maintenance_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "vehicle_maintenance_mileage_check",
+    "type": "c",
+    "definition": "CHECK (mileage IS NULL OR mileage >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "vehicle_maintenance_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "vehicle_maintenance_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "vehicle_maintenance_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['planned'::text, 'in_progress'::text, 'completed'::text, 'cancelled'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "vehicle_maintenance_vehicle_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "vehicle_ownership_events_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "vehicle_ownership_events_event_type_check",
+    "type": "c",
+    "definition": "CHECK (event_type = ANY (ARRAY['acquired'::text, 'ownership_transfer'::text, 'sold'::text, 'title_update'::text, 'trade_in'::text, 'other'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "vehicle_ownership_events_odometer_check",
+    "type": "c",
+    "definition": "CHECK (odometer IS NULL OR odometer >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "vehicle_ownership_events_org_vehicle_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id, vehicle_id) REFERENCES vehicles(organization_id, id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "vehicle_ownership_events_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "vehicle_ownership_events_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "vehicle_ownership_events_vehicle_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "vehicle_recall_records_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "vehicle_recall_records_org_vehicle_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id, vehicle_id) REFERENCES vehicles(organization_id, id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "vehicle_recall_records_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "vehicle_recall_records_organization_id_vehicle_id_campaign__key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, vehicle_id, campaign_number)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "vehicle_recall_records_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "vehicle_recall_records_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['open'::text, 'repaired'::text, 'not_applicable'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "vehicle_recall_records_vehicle_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_org_vehicle_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id, vehicle_id) REFERENCES vehicles(organization_id, id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_provider_check",
+    "type": "c",
+    "definition": "CHECK (provider = ANY (ARRAY['nhtsa'::text, 'carfax'::text, 'autocheck'::text, 'other'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_report_status_check",
+    "type": "c",
+    "definition": "CHECK (report_status = ANY (ARRAY['pending'::text, 'available'::text, 'failed'::text, 'not_connected'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_requested_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (requested_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_vehicle_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE SET NULL (vehicle_id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_check",
+    "type": "c",
+    "definition": "CHECK (due_date IS NOT NULL OR due_mileage IS NOT NULL)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_completed_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (completed_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_description_check",
+    "type": "c",
+    "definition": "CHECK (length(TRIM(BOTH FROM description)) >= 2 AND length(TRIM(BOTH FROM description)) <= 500)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_due_mileage_check",
+    "type": "c",
+    "definition": "CHECK (due_mileage IS NULL OR due_mileage >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_org_vehicle_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id, vehicle_id) REFERENCES vehicles(organization_id, id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'completed'::text, 'dismissed'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_vehicle_id_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (vehicle_id, organization_id) REFERENCES vehicles(id, organization_id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_branch_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (branch_id, organization_id) REFERENCES organization_branches(id, organization_id) ON DELETE RESTRICT",
+    "validated": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_created_by_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_customer_org_fk",
+    "type": "f",
+    "definition": "FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_mileage_check",
+    "type": "c",
+    "definition": "CHECK (mileage IS NULL OR mileage >= 0)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_organization_id_fkey",
+    "type": "f",
+    "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE",
+    "validated": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_organization_id_vin_key",
+    "type": "u",
+    "definition": "UNIQUE (organization_id, vin)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_pkey",
+    "type": "p",
+    "definition": "PRIMARY KEY (id)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_status_check",
+    "type": "c",
+    "definition": "CHECK (status = ANY (ARRAY['in_stock'::text, 'in_repair'::text, 'sold'::text, 'rented'::text, 'archived'::text]))",
+    "validated": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_vin_check",
+    "type": "c",
+    "definition": "CHECK (length(regexp_replace(upper(vin), '[^A-HJ-NPR-Z0-9]'::text, ''::text, 'g'::text)) = 17)",
+    "validated": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_year_check",
+    "type": "c",
+    "definition": "CHECK (year >= 1886 AND year <= 2100)",
+    "validated": true
+  }
+]
