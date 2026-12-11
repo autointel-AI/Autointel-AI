@@ -48,4 +48,26 @@ BEGIN
  END;
 END $test$;
 RESET ROLE;
+INSERT INTO auth.users(id,email) VALUES ('10000000-0000-4000-8000-000000000004','portal@example.invalid');
+INSERT INTO public.customer_portal_access(organization_id,customer_id,user_id,granted_by)
+SELECT organization_id,id,'10000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000001'
+FROM public.customers WHERE display_name='QA Customer A';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
+DO $portal$
+BEGIN
+ IF (SELECT count(*) FROM public.customers) <> 1 OR NOT EXISTS (SELECT 1 FROM public.customers WHERE display_name='QA Customer A') THEN RAISE EXCEPTION 'portal customer isolation failed'; END IF;
+ IF EXISTS (SELECT 1 FROM public.organizations) THEN RAISE EXCEPTION 'portal exposed organization records'; END IF;
+ UPDATE public.customers SET display_name='Unauthorized' WHERE display_name='QA Customer A';
+ IF FOUND THEN RAISE EXCEPTION 'portal customer write allowed'; END IF;
+END $portal$;
+RESET ROLE;
+UPDATE public.customer_portal_access SET is_active=false WHERE user_id='10000000-0000-4000-8000-000000000004';
+SET LOCAL ROLE authenticated;
+DO $revoked$
+BEGIN
+ IF EXISTS (SELECT 1 FROM public.customers) THEN RAISE EXCEPTION 'revoked portal access still active'; END IF;
+END $revoked$;
+RESET ROLE;
 ROLLBACK;
