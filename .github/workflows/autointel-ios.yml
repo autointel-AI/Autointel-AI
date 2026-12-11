@@ -17,9 +17,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: autointel-ios-${{ github.ref }}
-  # macOS runners can remain queued for a while. Keep the active verification
-  # instead of letting a retry or duplicate event cancel it before any step runs.
+  # GitHub replaces pending jobs in the same concurrency group even when
+  # cancel-in-progress is false. Isolate release candidates by commit and run
+  # so a later push cannot evict a queued macOS verification.
+  group: autointel-ios-${{ github.sha }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
