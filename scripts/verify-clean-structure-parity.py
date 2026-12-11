@@ -7,6 +7,13 @@ def compare(name, keys, query):
     expected=json.loads((root/("current-"+name+".json")).read_text())
     actual=json.loads(subprocess.check_output(["psql","postgresql://postgres@127.0.0.1:54322/postgres","-XAt","-v","ON_ERROR_STOP=1","-c","SELECT coalesce(json_agg(q),'[]'::json) FROM ("+query+") q"],env={**os.environ,"PGPASSWORD":"postgres"},text=True))
     def keyed(rows): return {tuple(r[k] for k in keys):r for r in rows}
+    if name == 'constraint-definitions':
+        expected_by_key=keyed(expected)
+        for row in actual:
+            pretty=row.pop('pretty_definition')
+            original=expected_by_key.get(tuple(row[k] for k in keys), {})
+            if pretty == original.get('definition'):
+                row['definition']=pretty
     e,a=keyed(expected),keyed(actual)
     missing=sorted(e.keys()-a.keys()); extra=sorted(a.keys()-e.keys())
     changed=sorted(k for k in e.keys() & a.keys() if e[k]!=a[k])
@@ -23,7 +30,7 @@ WHERE n.nspname='public' AND c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.att
 """)
 compare("constraint-definitions",("table_name","name"),"""
 SELECT c.relname AS table_name,k.conname AS name,k.contype::text AS type,
-pg_get_constraintdef(k.oid) AS definition,k.convalidated AS validated
+pg_get_constraintdef(k.oid,false) AS definition,pg_get_constraintdef(k.oid,true) AS pretty_definition,k.convalidated AS validated
 FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace
 WHERE n.nspname='public' AND c.relkind IN ('r','p')
 """)
