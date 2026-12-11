@@ -19,11 +19,25 @@ DO $trial$
 BEGIN
  IF (SELECT count(*) FROM public.organization_trial_claims WHERE ends_at-started_at=interval '30 days') <> 2 THEN RAISE EXCEPTION '30 day trial not established'; END IF;
 END $trial$;
+INSERT INTO auth.users(id,email) VALUES ('10000000-0000-4000-8000-000000000003','founder@example.invalid');
+INSERT INTO public.organizations(id,name,organization_type,created_by,is_founding_owner) VALUES
+ ('20000000-0000-4000-8000-000000000003','QA Founding Owner','finance_company','10000000-0000-4000-8000-000000000003',true);
+INSERT INTO public.organization_memberships(organization_id,user_id,role,job_title) VALUES
+ ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003','owner','Owner') ON CONFLICT (organization_id,user_id) DO NOTHING;
+DO $founder$
+BEGIN
+ IF EXISTS (SELECT 1 FROM public.organization_trial_claims WHERE user_id='10000000-0000-4000-8000-000000000003') THEN RAISE EXCEPTION 'founder trial exemption failed'; END IF;
+END $founder$;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 DO $test$
 BEGIN
+ BEGIN
+  UPDATE public.organizations SET is_founding_owner=true WHERE id='20000000-0000-4000-8000-000000000001';
+  IF FOUND THEN RAISE EXCEPTION 'founder privilege escalation succeeded'; END IF;
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
  IF (SELECT count(*) FROM public.organizations) <> 1 THEN RAISE EXCEPTION 'organization isolation failed'; END IF;
  IF (SELECT count(*) FROM public.customers) <> 1 THEN RAISE EXCEPTION 'customer isolation failed'; END IF;
  IF EXISTS (SELECT 1 FROM public.customers WHERE organization_id='20000000-0000-4000-8000-000000000002') THEN RAISE EXCEPTION 'cross tenant disclosure'; END IF;
