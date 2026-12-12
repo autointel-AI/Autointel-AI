@@ -12,7 +12,7 @@ const cors = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin && originAllowed(origin) ? origin : "https://autointel-ai.online",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin", "Content-Type": "application/json",
+  "Vary": "Origin", "Content-Type": "application/json", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
 });
 const reply = (body: unknown, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), { status, headers: cors(origin) });
@@ -97,6 +97,12 @@ Deno.serve(async request => {
       const { data: ro, error: roError } = await admin.from("repair_orders").select("id,organization_id,customer_id,branch_id").eq("id", repairOrderId).eq("organization_id", organizationId).eq("customer_id", customerId).maybeSingle();
       if (roError) throw roError;
       if (!ro) return reply({ error: "The repair order does not belong to this customer and company." }, 404, origin);
+      // Prefer the requesting preview/site origin so a preview link never falls back to production.
+      const baseCandidate = origin && originAllowed(origin) ? origin : Deno.env.get("APP_BASE_URL");
+      if (!baseCandidate || !originAllowed(baseCandidate)) {
+        return reply({ error: "The progress-link website address is not configured for this environment." }, 503, origin);
+      }
+      const base = new URL(baseCandidate).origin;
       const rawToken = newToken(), tokenHash = await hashToken(rawToken);
       const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
       const { data: link, error: insertError } = await admin.from("customer_progress_links").insert({
@@ -106,12 +112,6 @@ Deno.serve(async request => {
       if (insertError || !link) throw insertError || new Error("Could not create a progress link.");
       await admin.from("customer_progress_link_events").insert({ organization_id: organizationId, link_id: link.id, event_type: "created", actor_user_id: user.id });
 
-      // Prefer the requesting preview/site origin so a preview link never falls back to production.
-      const baseCandidate = origin && originAllowed(origin) ? origin : Deno.env.get("APP_BASE_URL");
-      if (!baseCandidate || !originAllowed(baseCandidate)) {
-        return reply({ error: "The progress-link website address is not configured for this environment." }, 503, origin);
-      }
-      const base = new URL(baseCandidate).origin;
       return reply({ linkId: link.id, url: base + "/customer-progress?token=" + rawToken, expiresAt: link.expires_at }, 200, origin);
     }
 

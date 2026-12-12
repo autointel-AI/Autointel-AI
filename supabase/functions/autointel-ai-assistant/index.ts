@@ -13,6 +13,8 @@ const isAllowedOrigin = (origin: string | null) => {
     return parsed.protocol === "https:" && (
       allowedOrigins.has(parsed.origin) ||
       host === "autointel-ai-r9ge.vercel.app" ||
+      host === "autointel-ai-production.vercel.app" ||
+      (host.startsWith("autointel-ai-production-") && host.endsWith("-auto-29e4.vercel.app")) ||
       (host.startsWith("autointel-ai-mgqr-") && host.endsWith("-auto-29e4.vercel.app")) ||
       (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app"))
     );
@@ -51,7 +53,10 @@ const safeRows = (rows: any[], fields: string[]) =>
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   const respond = (body: unknown, status = 200) => json(body, status, origin);
-  if (req.method === "OPTIONS") return new Response("ok", { headers: headersFor(origin) });
+  if (req.method === "OPTIONS") {
+    if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed." }, 403);
+    return new Response("ok", { headers: headersFor(origin) });
+  }
   if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed." }, 403);
   if (req.method !== "POST") return respond({ error: "Method not allowed." }, 405);
 
@@ -76,6 +81,9 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await db.auth.getUser(token);
     if (authError || !authData.user) return respond({ error: "Your session is invalid or expired. Please sign in again." }, 401);
     const user = authData.user;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return respond({ error: "AI response storage is not configured." }, 503);
+    const responseWriter = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
     const body = await req.json().catch(() => ({}));
     const organizationId = typeof body.organizationId === "string" ? body.organizationId : "";
@@ -86,14 +94,17 @@ Deno.serve(async (req: Request) => {
 
     const { data: membership, error: membershipError } = await db
       .from("organization_memberships")
-      .select("role, organizations(name)")
+      .select("role, organizations(name,subscription_enforcement_enabled,is_founding_owner)")
       .eq("organization_id", organizationId)
       .eq("user_id", user.id)
       .maybeSingle();
     if (membershipError || !membership) return respond({ error: "You do not have access to this AutoIntel workspace." }, 403);
 
     const role = String(membership.role || "staff");
-    const orgName = (membership.organizations as any)?.name || "your dealership";
+    const related = membership.organizations as unknown;
+    const org = (Array.isArray(related) ? related.length === 1 ? related[0] : null : related) as {name?:string;subscription_enforcement_enabled?:boolean;is_founding_owner?:boolean} | null;
+    if (!org || typeof org.subscription_enforcement_enabled !== "boolean" || typeof org.is_founding_owner !== "boolean") return respond({error:"Could not verify workspace entitlement."},403);
+    const orgName = org.name || "your dealership";
     const { data: employeeProfile, error: employeePermissionError } = await db
       .from("organization_member_permissions").select("permissions")
       .eq("organization_id", organizationId).eq("user_id", user.id).maybeSingle();
@@ -117,12 +128,25 @@ Deno.serve(async (req: Request) => {
     const configuredModules = Array.isArray(profile?.allowed_modules)
       ? profile.allowed_modules.map(String)
       : roleModules;
-    const allowed = roleModules.filter((module) => configuredModules.includes(module));
+    const requiredProducts: Record<string,string> = {parts_inventory:"parts_inventory",loaner_management:"loaner_management",collision_suite:"collision_suite",mechanical_suite:"mechanical_suite",rental_fleet:"rental_fleet",transportation:"transportation_center",tow_center:"tow_center",tow_network:"tow_network",ai_copilot:"ai_copilot_advanced"};
+    const subscriptionRequired = org.subscription_enforcement_enabled && !org.is_founding_owner;
+    let products: string[] = [];
+    if (subscriptionRequired) {
+      const [plans, modules] = await Promise.all([
+        db.from("organization_plan_subscriptions").select("status,ends_at").eq("organization_id",organizationId).in("status",["active","trialing"]),
+        db.from("organization_subscriptions").select("status,ends_at,subscription_catalog(product_code)").eq("organization_id",organizationId).in("status",["active","trialing"])
+      ]);
+      if (plans.error || modules.error) return respond({error:"Could not verify AI subscriptions."},500);
+      const valid = (row:any) => !row.ends_at || new Date(row.ends_at).getTime() > Date.now();
+      if (!(plans.data || []).some(valid)) return respond({error:"An active AutoIntel plan is required."},403);
+      products = (modules.data || []).filter(valid).map((row:any)=>(Array.isArray(row.subscription_catalog)?row.subscription_catalog[0]:row.subscription_catalog)?.product_code).filter(Boolean);
+    }
+    const allowed = roleModules.filter(module => configuredModules.includes(module) && (!subscriptionRequired || !requiredProducts[module] || products.includes(requiredProducts[module])));
     if (!allowed.length) return respond({ error: "The AI assistant has no modules enabled for your role." }, 403);
 
     if (conversationId) {
       const { data: existing, error } = await db.from("ai_conversations").select("id")
-        .eq("id", conversationId).eq("organization_id", organizationId).maybeSingle();
+        .eq("id", conversationId).eq("organization_id", organizationId).eq("created_by", user.id).eq("direction", "internal").maybeSingle();
       if (error || !existing) return respond({ error: "That conversation is unavailable in this workspace." }, 404);
     } else {
       const { data: created, error } = await db.from("ai_conversations").insert({
@@ -140,6 +164,11 @@ Deno.serve(async (req: Request) => {
       role: "user", content: question,
     });
     if (userMessageError) return respond({ error: "Could not save your message." }, 500);
+
+    const { count: dailyCount, error: usageReadError } = await db.from("ai_usage_events").select("id", { count: "exact", head: true })
+      .eq("organization_id", organizationId).eq("user_id", user.id).gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+    if (usageReadError) return respond({ error: "Could not verify your AI usage allowance." }, 500);
+    if ((dailyCount || 0) >= 60) return respond({ error: "You've reached the current limit of 60 AI requests per 24 hours. Please try again later." }, 429);
 
     const snapshots: Record<string, unknown> = {};
     const jobs: Promise<void>[] = [];
@@ -221,7 +250,7 @@ ${JSON.stringify(snapshots).slice(0, 24000)}`;
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
       console.error("AI Gateway error", response.status, detail.slice(0, 500));
-      await db.from("ai_usage_events").insert({
+      await responseWriter.from("ai_usage_events").insert({
         organization_id: organizationId, user_id: user.id, conversation_id: conversationId,
         model, request_status: "failed",
       });
@@ -233,14 +262,17 @@ ${JSON.stringify(snapshots).slice(0, 24000)}`;
     if (typeof answer !== "string" || !answer.trim()) return respond({ error: "The AI provider returned an empty response. Please try again." }, 502);
 
     const usage = result.usage || {};
-    const { error: assistantMessageError } = await db.from("ai_messages").insert({
+    const { data: stillAuthorized, error: authorizationError } = await db.from("ai_conversations").select("id").eq("id", conversationId).eq("organization_id", organizationId).eq("created_by", user.id).eq("direction", "internal").maybeSingle();
+    if (authorizationError || !stillAuthorized) return respond({ error: "Conversation access has changed." }, 403);
+
+    const { error: assistantMessageError } = await responseWriter.from("ai_messages").insert({
       organization_id: organizationId, conversation_id: conversationId,
       role: "assistant", content: answer,
       usage: { model, prompt_tokens: usage.prompt_tokens || 0, completion_tokens: usage.completion_tokens || 0, total_tokens: usage.total_tokens || 0 },
     });
-    if (assistantMessageError) console.error("Could not persist assistant response", assistantMessageError.message);
+    if (assistantMessageError) return respond({ error: "Could not securely save the AI response." }, 500);
 
-    await db.from("ai_usage_events").insert({
+    await responseWriter.from("ai_usage_events").insert({
       organization_id: organizationId, user_id: user.id, conversation_id: conversationId,
       model, input_tokens: usage.prompt_tokens || 0, output_tokens: usage.completion_tokens || 0,
       total_tokens: usage.total_tokens || 0, request_status: "success",

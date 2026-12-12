@@ -72,6 +72,11 @@ Deno.serve(async request=>{
     const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const stripeSecret=Deno.env.get("STRIPE_SECRET_KEY");
     if(!supabaseUrl||!serviceKey||!stripeSecret) return respond({error:"Payment service configuration is incomplete."},503,origin);
+    // Default to test credentials. Live processing requires an explicit server-side opt-in.
+    const paymentMode=Deno.env.get("AUTOINTEL_STRIPE_MODE")||"test";
+    if(!["test","live"].includes(paymentMode)||!stripeSecret.startsWith(paymentMode==="live"?"sk_live_":"sk_test_"))
+      return respond({error:"Payment credentials do not match the configured payment mode."},503,origin);
+
     const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
     const webhookSecret=Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET");
 
@@ -84,6 +89,21 @@ Deno.serve(async request=>{
       if(!await verifyStripeSignature(raw,request.headers.get("stripe-signature")||"",webhookSecret))
         return respond({error:"Invalid webhook signature."},400,origin);
       const event=JSON.parse(raw);
+      if(event.livemode!==(paymentMode==="live")) return respond({error:"Webhook payment mode mismatch."},400,origin);
+      if(event.type==="account.updated") {
+        const account=event.data?.object;
+        const accountId=event.account;
+        if(typeof accountId!=="string"||account?.id!==accountId) return respond({error:"Connected account metadata is incomplete."},400);
+        const {error:accountUpdateError}=await admin.from("payment_provider_accounts").update({
+          charges_enabled:Boolean(account.charges_enabled),payouts_enabled:Boolean(account.payouts_enabled),
+          details_submitted:Boolean(account.details_submitted),
+          onboarding_completed_at:account.details_submitted?new Date().toISOString():null,
+          requirements_due:account.requirements?.currently_due||[],
+          last_synced_at:new Date().toISOString(),updated_at:new Date().toISOString(),
+        }).eq("provider","stripe").eq("provider_account_id",accountId);
+        if(accountUpdateError) return respond({error:"Could not synchronize the connected account."},500);
+        return respond({received:true,account_updated:true});
+      }
       if(!["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type))
         return respond({received:true,ignored:true});
       const session=event.data?.object;
@@ -96,62 +116,75 @@ Deno.serve(async request=>{
       if(accountError||!account||account.provider_account_id!==accountId) return respond({error:"Connected payment account could not be verified."},400);
       const {data:link,error:linkError}=await admin.from("ar_ap_payment_links").select("*").eq("id",linkId).eq("organization_id",organizationId).maybeSingle();
       if(linkError||!link||link.provider!=="stripe") return respond({error:"Payment link could not be verified."},404);
+      if(typeof session.id!=="string"||!session.id.startsWith(paymentMode==="live"?"cs_live_":"cs_test_")||link.provider_reference!==session.id)
+        return respond({error:"Checkout session does not match the recorded payment link."},409);
       if(link.status==="paid") return respond({received:true,already_processed:true});
       if(session.amount_total!==Math.round(Number(link.amount)*100)||session.currency!=="usd")
         return respond({error:"Paid amount does not match the invoice payment link."},409);
       const {data:doc,error:docError}=await admin.from("ar_ap_documents").select("id,total_amount,document_status,customer_id,document_number").eq("id",link.document_id).eq("organization_id",organizationId).maybeSingle();
       if(docError||!doc||doc.document_status!=="open") return respond({error:"Invoice is unavailable for payment posting."},409);
-      const [{data:paymentRows,error:paymentError},{data:adjustmentRows,error:adjustmentError}]=await Promise.all([
-        admin.from("ar_ap_payments").select("amount").eq("document_id",doc.id),
-        admin.from("ar_ap_adjustments").select("amount,adjustment_type").eq("document_id",doc.id).eq("status","applied"),
-      ]);
-      if(paymentError||adjustmentError) return respond({error:"Could not reconcile the invoice balance."},500);
-      const paid=(paymentRows||[]).reduce((sum,row)=>sum+Number(row.amount),0);
-      const adjustments=(adjustmentRows||[]).reduce((sum,row)=>sum+(row.adjustment_type==="credit_note"?-Number(row.amount):Number(row.amount)),0);
-      const remaining=Math.max(0,Number(doc.total_amount)-paid+adjustments);
-      if(Number(link.amount)>remaining+0.001) return respond({error:"Invoice balance changed after checkout was created. Payment needs manual reconciliation."},409);
       const reference="stripe:"+session.id;
-      const {data:existing,error:existingError}=await admin.from("ar_ap_payments").select("id").eq("reference_number",reference).maybeSingle();
+      const {data:existing,error:existingError}=await admin.from("ar_ap_payments").select("id,amount").eq("reference_number",reference).eq("organization_id",organizationId).eq("document_id",doc.id).eq("payment_method","card").maybeSingle();
       if(existingError) return respond({error:"Could not check payment idempotency."},500);
+      if(existing&&Math.round(Number(existing.amount)*100)!==Number(session.amount_total)) return respond({error:"Recorded payment amount does not match Stripe."},409);
       let paymentId=existing?.id||null;
       if(!paymentId) {
+        const [{data:paymentRows,error:paymentError},{data:adjustmentRows,error:adjustmentError}]=await Promise.all([
+          admin.from("ar_ap_payments").select("amount").eq("document_id",doc.id),
+          admin.from("ar_ap_adjustments").select("amount,adjustment_type").eq("document_id",doc.id).eq("status","applied"),
+        ]);
+        if(paymentError||adjustmentError) return respond({error:"Could not reconcile the invoice balance."},500);
+        const paid=(paymentRows||[]).reduce((sum,row)=>sum+Number(row.amount),0);
+        const adjustments=(adjustmentRows||[]).reduce((sum,row)=>sum+(row.adjustment_type==="credit_note"?-Number(row.amount):Number(row.amount)),0);
+        const remaining=Math.max(0,Number(doc.total_amount)-paid+adjustments);
+        if(Number(link.amount)>remaining+0.001) return respond({error:"Invoice balance changed after checkout was created. Payment needs manual reconciliation."},409);
         const {data:inserted,error:insertError}=await admin.from("ar_ap_payments").insert({
           organization_id:organizationId,document_id:doc.id,payment_date:new Date().toISOString().slice(0,10),
           amount:Number(session.amount_total)/100,payment_method:"card",reference_number:reference,
           notes:"Stripe Checkout payment "+session.id,created_by:link.created_by,
         }).select("id").single();
         if(insertError||!inserted) {
-          console.error("Payment ledger insert failed",insertError?.message);
-          return respond({error:"Payment received by Stripe but ledger posting needs reconciliation."},500);
+          // A concurrent request may already have posted this exact session.
+          const {data:posted,error:postedError}=await admin.from("ar_ap_payments").select("id,amount").eq("reference_number",reference).eq("organization_id",organizationId).eq("document_id",doc.id).eq("payment_method","card").maybeSingle();
+          if(postedError||!posted||Math.round(Number(posted.amount)*100)!==Number(session.amount_total)) {
+            console.error("Payment ledger insert failed",insertError?.message);
+            return respond({error:"Payment received by Stripe but ledger posting needs reconciliation."},500);
+          }
+          paymentId=posted.id;
+        } else {
+          paymentId=inserted.id;
         }
-        paymentId=inserted.id;
       }
       // Send a receipt only when the customer explicitly opted in to transactional billing email.
-      if(paymentId&&doc.customer_id) {
+      if(paymentMode==="live"&&paymentId&&doc.customer_id) {
         const {data:customer}=await admin.from("customers").select("display_name,email,email_notifications_enabled,status").eq("id",doc.customer_id).eq("organization_id",organizationId).maybeSingle();
         if(customer?.status==="active"&&customer.email&&customer.email_notifications_enabled) {
-          const {data:delivery}=await admin.from("payment_receipt_deliveries").select("*").eq("payment_id",paymentId).eq("organization_id",organizationId).maybeSingle();
-          if(!delivery||delivery.status==="failed"||delivery.status==="queued") {
-            let deliveryId=delivery?.id;
-            if(!deliveryId) {
+          const {data:delivery,error:deliveryError}=await admin.from("payment_receipt_deliveries").select("*").eq("payment_id",paymentId).eq("organization_id",organizationId).eq("recipient_email",customer.email).maybeSingle();
+          if(!deliveryError&&(!delivery||delivery.status==="failed"||delivery.status==="queued")) {
+            let receipt=delivery;
+            if(!receipt) {
               const {data:created}=await admin.from("payment_receipt_deliveries").insert({
                 organization_id:organizationId,payment_id:paymentId,customer_id:doc.customer_id,
                 recipient_email:customer.email,status:"queued",
-              }).select("id").single();
-              deliveryId=created?.id;
+              }).select("*").single();
+              receipt=created;
             }
+            // Do not send without a durable delivery record or retry beyond the provider deduplication window.
+            const deliveryId=receipt?.id;
+            if(deliveryId&&Date.now()-Date.parse(receipt.created_at)<23*60*60*1000) {
             try {
               const resendKey=Deno.env.get("RESEND_API_KEY");
               if(!resendKey) throw new Error("RESEND_API_KEY is not configured.");
               const from=Deno.env.get("RESEND_FROM_EMAIL")||"AutoIntel Receipts <receipts@autointel-ai.online>";
               const html=`<div style="font-family:Arial,sans-serif;color:#222;max-width:620px;margin:auto"><h2 style="color:#9b771d">Payment receipt</h2><p>Hello ${String(customer.display_name||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c))},</p><p>We received your payment of <strong>${(Number(session.amount_total)/100).toFixed(2)}</strong> for invoice <strong>${String(doc.document_number||doc.id.slice(0,8)).replace(/[&<>"']/g,"")}</strong>.</p><p>Payment reference: ${String(session.id).replace(/[&<>"']/g,"")}</p><p>Thank you for your business.</p><p style="color:#777;font-size:12px">This is a transactional payment receipt from AutoIntel.</p></div>`;
-              const emailResponse=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json"},body:JSON.stringify({from,to:[customer.email],subject:"Payment receipt · "+(doc.document_number||"AutoIntel invoice"),html}),signal:AbortSignal.timeout(20000)});
+              const emailResponse=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json","Idempotency-Key":"payment-receipt/"+deliveryId},body:JSON.stringify({from,to:[customer.email],subject:"Payment receipt · "+(doc.document_number||"AutoIntel invoice"),html}),signal:AbortSignal.timeout(20000)});
               const emailData=await emailResponse.json().catch(()=>({}));
               if(!emailResponse.ok) throw new Error(emailData?.message||"Receipt email delivery failed.");
               if(deliveryId) await admin.from("payment_receipt_deliveries").update({status:"sent",provider_reference:emailData.id||null,sent_at:new Date().toISOString(),error_message:null}).eq("id",deliveryId);
             } catch(receiptError) {
               console.error("Receipt email delivery failed",receiptError instanceof Error?receiptError.message:"unknown");
               if(deliveryId) await admin.from("payment_receipt_deliveries").update({status:"failed",error_message:String(receiptError instanceof Error?receiptError.message:"Email delivery failed").slice(0,500)}).eq("id",deliveryId);
+            }
             }
           }
         }
@@ -245,7 +278,11 @@ Deno.serve(async request=>{
       if(amount<=0) return respond({error:"This invoice has no remaining balance."},409,origin);
       const {data:existing,error:existingError}=await admin.from("ar_ap_payment_links").select("*").eq("organization_id",organizationId).eq("document_id",documentId).eq("provider","stripe").eq("status","active").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle();
       if(existingError) throw existingError;
-      if(existing?.checkout_url) return respond({checkout_url:existing.checkout_url,payment_link_id:existing.id,reused:true});
+      if(existing?.checkout_url) {
+        if(Math.round(Number(existing.amount)*100)!==Math.round(amount*100))
+          return respond({error:"An existing checkout has a different balance. Reconcile or expire it before creating another payment link."},409,origin);
+        return respond({checkout_url:existing.checkout_url,payment_link_id:existing.id,reused:true});
+      }
       const {data:link,error:linkError}=await admin.from("ar_ap_payment_links").insert({
         organization_id:organizationId,document_id:documentId,provider:"stripe",status:"draft",
         amount,currency:"USD",created_by:user.id,

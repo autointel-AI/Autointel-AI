@@ -12,7 +12,9 @@ const isAllowedOrigin = (origin: string | null) => {
     return parsed.protocol === "https:" && (
       allowedOrigins.has(parsed.origin) ||
       host === "autointel-ai-r9ge.vercel.app" ||
-      (host.startsWith("autointel-") && host.endsWith("-auto-29e4.vercel.app")) ||
+      host === "autointel-ai-production.vercel.app" ||
+      (host.startsWith("autointel-ai-production-") && host.endsWith("-auto-29e4.vercel.app")) ||
+      (host.startsWith("autointel-ai-mgqr-") && host.endsWith("-auto-29e4.vercel.app")) ||
       (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app"))
     );
   } catch {
@@ -28,6 +30,9 @@ const headersFor = (origin: string | null) => ({
 });
 const respond = (body: unknown, status = 200, origin: string | null = null) =>
   new Response(JSON.stringify(body), { status, headers: headersFor(origin) });
+
+const relatedOne = <T>(value: T | T[] | null | undefined): T | undefined =>
+  Array.isArray(value) ? value[0] : value ?? undefined;
 
 const allowedTypes = new Set([
   "dealer",
@@ -77,7 +82,7 @@ Deno.serve(async (request: Request) => {
 
     const { data: existingMemberships, error: membershipLookupError } = await admin
       .from("organization_memberships")
-      .select("organization_id,role,organizations!inner(created_by)")
+      .select("organization_id,role,organizations!inner(created_by,is_founding_owner)")
       .eq("user_id", user.id);
     if (membershipLookupError) {
       return respond({ error: "Could not verify your existing workspace access." }, 500, origin);
@@ -85,10 +90,33 @@ Deno.serve(async (request: Request) => {
     // Additional company workspaces are allowed only for the same verified owner account.
     // Employee/admin/customer memberships must never be converted into a new owner workspace.
     const ownsEveryExistingWorkspace = (existingMemberships || []).every((membership) =>
-      membership.role === "owner" && membership.organizations?.[0]?.created_by === user.id
+      membership.role === "owner" && (Array.isArray(membership.organizations) ? membership.organizations[0]?.created_by : (membership.organizations as { created_by?: string } | null)?.created_by) === user.id
     );
     if (existingMemberships?.length && !ownsEveryExistingWorkspace) {
       return respond({ error: "Only the owner of all existing company workspaces can add another company to this owner account." }, 403, origin);
+    }
+
+    const prestigeDivisions: Record<string, string[]> = {
+      "prestige auto works": ["dealer", "mechanic_shop"],
+      "prestige auto body": ["body_shop"],
+      "prestige auto rental": ["rental_company"],
+      "prestige auto finance": ["finance_company"],
+    };
+    const isFoundingOwner = ownsEveryExistingWorkspace && (existingMemberships || []).some((membership) => {
+      const workspace = (Array.isArray(membership.organizations) ? membership.organizations[0] : membership.organizations) as { created_by?: string; is_founding_owner?: boolean } | null;
+      return membership.role === "owner" && workspace?.created_by === user.id && workspace?.is_founding_owner === true;
+    }) && (prestigeDivisions[name.toLowerCase()] || []).includes(organizationType);
+
+    if (isFoundingOwner) {
+      const { data: existingDivision, error: divisionError } = await admin
+        .from("organizations")
+        .select("id")
+        .eq("created_by", user.id)
+        .eq("is_founding_owner", true)
+                .or(name.toLowerCase() === "prestige auto finance" ? "name.ilike.Prestige Auto Finance,name.ilike.Prestige Auto Finance Inc,name.ilike.Prestige Auto Finance Inc." : `name.ilike.${name}`)
+        .limit(1);
+      if (divisionError) return respond({ error: "Could not verify founding-owner division access." }, 503, origin);
+      if (existingDivision?.length) return respond({ error: "This founding-owner division already exists. Select its existing workspace." }, 409, origin);
     }
 
     const { data: trialPlan, error: planError } = await admin
@@ -97,7 +125,7 @@ Deno.serve(async (request: Request) => {
       .eq("plan_code", "business")
       .eq("is_active", true)
       .maybeSingle();
-    if (planError || !trialPlan) {
+    if (!isFoundingOwner && (planError || !trialPlan || trialPlan.trial_days !== 30)) {
       return respond({ error: "The 30-day free-trial plan is not configured. Please contact AutoIntel support." }, 503, origin);
     }
 
@@ -108,8 +136,9 @@ Deno.serve(async (request: Request) => {
         organization_type: organizationType,
         created_by: user.id,
         subscription_enforcement_enabled: false,
+        is_founding_owner: isFoundingOwner,
       })
-      .select("id,name,organization_type,subscription_enforcement_enabled,created_at")
+      .select("id,name,organization_type,subscription_enforcement_enabled,is_founding_owner,created_at")
       .single();
     if (organizationError || !organization) {
       return respond({ error: "Could not create your company workspace." }, 500, origin);
@@ -125,6 +154,11 @@ Deno.serve(async (request: Request) => {
       console.error("Workspace owner membership setup failed", ownerError.message);
       return respond({ error: "Could not finish workspace setup. Please try again." }, 500, origin);
     }
+
+    if (isFoundingOwner) {
+      return respond({ organization, trial: { status: "founding_owner", included_modules: [] } }, 201, origin);
+    }
+    if (!trialPlan) throw new Error("Trial plan unavailable.");
 
     // The database trigger is the single source of truth for trial claims and included modules.
     // Do not create a second plan or module subscription here.
@@ -172,7 +206,7 @@ Deno.serve(async (request: Request) => {
       .eq("status", "trialing");
     if (moduleError) console.error("Trial module list could not be verified", moduleError.message);
     const includedModules = (moduleRows || [])
-      .map((row) => row.subscription_catalog?.[0]?.product_code)
+      .map((row) => relatedOne(row.subscription_catalog as { product_code?: string } | { product_code?: string }[] | null)?.product_code)
       .filter((code: string | undefined): code is string => Boolean(code));
 
     return respond({
@@ -181,7 +215,7 @@ Deno.serve(async (request: Request) => {
         status: trialSubscription.status,
         starts_at: trialSubscription.starts_at,
         ends_at: trialSubscription.ends_at,
-        trial_days: trialSubscription.subscription_plans?.[0]?.trial_days ?? 30,
+        trial_days: relatedOne(trialSubscription.subscription_plans as { trial_days?: number } | { trial_days?: number }[] | null)?.trial_days ?? trialPlan.trial_days,
         included_modules: includedModules,
       },
     }, 201, origin);
