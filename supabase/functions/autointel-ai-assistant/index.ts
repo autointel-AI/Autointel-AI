@@ -235,7 +235,7 @@ ${profile?.system_instructions ? `\nADDITIONAL BUSINESS CONTEXT FROM THE WORKSPA
 \nCURRENT WORKSPACE SNAPSHOT (latest records, limited to permitted modules):
 ${JSON.stringify(snapshots).slice(0, 24000)}`;
 
-    const model = Deno.env.get("AUTOINTEL_AI_MODEL") || "openai/gpt-5.6";
+    const model = Deno.env.get("AUTOINTEL_AI_MODEL") || "openai/gpt-4.1-mini";
     const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": `Bearer ${gatewayKey}`, "Content-Type": "application/json", "X-Vercel-AI-App-Name": "AutoIntel AI" },
