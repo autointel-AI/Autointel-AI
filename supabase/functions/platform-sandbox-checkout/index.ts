@@ -8,7 +8,23 @@ import { executeReservedCheckout } from "../_shared/platform-checkout-execution.
 
 // QA only; do not deploy until schema, secrets and end-to-end acceptance are verified.
 Deno.serve(async (req) => {
-  const reply = (body: unknown,status=200) => new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+  const configured = Deno.env.get("AUTOINTEL_PLATFORM_QA_ORIGIN");
+  let origin: string | undefined;
+  try {
+    const parsed = new URL(configured ?? "");
+    if (parsed.protocol === "https:" && parsed.origin === configured && !parsed.username && !parsed.password) origin = parsed.origin;
+  } catch { /* Fail closed below. */ }
+  const requestOrigin = req.headers.get("Origin");
+  const headers = new Headers({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"});
+  if (origin && requestOrigin === origin) {
+    headers.set("Access-Control-Allow-Origin",origin);
+    headers.set("Access-Control-Allow-Methods","POST, OPTIONS");
+    headers.set("Access-Control-Allow-Headers","authorization, apikey, content-type, x-client-info");
+  }
+  const reply = (body: unknown,status=200) => new Response(JSON.stringify(body),{status,headers});
+  if (!origin) return reply({error:"Checkout unavailable"},503);
+  if (requestOrigin !== null && requestOrigin !== origin) return reply({error:"Origin not allowed"},403);
+  if (req.method === "OPTIONS") return requestOrigin === origin ? new Response(null,{status:204,headers}) : reply({error:"Origin required"},403);
   if (req.method !== "POST") return reply({error:"Method not allowed"},405);
   const token = req.headers.get("Authorization");
   if (!token?.startsWith("Bearer ")) return reply({error:"Sign in required"},401);
@@ -39,9 +55,9 @@ Deno.serve(async (req) => {
     if (end === null) return reply({error:"Trial verification required"},409);
     const fields = buildSandboxCheckout({mode:"test",role:member.data.role,founder:org.data.is_founding_owner,enforcement:org.data.subscription_enforcement_enabled,organizationId:orgId,plan,interval,cents:interval==="monthly"?selected.data.monthly_price_cents:selected.data.annual_price_cents,active:selected.data.is_active,pricingStatus:selected.data.pricing_status,trialEndSeconds:end,nowSeconds:Math.floor(Date.now()/1000)});
     if (!fields) return reply({error:"Checkout not eligible; contact support"},409);
-    // Fixed synthetic QA return URLs; no client-controlled redirect.
-    fields.set("success_url","https://example.com/autointel-qa-success");
-    fields.set("cancel_url","https://example.com/autointel-qa-cancel");
+    // Return only to the explicitly configured protected QA origin; never trust client redirects.
+    fields.set("success_url",origin + "/?sandbox_checkout=success");
+    fields.set("cancel_url",origin + "/?sandbox_checkout=cancel");
     const stripe = platformStripeTransport(secret,"acct_1UmLIY0r2ESwUqSR");
     const store = platformReservationStore(db,orgId,selected.data.id,interval,key);
     const result = await executeReservedCheckout(orgId,fields,key,{...store,create:(f,k)=>stripe.create(f,k),retrieve:(id)=>stripe.retrieve(id)});
