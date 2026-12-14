@@ -131,6 +131,31 @@ jobs:
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_plans where trial_days=30")" = 4
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog")" = 21
           psql "$db" -X -v ON_ERROR_STOP=1 -f scripts/verify-clean-tenant-isolation.sql
+      - name: Verify sandbox reservation migration on recovered database
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          psql "$db" -X -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          \i supabase/migrations/20261214212600_platform_sandbox_checkout_reservations.sql
+          DO $verify$
+          BEGIN
+            IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.platform_sandbox_checkout_reservations'::regclass) THEN
+              RAISE EXCEPTION 'Reservation RLS missing';
+            END IF;
+            IF has_table_privilege('anon','public.platform_sandbox_checkout_reservations','SELECT,INSERT,UPDATE,DELETE')
+              OR has_table_privilege('authenticated','public.platform_sandbox_checkout_reservations','SELECT,INSERT,UPDATE,DELETE')
+              OR NOT has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','INSERT')
+              OR NOT has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','UPDATE')
+              OR NOT has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','SELECT')
+              OR has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','DELETE') THEN
+              RAISE EXCEPTION 'Reservation grants incorrect';
+            END IF;
+          END
+          $verify$;
+          ROLLBACK;
+          SQL
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select to_regclass('public.platform_sandbox_checkout_reservations') is null")" = t
       - name: Stop disposable database
         if: always()
         run: |
