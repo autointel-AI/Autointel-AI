@@ -24,4 +24,4 @@ jobs:
       - name: Native type check
         run: deno check supabase/functions/platform-sandbox-checkout/index.ts
       - name: Native pricing regression tests
-        run: deno test supabase/functions/_shared/platform-sandbox-prices_test.ts supabase/functions/_shared/platform-sandbox-checkout_test.ts
+        run: deno test --node-modules-dir=auto supabase/functions/_shared/platform-sandbox-prices_test.ts supabase/functions/_shared/platform-sandbox-checkout_test.ts
