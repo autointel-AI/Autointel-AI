@@ -1,4 +1,9 @@
-const test = typeof Deno !== "undefined" ? Deno.test : (await import("node:test")).test;
+const nodeTest = typeof Deno === "undefined" ? (await import("node:test")).test : undefined;
+function test(name: string, fn: () => void): void {
+  if (typeof Deno !== "undefined") Deno.test(name, fn);
+  else if (nodeTest) nodeTest(name, fn);
+  else throw new Error("No test runner available");
+}
 import { initialPlatformCheckoutKey } from "./platform-checkout-idempotency.ts";
 import { resolveOriginalTrialEnd } from "./platform-trial-expiry.ts";
 import { buildSandboxCheckout } from "./platform-sandbox-checkout.ts";
