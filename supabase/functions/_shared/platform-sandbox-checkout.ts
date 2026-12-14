@@ -30,3 +30,12 @@ export function buildSandboxCheckout(input: {
   if (remaining > 0) fields.set("subscription_data[trial_end]",String(input.trialEndSeconds));
   return fields;
 }
+
+// Only a canonical HTTPS origin is accepted; never a path, credential or wildcard.
+export function resolveSandboxQaOrigin(configured: string | undefined): string | undefined {
+  try {
+    const parsed = new URL(configured ?? "");
+    if (parsed.protocol === "https:" && parsed.origin === configured && !parsed.username && !parsed.password) return parsed.origin;
+  } catch { /* Fail closed. */ }
+  return undefined;
+}
