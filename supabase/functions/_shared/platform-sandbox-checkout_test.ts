@@ -1,8 +1,9 @@
+const test = typeof Deno !== "undefined" ? Deno.test : (await import("node:test")).test;
 import { initialPlatformCheckoutKey } from "./platform-checkout-idempotency.ts";
 import { resolveOriginalTrialEnd } from "./platform-trial-expiry.ts";
 import { buildSandboxCheckout } from "./platform-sandbox-checkout.ts";
 
-Deno.test("checkout preserves original claim and stable workspace key",()=>{
+test("checkout preserves original claim and stable workspace key",()=>{
  const id="abcdefab-1234-1234-1234-123456789abc";
  const now=1797214698;
  const expiry=now+864000;
