@@ -1,4 +1,9 @@
-const test = typeof Deno !== "undefined" ? Deno.test : (await import("node:test")).test;
+const nodeTest = typeof Deno === "undefined" ? (await import("node:test")).test : undefined;
+function test(name: string, fn: () => void): void {
+  if (typeof Deno !== "undefined") Deno.test(name, fn);
+  else if (nodeTest) nodeTest(name, fn);
+  else throw new Error("No test runner available");
+}
 import { resolveSandboxPlanPrice } from "./platform-sandbox-prices.ts";
 
 test("all six sandbox plan prices resolve", () => {
