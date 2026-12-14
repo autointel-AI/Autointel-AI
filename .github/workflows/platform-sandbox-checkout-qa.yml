@@ -2,9 +2,7 @@ name: Platform sandbox checkout QA
 on:
   push:
     branches: [qa/isolated-bootstrap-replay, qa/combined-release-candidate-pr30]
-    paths:
-      - 'supabase/functions/**'
-      - '.github/workflows/platform-sandbox-checkout-qa.yml'
+    # Verify every candidate SHA, including database-only changes.
   pull_request:
     branches: [release-reconcile/preview-founder-entitlement-2026-12-10]
 permissions:
