@@ -6,11 +6,13 @@ on:
       - feature/guided-customer-onboarding
       - release-prep/founding-owner-access
       - integration/release-candidate-2026-12
+      - qa/combined-release-candidate-pr30
   pull_request:
     branches:
       - feature/guided-customer-onboarding
       - release-prep/founding-owner-access
       - integration/release-candidate-2026-12
+      - release-reconcile/preview-founder-entitlement-2026-12-10
   workflow_dispatch:
 
 permissions:
