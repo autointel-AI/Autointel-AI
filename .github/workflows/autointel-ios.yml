@@ -12,7 +12,7 @@ on:
       - feature/guided-customer-onboarding
       - release-prep/founding-owner-access
       - integration/release-candidate-2026-12
-      - release-reconcile/preview-founder-entitlement-2026-12-10
+  # Combined candidate is verified on its exact push SHA; avoid duplicate macOS allocations.
   workflow_dispatch:
 
 permissions:
