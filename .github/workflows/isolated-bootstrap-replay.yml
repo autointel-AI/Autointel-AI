@@ -1,7 +1,9 @@
 name: Isolated clean schema candidate
 on:
   push:
-    branches: [qa/isolated-bootstrap-replay]
+    branches: [qa/isolated-bootstrap-replay, qa/combined-release-candidate-pr30]
+  pull_request:
+    branches: [release-reconcile/preview-founder-entitlement-2026-12-10]
   workflow_dispatch:
 permissions:
   contents: read
