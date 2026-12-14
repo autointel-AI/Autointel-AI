@@ -55,7 +55,10 @@ const verifyStripeSignature = async (rawBody:string, signature:string, secret:st
   const parts=signature.split(",").map(x=>x.split("="));
   const timestamp=parts.find(x=>x[0]==="t")?.[1];
   const signatures=parts.filter(x=>x[0]==="v1").map(x=>x[1]);
-  if(!timestamp||!signatures.length||Math.abs(Date.now()/1000-Number(timestamp))>300) return false;
+  // Reject malformed timestamps before arithmetic: NaN would bypass the age comparison.
+  if(!timestamp||!/^\d{1,12}$/.test(timestamp)||!signatures.length) return false;
+  const seconds=Number(timestamp);
+  if(!Number.isSafeInteger(seconds)||seconds<=0||Math.abs(Date.now()/1000-seconds)>300) return false;
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const digest=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(timestamp+"."+rawBody));
   const expected=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
