@@ -1,6 +1,7 @@
+const test = typeof Deno !== "undefined" ? Deno.test : (await import("node:test")).test;
 import { resolveSandboxPlanPrice } from "./platform-sandbox-prices.ts";
 
-Deno.test("all six sandbox plan prices resolve", () => {
+test("all six sandbox plan prices resolve", () => {
   const cases = [
     ["starter","monthly",14900,"month"], ["starter","annual",151980,"year"],
     ["professional","monthly",29900,"month"], ["professional","annual",305000,"year"],
@@ -15,7 +16,7 @@ Deno.test("all six sandbox plan prices resolve", () => {
   if (ids.size !== 6) throw new Error("Duplicate price ID");
 });
 
-Deno.test("invalid or unsafe checkout inputs fail closed", () => {
+test("invalid or unsafe checkout inputs fail closed", () => {
   const cases = [
     ["live","starter","monthly",14900], [undefined,"starter","monthly",14900],
     ["test","enterprise","monthly",0], ["test","starter","monthly",1],
