@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
-import { buildSandboxCheckout } from "../_shared/platform-sandbox-checkout.ts";
+import { buildSandboxCheckout, resolveSandboxQaOrigin } from "../_shared/platform-sandbox-checkout.ts";
 import { resolveOriginalTrialEnd } from "../_shared/platform-trial-expiry.ts";
 import { initialPlatformCheckoutKey } from "../_shared/platform-checkout-idempotency.ts";
 import { platformReservationStore } from "../_shared/platform-reservation-store.ts";
@@ -8,12 +8,7 @@ import { executeReservedCheckout } from "../_shared/platform-checkout-execution.
 
 // QA only; do not deploy until schema, secrets and end-to-end acceptance are verified.
 Deno.serve(async (req) => {
-  const configured = Deno.env.get("AUTOINTEL_PLATFORM_QA_ORIGIN");
-  let origin: string | undefined;
-  try {
-    const parsed = new URL(configured ?? "");
-    if (parsed.protocol === "https:" && parsed.origin === configured && !parsed.username && !parsed.password) origin = parsed.origin;
-  } catch { /* Fail closed below. */ }
+  const origin = resolveSandboxQaOrigin(Deno.env.get("AUTOINTEL_PLATFORM_QA_ORIGIN"));
   const requestOrigin = req.headers.get("Origin");
   const headers = new Headers({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"});
   if (origin && requestOrigin === origin) {
