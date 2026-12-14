@@ -115,8 +115,14 @@ jobs:
           pg_dump "$db" --schema=public --schema=private --format=custom --file="$RUNNER_TEMP/application-recovery.dump"
           pg_restore --list "$RUNNER_TEMP/application-recovery.dump" > "$RUNNER_TEMP/application-recovery-inventory.txt"
           test -s "$RUNNER_TEMP/application-recovery-inventory.txt"
+          # Storage is managed by Supabase; capture only application-owned policies
+          # that depend on public/private functions and disappear during CASCADE.
+          pg_dump "$db" --schema=storage --schema-only --format=custom --file="$RUNNER_TEMP/storage-policy-recovery.dump"
+          pg_restore --list "$RUNNER_TEMP/storage-policy-recovery.dump" | grep -E ' POLICY storage objects Organization members (upload|view) vehicle inspection media ' > "$RUNNER_TEMP/storage-policy-recovery.list"
+          test "$(wc -l < "$RUNNER_TEMP/storage-policy-recovery.list")" = 2
           psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; COMMIT;"
           pg_restore --exit-on-error --single-transaction --dbname="$db" "$RUNNER_TEMP/application-recovery.dump"
+          pg_restore --exit-on-error --single-transaction --use-list="$RUNNER_TEMP/storage-policy-recovery.list" --dbname="$db" "$RUNNER_TEMP/storage-policy-recovery.dump"
           python3 scripts/verify-clean-structure-parity.py
           python3 scripts/verify-clean-policy-parity.py
           python3 scripts/verify-clean-grant-parity.py
