@@ -27,7 +27,8 @@ concurrency:
 
 jobs:
   ios-simulator:
-    runs-on: macos-15
+    # Alternate hosted image after repeated pre-step macOS 15 cancellations.
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - name: Check out source
