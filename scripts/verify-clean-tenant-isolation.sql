@@ -2,7 +2,15 @@
 BEGIN;
 -- Synthetic plan required by the first-workspace trial trigger.
 INSERT INTO public.subscription_plans(plan_code,plan_name,trial_days,is_active)
-VALUES ('business','QA Business',30,true);
+VALUES ('business','QA Business',30,true)
+ON CONFLICT (plan_code) DO NOTHING;
+-- Do not overwrite restored catalog values: assert the real plan is usable.
+DO $plan$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM public.subscription_plans WHERE plan_code='business' AND trial_days=30 AND is_active) THEN
+  RAISE EXCEPTION 'business plan missing active 30 day trial';
+ END IF;
+END $plan$;
 INSERT INTO auth.users(id,email) VALUES
  ('10000000-0000-4000-8000-000000000001','owner-a@example.invalid'),
  ('10000000-0000-4000-8000-000000000002','owner-b@example.invalid');
