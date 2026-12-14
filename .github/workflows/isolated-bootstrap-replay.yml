@@ -107,6 +107,24 @@ jobs:
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_plans where trial_days=30")" = 4
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog")" = 21
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog where stripe_monthly_price_id is not null or stripe_annual_price_id is not null")" = 0
+      - name: Restore disposable application backup including catalog data
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 0
+          pg_dump "$db" --schema=public --schema=private --format=custom --file="$RUNNER_TEMP/application-recovery.dump"
+          pg_restore --list "$RUNNER_TEMP/application-recovery.dump" > "$RUNNER_TEMP/application-recovery-inventory.txt"
+          test -s "$RUNNER_TEMP/application-recovery-inventory.txt"
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; COMMIT;"
+          pg_restore --exit-on-error --single-transaction --dbname="$db" "$RUNNER_TEMP/application-recovery.dump"
+          python3 scripts/verify-clean-structure-parity.py
+          python3 scripts/verify-clean-policy-parity.py
+          python3 scripts/verify-clean-grant-parity.py
+          python3 scripts/verify-clean-function-parity.py
+          python3 scripts/verify-clean-object-parity.py
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_plans where trial_days=30")" = 4
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog")" = 21
+          psql "$db" -X -v ON_ERROR_STOP=1 -f scripts/verify-clean-tenant-isolation.sql
       - name: Stop disposable database
         if: always()
         run: |
