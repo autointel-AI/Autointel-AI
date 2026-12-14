@@ -35,7 +35,7 @@ export function buildSandboxCheckout(input: {
 export function resolveSandboxQaOrigin(configured: string | undefined): string | undefined {
   try {
     const parsed = new URL(configured ?? "");
-    if (parsed.protocol === "https:" && parsed.origin === configured && !parsed.username && !parsed.password) return parsed.origin;
+    if (parsed.protocol === "https:" && parsed.origin === configured && !parsed.hostname.includes("*") && !parsed.username && !parsed.password) return parsed.origin;
   } catch { /* Fail closed. */ }
   return undefined;
 }
