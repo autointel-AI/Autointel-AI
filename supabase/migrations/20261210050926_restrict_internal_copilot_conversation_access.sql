@@ -1,0 +1,7 @@
+create policy copilot_private_conversations_select on public.ai_conversations as restrictive for select to authenticated using (direction is distinct from 'internal' or created_by = (select auth.uid()));
+create policy copilot_private_conversations_insert on public.ai_conversations as restrictive for insert to authenticated with check (direction is distinct from 'internal' or created_by = (select auth.uid()));
+create policy copilot_private_conversations_update on public.ai_conversations as restrictive for update to authenticated using (direction is distinct from 'internal' or created_by = (select auth.uid())) with check (direction is distinct from 'internal' or created_by = (select auth.uid()));
+create policy copilot_private_messages_select on public.ai_messages as restrictive for select to authenticated using (exists (select 1 from public.ai_conversations c where c.id = ai_messages.conversation_id and c.organization_id = ai_messages.organization_id));
+create policy copilot_private_messages_insert on public.ai_messages as restrictive for insert to authenticated with check (exists (select 1 from public.ai_conversations c where c.id = ai_messages.conversation_id and c.organization_id = ai_messages.organization_id));
+revoke update on public.ai_conversations from authenticated;
+grant update (status, subject, assigned_to, ended_at, metadata) on public.ai_conversations to authenticated;

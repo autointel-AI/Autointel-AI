@@ -1,0 +1,634 @@
+{
+  "source": "development migration history",
+  "count": 104,
+  "bytes": 329998,
+  "cleanInstallOverrides": {
+    "20261207193812": "supabase/production-bootstrap/20261207193812_add_founding_owner_access.sql"
+  },
+  "migrations": [
+    {
+      "version": "20261201122730",
+      "name": "create_autointel_multitenant_core",
+      "bytes": 12350,
+      "md5": "f705a8f0e40f65f95c72989bd7c6e55b"
+    },
+    {
+      "version": "20261202042027",
+      "name": "add_foreign_key_indexes",
+      "bytes": 975,
+      "md5": "fe1b953a275cd71fcb4971f9f0de31b5"
+    },
+    {
+      "version": "20261202042054",
+      "name": "restrict_rls_auto_enable_function",
+      "bytes": 106,
+      "md5": "92717a3885b7758c9c44022914cdbefc"
+    },
+    {
+      "version": "20261202042248",
+      "name": "add_fleet_membership_role_and_vehicle_access",
+      "bytes": 1506,
+      "md5": "19d62a762d91c1adb9580715a6782bce"
+    },
+    {
+      "version": "20261202042409",
+      "name": "create_fleet_rentals_and_maintenance",
+      "bytes": 6832,
+      "md5": "0f74c8acc52395fb9131f93568138900"
+    },
+    {
+      "version": "20261202062821",
+      "name": "add_towing_company_management",
+      "bytes": 7119,
+      "md5": "065aacc19f71ceab79d6b7b8eb113219"
+    },
+    {
+      "version": "20261202065759",
+      "name": "add_stripe_billing_foundation",
+      "bytes": 3106,
+      "md5": "e90987f9314f779eb86e4869d4b807d5"
+    },
+    {
+      "version": "20261202065811",
+      "name": "tighten_billing_profile_and_payment_rls",
+      "bytes": 546,
+      "md5": "5fde280d4414f48632a9221b6f23f6b0"
+    },
+    {
+      "version": "20261202065858",
+      "name": "add_stripe_price_mapping_to_catalog",
+      "bytes": 821,
+      "md5": "3d53d7499ff8b70b2ab2b1e462569198"
+    },
+    {
+      "version": "20261202070523",
+      "name": "create_shared_customer_ai_foundation",
+      "bytes": 16874,
+      "md5": "75a4f246178c3f42c964e27acc6db9a2"
+    },
+    {
+      "version": "20261202071007",
+      "name": "add_cross_department_activity_triggers",
+      "bytes": 3957,
+      "md5": "b1d08b764aaf0504d9e558ed2710533a"
+    },
+    {
+      "version": "20261202071414",
+      "name": "add_ai_usage_tracking",
+      "bytes": 1493,
+      "md5": "826950ee5b9a6a50e63d5e263b8c80bc"
+    },
+    {
+      "version": "20261202071600",
+      "name": "allow_users_to_view_own_ai_usage",
+      "bytes": 309,
+      "md5": "39c011ae136bfb5d4f1e9aff39d1ae32"
+    },
+    {
+      "version": "20261202072125",
+      "name": "create_autointel_network_provider_directory",
+      "bytes": 3637,
+      "md5": "e157f62ed7fd7f7cb97beaf2377d7dc9"
+    },
+    {
+      "version": "20261202072225",
+      "name": "tighten_network_profile_permissions_and_indexes",
+      "bytes": 564,
+      "md5": "211b222a5918c5d2d7dc06c1e2332a5e"
+    },
+    {
+      "version": "20261202073006",
+      "name": "create_financial_transactions_ledger",
+      "bytes": 4373,
+      "md5": "fdb496cc251beb6e4d5bbb948585c5e0"
+    },
+    {
+      "version": "20261202073109",
+      "name": "validate_financial_transaction_organization_links",
+      "bytes": 1692,
+      "md5": "441aa5ac2bc30ef0196486026448f590"
+    },
+    {
+      "version": "20261202073123",
+      "name": "make_financial_ledger_entries_immutable",
+      "bytes": 1956,
+      "md5": "acbe3b2861fabc0ad31fb785d7d04235"
+    },
+    {
+      "version": "20261202073201",
+      "name": "preserve_financial_ledger_references",
+      "bytes": 1172,
+      "md5": "ebca47b6cd3a481c360461c8472ed16d"
+    },
+    {
+      "version": "20261202073257",
+      "name": "index_financial_transaction_foreign_keys",
+      "bytes": 715,
+      "md5": "54e244342ae4827632b2ca3bde0aebb6"
+    },
+    {
+      "version": "20261202073715",
+      "name": "create_accounts_receivable_payable",
+      "bytes": 10630,
+      "md5": "a04f828458758eba29cb7f9dcc1eb01d"
+    },
+    {
+      "version": "20261202073830",
+      "name": "tighten_ar_ap_document_and_payment_guards",
+      "bytes": 2798,
+      "md5": "2f1efd10ce1274a6bb1505c54cfcc97b"
+    },
+    {
+      "version": "20261202074154",
+      "name": "create_collections_payments_and_parts_purchasing",
+      "bytes": 12695,
+      "md5": "65be7b57b93696119e86fb24a9f2eae4"
+    },
+    {
+      "version": "20261202074319",
+      "name": "guard_collections_server_managed_transitions",
+      "bytes": 2222,
+      "md5": "d75e831763ff3d44220ead5d9b36d10e"
+    },
+    {
+      "version": "20261202074527",
+      "name": "create_customer_portal_access_and_policies",
+      "bytes": 9409,
+      "md5": "745934e77798b243a5ae10730f7446f8"
+    },
+    {
+      "version": "20261202074700",
+      "name": "secure_customer_portal_views_and_actions",
+      "bytes": 5971,
+      "md5": "eb7b22b3c2455707d6874fa42a517c8f"
+    },
+    {
+      "version": "20261202074731",
+      "name": "set_customer_portal_views_security_invoker",
+      "bytes": 3922,
+      "md5": "345a73113f8f946c1d2c59bf90070451"
+    },
+    {
+      "version": "20261202074830",
+      "name": "tighten_customer_portal_api_grants",
+      "bytes": 978,
+      "md5": "1e00800e5f4ed893ba23f3bc0f1b1591"
+    },
+    {
+      "version": "20261202074909",
+      "name": "apply_customer_estimate_approval",
+      "bytes": 854,
+      "md5": "df741788a49a983433a3189a47cf15da"
+    },
+    {
+      "version": "20261202075645",
+      "name": "vehicle_intelligence_history_recalls_and_reminders",
+      "bytes": 9535,
+      "md5": "106248c96ecfec5a445fa8629ea71b88"
+    },
+    {
+      "version": "20261202075844",
+      "name": "lock_vehicle_history_write_columns",
+      "bytes": 797,
+      "md5": "064ad6537bba636dbfbd14b498548ddc"
+    },
+    {
+      "version": "20261202080114",
+      "name": "enforce_vehicle_history_organization_links",
+      "bytes": 943,
+      "md5": "37e27fc963e66b002579e7d1d11ce6cd"
+    },
+    {
+      "version": "20261202080335",
+      "name": "vehicle_lifecycle_event_history",
+      "bytes": 3471,
+      "md5": "2c41c3a84779ce64f0647d4f730a6961"
+    },
+    {
+      "version": "20261202080921",
+      "name": "vehicle_lifecycle_module_handoffs",
+      "bytes": 10343,
+      "md5": "6e27edbb3b31e3ad6b173a38aec78a5f"
+    },
+    {
+      "version": "20261202081012",
+      "name": "fix_vehicle_lifecycle_tow_vin_lookup",
+      "bytes": 6996,
+      "md5": "bce9048ea098a80e544e5c0f49428578"
+    },
+    {
+      "version": "20261202081332",
+      "name": "vehicle_estimate_lifecycle_handoffs",
+      "bytes": 3325,
+      "md5": "1ce208e8b729857915bb3c76ce8c3004"
+    },
+    {
+      "version": "20261202081428",
+      "name": "fix_vehicle_estimate_lifecycle_trigger",
+      "bytes": 2369,
+      "md5": "cdf542da1a0e803615a19f1e96674337"
+    },
+    {
+      "version": "20261202081921",
+      "name": "vehicle_acquisition_sales_center",
+      "bytes": 9074,
+      "md5": "741404c8758d61762b5053323ae61fb9"
+    },
+    {
+      "version": "20261202082021",
+      "name": "restrict_vehicle_deal_record_update_columns",
+      "bytes": 307,
+      "md5": "d373dd365b232a11028c64dff48dbf93"
+    },
+    {
+      "version": "20261202082339",
+      "name": "vehicle_appraisal_pricing_intelligence",
+      "bytes": 5732,
+      "md5": "921d4a5a59742238a65b097e34872507"
+    },
+    {
+      "version": "20261202082641",
+      "name": "vehicle_condition_inspections_and_media",
+      "bytes": 10303,
+      "md5": "221e7eb1492866f344fb06f12ab531cc"
+    },
+    {
+      "version": "20261202082719",
+      "name": "lock_completed_vehicle_inspections_and_photo_uploads",
+      "bytes": 2748,
+      "md5": "9f8d317b23dd7aab58dac040e0e608a5"
+    },
+    {
+      "version": "20261202164349",
+      "name": "atomic_purchase_order_stock_receipts",
+      "bytes": 4082,
+      "md5": "df8a9f3298fc562e38a7bb52a3170d0c"
+    },
+    {
+      "version": "20261202164407",
+      "name": "restrict_purchase_receipt_rpc_to_authenticated",
+      "bytes": 187,
+      "md5": "f8cb344b53ecb8015dbcb3e5db8546a5"
+    },
+    {
+      "version": "20261205133732",
+      "name": "add_payment_provider_accounts_and_receipt_delivery",
+      "bytes": 2622,
+      "md5": "1ebe47467a9d9ab8138d4d2a94572209"
+    },
+    {
+      "version": "20261205133752",
+      "name": "add_customer_billing_email_consent_audit",
+      "bytes": 1778,
+      "md5": "67f46b373f7bb990eefb584cea31ad8f"
+    },
+    {
+      "version": "20261205133844",
+      "name": "enforce_idempotent_stripe_invoice_payments",
+      "bytes": 183,
+      "md5": "98f0e93a94094e8bfff688092ed80a28"
+    },
+    {
+      "version": "20261205133922",
+      "name": "make_billing_webhook_events_explicitly_service_only",
+      "bytes": 253,
+      "md5": "1192f3ee51548e95c8dccf816b8a20de"
+    },
+    {
+      "version": "20261205134122",
+      "name": "align_payment_provider_and_email_consent_contracts",
+      "bytes": 2272,
+      "md5": "4507aaae12f3f7d8b50cfad515558dfa"
+    },
+    {
+      "version": "20261205141139",
+      "name": "revoke_client_grants_on_billing_sensitive_tables",
+      "bytes": 731,
+      "md5": "9dfc6333f3e886c56882b48a04f8d817"
+    },
+    {
+      "version": "20261205152306",
+      "name": "allow_mechanic_and_rental_workspace_types",
+      "bytes": 686,
+      "md5": "6e7769fa3c11b73ce9a3d9a2a92cb54e"
+    },
+    {
+      "version": "20261205154328",
+      "name": "create_30_day_workspace_trials",
+      "bytes": 3702,
+      "md5": "587e844965d2682a578f59d452284c57"
+    },
+    {
+      "version": "20261205154538",
+      "name": "lock_down_trial_initializer_execution",
+      "bytes": 183,
+      "md5": "264a57df5e77bc2f7dfbb55690757024"
+    },
+    {
+      "version": "20261205154737",
+      "name": "preserve_trial_claim_after_workspace_deletion",
+      "bytes": 499,
+      "md5": "ab3cc30a86e6e0c8c3d89037e741f5c3"
+    },
+    {
+      "version": "20261205155647",
+      "name": "gate_parts_purchasing_by_subscription",
+      "bytes": 1459,
+      "md5": "e5153119b50713e3010f9e32815bfd8b"
+    },
+    {
+      "version": "20261205163356",
+      "name": "configure_dealer_and_service_module_pricing",
+      "bytes": 703,
+      "md5": "08a7698756e9da0f52c06dac5b83e8ed"
+    },
+    {
+      "version": "20261207182256",
+      "name": "employee_job_titles_and_role_profiles",
+      "bytes": 1793,
+      "md5": "ff130a853a1f1262f07ca4bd61043e16"
+    },
+    {
+      "version": "20261207182258",
+      "name": "employee_module_permissions",
+      "bytes": 5857,
+      "md5": "db273f56c732b8fe0ad66750b8bc98ba"
+    },
+    {
+      "version": "20261207182444",
+      "name": "branch_manager_scoped_time_access",
+      "bytes": 5111,
+      "md5": "49913ffb437193ef1f7e1bc4df037a64"
+    },
+    {
+      "version": "20261207182447",
+      "name": "branch_manager_rpc_security_boundary",
+      "bytes": 2967,
+      "md5": "220a09157971199e84ccb87ecd4ac757"
+    },
+    {
+      "version": "20261207182450",
+      "name": "admin_manage_branch_manager_flags",
+      "bytes": 465,
+      "md5": "620f6f887ce7aa610cf1b556f1207c3f"
+    },
+    {
+      "version": "20261207182455",
+      "name": "employee_branch_scope_enforcement",
+      "bytes": 13117,
+      "md5": "a657eb8ec2588675f512721b454737e4"
+    },
+    {
+      "version": "20261207182501",
+      "name": "employee_branch_scope_vehicle_children",
+      "bytes": 1740,
+      "md5": "7c8bc05fd24323d643900bd52ffb9966"
+    },
+    {
+      "version": "20261207182504",
+      "name": "restrict_vehicle_branch_permission_bypass",
+      "bytes": 4328,
+      "md5": "a04eae0e6744bdc92b0704670050cb85"
+    },
+    {
+      "version": "20261207193203",
+      "name": "create_user_preferences",
+      "bytes": 1291,
+      "md5": "2552687cec90bd30a29cd098cd3b93ca"
+    },
+    {
+      "version": "20261207193506",
+      "name": "create_dealer_provider_connections",
+      "bytes": 3155,
+      "md5": "ad60875b3acd385a119bf2d78d242691"
+    },
+    {
+      "version": "20261207193812",
+      "name": "add_founding_owner_access",
+      "bytes": 2033,
+      "md5": "a63d6032cf41aac83aa866481dcb3789"
+    },
+    {
+      "version": "20261208040610",
+      "name": "customer_portal_readonly_rls",
+      "bytes": 25188,
+      "md5": "e1d5bfe7ce249717fdaa1643cc39ccf5"
+    },
+    {
+      "version": "20261208040940",
+      "name": "customer_portal_adjustments_readonly",
+      "bytes": 489,
+      "md5": "5ffd7abd812a4e9852bada97f58d3187"
+    },
+    {
+      "version": "20261208041218",
+      "name": "customer_repair_updates_and_portal_admin_select",
+      "bytes": 3461,
+      "md5": "04880bdf7994d03869541885ec657b4d"
+    },
+    {
+      "version": "20261208041420",
+      "name": "founding_owner_module_rls_bypass",
+      "bytes": 1540,
+      "md5": "feaebcb85f11a6de1c23ff1697f5ed07"
+    },
+    {
+      "version": "20261208054521",
+      "name": "add_missing_foreign_key_indexes",
+      "bytes": 1021,
+      "md5": "a1705a14f4dd9a66788913e04a026035"
+    },
+    {
+      "version": "20261208054712",
+      "name": "consolidate_ai_usage_select_policy",
+      "bytes": 593,
+      "md5": "b94a15f7843a8ca96b5edaa61a3ff72f"
+    },
+    {
+      "version": "20261208054732",
+      "name": "consolidate_customer_and_membership_select_policies",
+      "bytes": 2513,
+      "md5": "df2434c60cd279f2af9157eed57c737b"
+    },
+    {
+      "version": "20261208054747",
+      "name": "consolidate_ar_ap_select_policies",
+      "bytes": 3455,
+      "md5": "8a9de8d591414364df13c66165faa993"
+    },
+    {
+      "version": "20261208054925",
+      "name": "consolidate_rental_repair_vehicle_select_policies",
+      "bytes": 3050,
+      "md5": "0b2b4a95e362d68cfc83409f9a4f090f"
+    },
+    {
+      "version": "20261208054940",
+      "name": "consolidate_workspace_subscription_and_tow_select_policies",
+      "bytes": 5317,
+      "md5": "9618b0a28ca9191ae31d50d394a4da51"
+    },
+    {
+      "version": "20261208054954",
+      "name": "consolidate_subscription_request_and_org_subscription_policies",
+      "bytes": 3746,
+      "md5": "faba35e0e834b7fa4060363ffb185ff8"
+    },
+    {
+      "version": "20261208182017",
+      "name": "create_dealer_auction_center",
+      "bytes": 4858,
+      "md5": "37c298a2b45d339ce1ade5158ed41338"
+    },
+    {
+      "version": "20261208182318",
+      "name": "fix_dealer_auction_connection_permissions",
+      "bytes": 1147,
+      "md5": "3f27024a55679271247735865afdca7f"
+    },
+    {
+      "version": "20261208182339",
+      "name": "index_auction_center_foreign_keys",
+      "bytes": 325,
+      "md5": "123e0b977eb59dc1fe106e6fe4868994"
+    },
+    {
+      "version": "20261209051624",
+      "name": "harden_auction_center_writes",
+      "bytes": 587,
+      "md5": "c57941c71631295a8bb2dec27ba236bf"
+    },
+    {
+      "version": "20261210024937",
+      "name": "share_owner_trial_across_company_workspaces",
+      "bytes": 2766,
+      "md5": "f957beb4f451cff04c90b642be579848"
+    },
+    {
+      "version": "20261210025255",
+      "name": "add_finance_company_workspace_type",
+      "bytes": 391,
+      "md5": "f622cdaddb7d0ff0204f6ef68f11e667"
+    },
+    {
+      "version": "20261210034738",
+      "name": "exempt_founding_owner_from_workspace_trial",
+      "bytes": 3237,
+      "md5": "acab683a9c709e572d3e8a396e16d432"
+    },
+    {
+      "version": "20261210050854",
+      "name": "restrict_ai_table_destructive_grants",
+      "bytes": 266,
+      "md5": "7e06c5a3592ee8f2e02155fe6f525999"
+    },
+    {
+      "version": "20261210050926",
+      "name": "restrict_internal_copilot_conversation_access",
+      "bytes": 1402,
+      "md5": "fcc1c24de74fb2d7f983321b14febc1e"
+    },
+    {
+      "version": "20261210051732",
+      "name": "restrict_internal_copilot_message_roles",
+      "bytes": 316,
+      "md5": "86e4fb02970570b2d7285f2dc86ee209"
+    },
+    {
+      "version": "20261210052919",
+      "name": "protect_ai_usage_audit_records",
+      "bytes": 157,
+      "md5": "1f7b51e587e7b8956ac421e1f56ada00"
+    },
+    {
+      "version": "20261210054127",
+      "name": "unique_founding_owner_workspace_name",
+      "bytes": 150,
+      "md5": "ddaa0fd7c989079cf029c6c8671ab8b7"
+    },
+    {
+      "version": "20261210054410",
+      "name": "restrict_organization_destructive_grants",
+      "bytes": 86,
+      "md5": "f498d5abb6f4decd74b6c8fc8ba8fa3e"
+    },
+    {
+      "version": "20261210054512",
+      "name": "restrict_public_table_destructive_client_grants",
+      "bytes": 93,
+      "md5": "447b02acc39a538ddde66bd8d7b65b6d"
+    },
+    {
+      "version": "20261210054620",
+      "name": "restrict_workspace_identity_and_billing_updates",
+      "bytes": 291,
+      "md5": "7673b7c074cc0fe91d57201eab92acd1"
+    },
+    {
+      "version": "20261210060321",
+      "name": "enforce_repair_order_vehicle_organization",
+      "bytes": 279,
+      "md5": "78fc0008f7ccaa473942574cd9c6da1c"
+    },
+    {
+      "version": "20261210060511",
+      "name": "enforce_estimate_and_auction_tenant_links",
+      "bytes": 1057,
+      "md5": "f13dfac27db509490794935221f752c4"
+    },
+    {
+      "version": "20261210060609",
+      "name": "enforce_towing_assignment_tenant_links",
+      "bytes": 678,
+      "md5": "378c33be69610ea49a54821679aa1c73"
+    },
+    {
+      "version": "20261210060700",
+      "name": "enforce_financial_tenant_links",
+      "bytes": 2455,
+      "md5": "264a87b92685a78a7c0b00caa1610664"
+    },
+    {
+      "version": "20261210060754",
+      "name": "enforce_ai_conversation_tenant_links",
+      "bytes": 928,
+      "md5": "1d8c2c22587f1daaa533dde9f95f7151"
+    },
+    {
+      "version": "20261210060848",
+      "name": "enforce_vehicle_history_and_privacy_tenant_links",
+      "bytes": 2309,
+      "md5": "be291376cfd80e1d21a4391e91aa232d"
+    },
+    {
+      "version": "20261210061217",
+      "name": "validate_adjusted_payment_balance",
+      "bytes": 1238,
+      "md5": "1bac3956e610f3b60ef1fbeb3f0c9765"
+    },
+    {
+      "version": "20261210061319",
+      "name": "reconcile_payment_ledger_with_adjusted_balance",
+      "bytes": 1396,
+      "md5": "dc4aada0bce6d46b96134fd8f4bae24e"
+    },
+    {
+      "version": "20261210061728",
+      "name": "guard_payment_reversal_limits",
+      "bytes": 1455,
+      "md5": "007d1300542e8acd257df61724bc78c0"
+    },
+    {
+      "version": "20261210061933",
+      "name": "protect_applied_adjustment_history",
+      "bytes": 578,
+      "md5": "2b02f1c95242b1aa0844ecba9a9acfb2"
+    },
+    {
+      "version": "20261210063802",
+      "name": "customer_progress_share_links",
+      "bytes": 4458,
+      "md5": "0f8daf2c266662cdb6b3340f912f87e7"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+create policy copilot_internal_user_message_only on public.ai_messages as restrictive for insert to authenticated with check (role = 'user' or exists (select 1 from public.ai_conversations c where c.id = ai_messages.conversation_id and c.organization_id = ai_messages.organization_id and c.direction <> 'internal'));

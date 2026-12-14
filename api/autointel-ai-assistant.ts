@@ -52,6 +52,9 @@ export default async function handler(req:any,res:any){
     const {data:authData,error:authError}=await db.auth.getUser(token);
     if(authError||!authData.user)return res.status(401).json({error:"Your session is invalid or expired. Please sign in again."});
     const user=authData.user;
+    const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if(!serviceKey)return res.status(503).json({error:"AI response storage is not configured."});
+    const responseWriter=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
     const body=req.body&&typeof req.body==="object"?req.body:JSON.parse(String(req.body||"{}"));
     const organizationId=typeof body.organizationId==="string"?body.organizationId:"";
     const question=typeof body.question==="string"?body.question.trim():"";
@@ -64,7 +67,9 @@ export default async function handler(req:any,res:any){
       .eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
     if(membershipError||!membership)return res.status(403).json({error:"You do not have access to this AutoIntel workspace."});
     const role=String(membership.role||"staff");
-    const organization=(membership.organizations as any)||{};
+    const relatedOrganization=membership.organizations as unknown;
+    const organization=(Array.isArray(relatedOrganization) ? relatedOrganization.length===1 ? relatedOrganization[0] : null : relatedOrganization) as {name?:string;organization_type?:string;subscription_enforcement_enabled?:boolean;is_founding_owner?:boolean} | null;
+    if(!organization||typeof organization.subscription_enforcement_enabled!=="boolean"||typeof organization.is_founding_owner!=="boolean")return res.status(403).json({error:"Could not verify workspace entitlement."});
     const isFoundingOwner=Boolean(organization.is_founding_owner);
     const orgName=organization.name||"your automotive business";
     const organizationType=String(organization.organization_type||"dealer");
@@ -97,7 +102,7 @@ export default async function handler(req:any,res:any){
       if(planResult.error||moduleResult.error)return res.status(500).json({error:"Could not verify your AI module subscriptions."});
       const now=Date.now(),valid=(row:any)=>!row.ends_at||new Date(row.ends_at).getTime()>now;
       if(!(planResult.data||[]).some(valid))return res.status(403).json({error:"An active AutoIntel platform plan is required to use the AI assistant."});
-      subscribedProducts=(moduleResult.data||[]).filter(valid).map((row:any)=>row.subscription_catalog?.product_code).filter(Boolean);
+      subscribedProducts=(moduleResult.data||[]).filter(valid).map((row:any)=>(Array.isArray(row.subscription_catalog)?row.subscription_catalog[0]:row.subscription_catalog)?.product_code).filter(Boolean);
     }
     const allowed=roleModules.filter(module=>{
       if(!configuredModules.includes(module))return false;
@@ -107,7 +112,7 @@ export default async function handler(req:any,res:any){
     if(!allowed.length)return res.status(403).json({error:"No AI-enabled modules are currently available for your role and subscription. Check your AI Copilot add-on and module access."});
 
     if(conversationId){
-      const {data:existing,error}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).maybeSingle();
+      const {data:existing,error}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).eq("created_by", user.id).eq("direction", "internal").maybeSingle();
       if(error||!existing)return res.status(404).json({error:"That conversation is unavailable in this workspace."});
     }else{
       const {data:created,error}=await db.from("ai_conversations").insert({organization_id:organizationId,channel:"web",direction:"internal",agent_type:"dealer_assistant",status:"open",subject:question.slice(0,100),created_by:user.id,metadata:{assistant:profile?.agent_name||"AutoIntel AI Assistant"}}).select("id").single();
@@ -184,7 +189,7 @@ ${JSON.stringify(snapshots).slice(0,24000)}`;
     const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":`Bearer ${oidcToken}`,"Content-Type":"application/json","X-Vercel-AI-App-Name":"AutoIntel AI"},body:JSON.stringify({model,messages:[{role:"system",content:systemPrompt},...history,{role:"user",content:question}],max_tokens:1600}),signal:AbortSignal.timeout(25000)});
     if(!response.ok){
       const detail=await response.text().catch(()=>"");console.error("AI Gateway error",response.status,detail.slice(0,500));
-      await db.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,request_status:"failed"});
+      await responseWriter.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,request_status:"failed"});
       if((response.status===402||response.status===403)&&/credit card|billing|credits/i.test(detail)){
         return res.status(503).json({error:"Vercel AI Gateway rejected the selected model for this team. Check the team's AI Gateway credit tier and model access, then try again.",conversationId});
       }
@@ -193,9 +198,12 @@ ${JSON.stringify(snapshots).slice(0,24000)}`;
     const result=await response.json(),answer=result?.choices?.[0]?.message?.content;
     if(typeof answer!=="string"||!answer.trim())return res.status(502).json({error:"The AI provider returned an empty response. Please try again."});
     const usage=result.usage||{};
-    const {error:saveError}=await db.from("ai_messages").insert({organization_id:organizationId,conversation_id:conversationId,role:"assistant",content:answer,usage:{model,prompt_tokens:usage.prompt_tokens||0,completion_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0}});
-    if(saveError)console.error("Could not persist assistant response",saveError.message);
-    await db.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,input_tokens:usage.prompt_tokens||0,output_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0,request_status:"success"});
+    const {data:stillAuthorized,error:authorizationError}=await db.from("ai_conversations").select("id").eq("id",conversationId).eq("organization_id",organizationId).eq("created_by", user.id).eq("direction", "internal").maybeSingle();
+    if(authorizationError||!stillAuthorized)return res.status(403).json({error:"Conversation access has changed."});
+
+    const {error:saveError}=await responseWriter.from("ai_messages").insert({organization_id:organizationId,conversation_id:conversationId,role:"assistant",content:answer,usage:{model,prompt_tokens:usage.prompt_tokens||0,completion_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0}});
+    if(saveError)return res.status(500).json({error:"Could not securely save the AI response."});
+    await responseWriter.from("ai_usage_events").insert({organization_id:organizationId,user_id:user.id,conversation_id:conversationId,model,input_tokens:usage.prompt_tokens||0,output_tokens:usage.completion_tokens||0,total_tokens:usage.total_tokens||0,request_status:"success"});
     return res.status(200).json({answer,conversationId,model,usage:{inputTokens:usage.prompt_tokens||0,outputTokens:usage.completion_tokens||0}});
   }catch(error){
     console.error("AutoIntel AI request failed",error);

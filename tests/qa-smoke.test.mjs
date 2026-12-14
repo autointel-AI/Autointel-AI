@@ -70,9 +70,13 @@ test("owner can add isolated company workspaces that share one original 30-day t
   assert.match(app, /\+ Add company workspace/);
   assert.match(app, /availableWorkspaces\.length>1\?availableWorkspaces:\[\]/);
   assert.match(app, /shares the owner account’s original 30-day trial/);
-  assert.match(endpoint, /organizations!inner\(created_by\)/);
+  assert.match(endpoint, /organizations!inner\(created_by,is_founding_owner\)/);
   assert.match(endpoint, /membership\.role === "owner"/);
-  assert.match(endpoint, /membership\.organizations\?\.\[0\]\?\.created_by === user\.id/);
+  assert.match(endpoint, /Array\.isArray\(membership\.organizations\)/);
+  assert.match(endpoint, /workspace\?\.created_by === user\.id && workspace\?\.is_founding_owner === true/);
+  assert.match(endpoint, /is_founding_owner: isFoundingOwner/);
+  const founderMigration = await read("../supabase/migrations/20261210034738_exempt_founding_owner_from_workspace_trial.sql");
+  assert.match(founderMigration, /IF v_founding_owner IS TRUE THEN\s+RETURN NEW;/);
   assert.match(endpoint, /Only the owner of all existing company workspaces can add another company/);
   assert.match(migration, /ON CONFLICT \(user_id\) DO NOTHING/);
   assert.match(migration, /make_interval\(days => v_trial_days\)/);
