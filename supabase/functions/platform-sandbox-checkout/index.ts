@@ -19,10 +19,11 @@ Deno.serve(async (req) => {
     const db = createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
     const auth = await db.auth.getUser(token.slice(7));
     if (auth.error || !auth.data.user) return reply({error:"Sign in required"},401);
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return reply({error:"Invalid request"},400);
     const orgId = body.organization_id, plan = body.plan, interval = body.interval;
     const key = initialPlatformCheckoutKey("test",orgId);
-    if (!key || !["starter","professional","business"].includes(plan) || !["monthly","annual"].includes(interval)) return reply({error:"Invalid selection"},400);
+    if (!key || typeof plan !== "string" || typeof interval !== "string" || !["starter","professional","business"].includes(plan) || !["monthly","annual"].includes(interval)) return reply({error:"Invalid selection"},400);
     const member = await db.from("organization_memberships").select("role").eq("organization_id",orgId).eq("user_id",auth.data.user.id).maybeSingle();
     if (member.error || member.data?.role !== "owner") return reply({error:"Owner access required"},403);
     const org = await db.from("organizations").select("created_by,is_founding_owner,subscription_enforcement_enabled").eq("id",orgId).single();
