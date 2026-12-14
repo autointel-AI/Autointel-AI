@@ -1,5 +1,5 @@
 const nodeTest = typeof Deno === "undefined" ? (await import("node:test")).test : undefined;
-function test(name: string, fn: () => void): void {
+function test(name: string, fn: () => void | Promise<void>): void {
   if (typeof Deno !== "undefined") Deno.test(name, fn);
   else if (nodeTest) nodeTest(name, fn);
   else throw new Error("No test runner available");
@@ -22,4 +22,34 @@ test("checkout preserves original claim and stable workspace key",()=>{
  if(buildSandboxCheckout({...input,trialEndSeconds:now+1})!==null) throw new Error("Early charge");
  if(initialPlatformCheckoutKey("test",id)!==initialPlatformCheckoutKey("test",id.toUpperCase())) throw new Error("Unstable key");
  if(initialPlatformCheckoutKey("live",id)!==null) throw new Error("Live key allowed");
+});
+
+import { executeReservedCheckout } from "./platform-checkout-execution.ts";
+
+test("reserved checkout fails closed on ambiguous provider and persistence outcomes", async () => {
+ const org = "abcdefab-1234-1234-1234-123456789abc";
+ const session = {id:"cs_test_abc123",livemode:false,mode:"subscription",status:"open",url:"https://checkout.stripe.com/c/pay/cs_test_abc123",metadata:{autointel_organization_id:org}};
+ let creates=0, retrieves=0, persists=0;
+ const deps = {
+   reserve: async () => ({inserted:true,state:"reserved",sessionId:null as string | null}),
+   create: async () => {creates++; return session;},
+   retrieve: async () => {retrieves++; return session;},
+   persist: async () => {persists++; return true;}
+ };
+ const run = (overrides: Partial<typeof deps> = {}) => executeReservedCheckout(org,new URLSearchParams(),"test-key",{...deps,...overrides});
+ const expect = (actual: unknown, expected: unknown) => {if(actual!==expected) throw new Error("Unexpected checkout result: "+actual+" expected "+expected);};
+ expect((await run()).status,"ready");
+ expect(creates,1); expect(persists,1);
+ expect((await run({reserve:async()=>({inserted:false,state:"reserved",sessionId:null})})).status,"reconcile");
+ expect(creates,1);
+ expect((await run({reserve:async()=>({inserted:false,state:"session_created",sessionId:session.id})})).status,"ready");
+ expect(retrieves,1); expect(creates,1); expect(persists,1);
+ expect((await run({reserve:async()=>({inserted:false,state:"completed",sessionId:session.id})})).status,"already_subscribed");
+ expect((await run({create:async()=>{throw new Error("ambiguous timeout");}})).status,"reconcile");
+ expect((await run({persist:async()=>false})).status,"reconcile");
+ expect((await run({create:async()=>({...session,livemode:true})})).status,"reconcile");
+ expect((await run({create:async()=>({...session,metadata:{autointel_organization_id:"other"}})})).status,"reconcile");
+ expect((await run({create:async()=>({...session,url:"https://checkout.stripe.com.evil.example/pay"})})).status,"reconcile");
+ expect((await run({reserve:async()=>({inserted:false,state:"session_created",sessionId:"cs_test_other"})})).status,"reconcile");
+ expect(persists,1);
 });
