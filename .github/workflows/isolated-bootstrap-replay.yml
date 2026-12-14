@@ -1,0 +1,112 @@
+name: Isolated clean schema candidate
+on:
+  push:
+    branches: [qa/isolated-bootstrap-replay]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Supabase CLI
+        run: npm install --prefix "$RUNNER_TEMP/bootstrap-cli" supabase@2.72.7
+      - name: Start disposable local database
+        run: |
+          mkdir -p "$RUNNER_TEMP/bootstrap-local"
+          cd "$RUNNER_TEMP/bootstrap-local"
+          "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" init
+          "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" start
+      - name: Generate rollback-only schema candidate
+        run: python3 scripts/generate-clean-schema-candidate.py > "$RUNNER_TEMP/clean-schema.sql"
+      - name: Verify candidate on disposable database
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/clean-schema.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+      - name: Verify rollback-only production review artifact
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          python3 scripts/generate-clean-schema-candidate.py --production-review > "$RUNNER_TEMP/production-review.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/production-review.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+          sha256sum "$RUNNER_TEMP/production-review.sql"
+          sed '$s/^ROLLBACK;$/COMMIT;/' "$RUNNER_TEMP/production-review.sql" > "$RUNNER_TEMP/production-install.sql"
+          sha256sum "$RUNNER_TEMP/production-install.sql"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reviewed-production-sql
+          path: |
+            ${{ runner.temp }}/production-review.sql
+            ${{ runner.temp }}/production-install.sql
+          if-no-files-found: error
+      - name: Persistent disposable installation
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+          python3 scripts/generate-clean-schema-candidate.py --disposable-ci > "$RUNNER_TEMP/persistent-schema.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/production-install.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; CREATE SCHEMA public AUTHORIZATION pg_database_owner; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; COMMIT;"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/persistent-schema.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
+      - name: Verify exact column and constraint parity
+        run: python3 scripts/verify-clean-structure-parity.py
+      - name: Verify exact RLS policy parity
+        run: python3 scripts/verify-clean-policy-parity.py
+      - name: Verify exact application grant parity
+        run: python3 scripts/verify-clean-grant-parity.py
+      - name: Verify application function parity
+        run: python3 scripts/verify-clean-function-parity.py
+      - name: Verify indexes triggers and views
+        run: python3 scripts/verify-clean-object-parity.py
+      - name: Verify authenticated tenant isolation
+        run: |
+          export PGPASSWORD=postgres
+          psql postgresql://postgres@127.0.0.1:54322/postgres -X -v ON_ERROR_STOP=1 -f scripts/verify-clean-tenant-isolation.sql
+      - name: Rehearse disposable schema recovery
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          pg_dump "$db" --schema=public --schema=private --schema-only --format=custom --file="$RUNNER_TEMP/recovery.dump"
+          pg_restore --list "$RUNNER_TEMP/recovery.dump" > "$RUNNER_TEMP/recovery-inventory.txt"
+          test -s "$RUNNER_TEMP/recovery-inventory.txt"
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; ROLLBACK;"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
+          echo "Schema backup archive created and destructive rollback verified; full restore remains separate."
+      - name: Rehearse full clean recovery from reviewed generator
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 0
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; CREATE SCHEMA public AUTHORIZATION pg_database_owner; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; COMMIT;"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/persistent-schema.sql"
+          python3 scripts/verify-clean-structure-parity.py
+          python3 scripts/verify-clean-policy-parity.py
+          python3 scripts/verify-clean-grant-parity.py
+          python3 scripts/verify-clean-function-parity.py
+          python3 scripts/verify-clean-object-parity.py
+          psql "$db" -X -v ON_ERROR_STOP=1 -f scripts/verify-clean-tenant-isolation.sql
+      - name: Verify production catalog seed and repeatability
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          python3 scripts/generate-production-catalog-seed.py > "$RUNNER_TEMP/catalog-seed.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/catalog-seed.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/catalog-seed.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_plans where trial_days=30")" = 4
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog")" = 21
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog where stripe_monthly_price_id is not null or stripe_annual_price_id is not null")" = 0
+      - name: Stop disposable database
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/bootstrap-local" || exit 0
+          "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" stop --no-backup

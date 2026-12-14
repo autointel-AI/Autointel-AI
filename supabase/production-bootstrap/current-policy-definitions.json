@@ -1,0 +1,3442 @@
+[
+  {
+    "schemaname": "public",
+    "tablename": "activity_events",
+    "policyname": "Organization members can append activity events",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((actor_user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = activity_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "activity_events",
+    "policyname": "Organization members can view activity events",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = activity_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_action_approvals",
+    "policyname": "Organization admins can review AI actions",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.is_org_admin(organization_id)",
+    "with_check": "private.is_org_admin(organization_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_action_approvals",
+    "policyname": "Organization members can request AI actions",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((requested_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ai_action_approvals.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_action_approvals",
+    "policyname": "Requesters and admins can view AI action approvals",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((requested_by = ( SELECT auth.uid() AS uid)) OR private.is_org_admin(organization_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_agent_profiles",
+    "policyname": "Organization admins manage AI agent profile",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.is_org_admin(organization_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_agent_profiles",
+    "policyname": "Organization admins update AI agent profile",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.is_org_admin(organization_id)",
+    "with_check": "private.is_org_admin(organization_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_agent_profiles",
+    "policyname": "Organization members can view AI agent profile",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ai_agent_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_conversations",
+    "policyname": "Organization members can create AI conversations",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ai_conversations.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_conversations",
+    "policyname": "Organization members can update AI conversations",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ai_conversations.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ai_conversations.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_conversations",
+    "policyname": "Organization members can view AI conversations",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ai_conversations.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_conversations",
+    "policyname": "copilot_private_conversations_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((direction IS DISTINCT FROM 'internal'::text) OR (created_by = ( SELECT auth.uid() AS uid)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_conversations",
+    "policyname": "copilot_private_conversations_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((direction IS DISTINCT FROM 'internal'::text) OR (created_by = ( SELECT auth.uid() AS uid)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_conversations",
+    "policyname": "copilot_private_conversations_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((direction IS DISTINCT FROM 'internal'::text) OR (created_by = ( SELECT auth.uid() AS uid)))",
+    "with_check": "((direction IS DISTINCT FROM 'internal'::text) OR (created_by = ( SELECT auth.uid() AS uid)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_messages",
+    "policyname": "Organization members can add AI messages",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ai_messages.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))) AND (EXISTS ( SELECT 1\n   FROM ai_conversations c\n  WHERE ((c.id = ai_messages.conversation_id) AND (c.organization_id = ai_messages.organization_id)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_messages",
+    "policyname": "Organization members can view AI messages",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ai_messages.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_messages",
+    "policyname": "copilot_internal_user_message_only",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((role = 'user'::text) OR (EXISTS ( SELECT 1\n   FROM ai_conversations c\n  WHERE ((c.id = ai_messages.conversation_id) AND (c.organization_id = ai_messages.organization_id) AND (c.direction <> 'internal'::text)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_messages",
+    "policyname": "copilot_private_messages_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM ai_conversations c\n  WHERE ((c.id = ai_messages.conversation_id) AND (c.organization_id = ai_messages.organization_id))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_messages",
+    "policyname": "copilot_private_messages_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM ai_conversations c\n  WHERE ((c.id = ai_messages.conversation_id) AND (c.organization_id = ai_messages.organization_id))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_events",
+    "policyname": "Users and organization admins can view AI usage",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.is_org_admin(organization_id) OR ((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ai_usage_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_events",
+    "policyname": "Users can log their own AI usage",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ai_usage_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_adjustments",
+    "policyname": "ar_ap_adjustments_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_adjustments.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) OR ((status = 'applied'::text) AND private.is_customer_portal_document(organization_id, document_id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_adjustments",
+    "policyname": "ar_ap_adjustments_owner_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_adjustments.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_adjustments",
+    "policyname": "ar_ap_adjustments_owner_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_adjustments.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_adjustments.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_documents",
+    "policyname": "AR AP document branch scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_documents",
+    "policyname": "AR AP document branch scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (NOT (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_documents.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))) OR (EXISTS ( SELECT 1\n   FROM customer_portal_access a\n  WHERE ((a.organization_id = ar_ap_documents.organization_id) AND (a.customer_id = ar_ap_documents.customer_id) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_documents",
+    "policyname": "AR AP document branch scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_documents",
+    "policyname": "Owners and admins can create AR AP documents",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_documents.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_documents",
+    "policyname": "Owners and admins can update AR AP documents",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_documents.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_documents.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_documents",
+    "policyname": "ar_ap_documents_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_documents.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) OR ((direction = 'receivable'::text) AND (customer_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM customer_portal_access a\n  WHERE ((a.organization_id = ar_ap_documents.organization_id) AND (a.customer_id = ar_ap_documents.customer_id) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_documents",
+    "policyname": "employee_branch_scope_gate_ar_ap_documents_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_documents",
+    "policyname": "employee_branch_scope_gate_ar_ap_documents_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_documents",
+    "policyname": "employee_branch_scope_gate_ar_ap_documents_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_branch_access(organization_id, branch_id, NULL::text) OR ((direction = 'receivable'::text) AND private.is_customer_portal_customer(organization_id, customer_id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_documents",
+    "policyname": "employee_branch_scope_gate_ar_ap_documents_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payment_links",
+    "policyname": "ar_ap_payment_links_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_payment_links.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) OR ((status = 'active'::text) AND (EXISTS ( SELECT 1\n   FROM (ar_ap_documents d\n     JOIN customer_portal_access a ON (((a.organization_id = d.organization_id) AND (a.customer_id = d.customer_id))))\n  WHERE ((d.id = ar_ap_payment_links.document_id) AND (d.organization_id = ar_ap_payment_links.organization_id) AND (d.direction = 'receivable'::text) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payment_links",
+    "policyname": "ar_ap_payment_links_owner_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_payment_links.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payment_links",
+    "policyname": "ar_ap_payment_links_owner_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_payment_links.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_payment_links.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payment_links",
+    "policyname": "employee_branch_scope_gate_ar_ap_payment_links_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM ar_ap_documents d\n  WHERE ((d.id = ar_ap_payment_links.document_id) AND (d.organization_id = ar_ap_payment_links.organization_id) AND private.has_org_branch_access(d.organization_id, d.branch_id, NULL::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payment_links",
+    "policyname": "employee_branch_scope_gate_ar_ap_payment_links_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM ar_ap_documents d\n  WHERE ((d.id = ar_ap_payment_links.document_id) AND (d.organization_id = ar_ap_payment_links.organization_id) AND private.has_org_branch_access(d.organization_id, d.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payment_links",
+    "policyname": "employee_branch_scope_gate_ar_ap_payment_links_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM ar_ap_documents d\n  WHERE ((d.id = ar_ap_payment_links.document_id) AND (d.organization_id = ar_ap_payment_links.organization_id) AND private.has_org_branch_access(d.organization_id, d.branch_id, NULL::text)))) OR private.is_customer_portal_document(organization_id, document_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payment_links",
+    "policyname": "employee_branch_scope_gate_ar_ap_payment_links_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM ar_ap_documents d\n  WHERE ((d.id = ar_ap_payment_links.document_id) AND (d.organization_id = ar_ap_payment_links.organization_id) AND private.has_org_branch_access(d.organization_id, d.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM ar_ap_documents d\n  WHERE ((d.id = ar_ap_payment_links.document_id) AND (d.organization_id = ar_ap_payment_links.organization_id) AND private.has_org_branch_access(d.organization_id, d.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payments",
+    "policyname": "Owners and admins can record AR AP payments",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_payments.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payments",
+    "policyname": "ar_ap_payments_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_payments.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) OR (EXISTS ( SELECT 1\n   FROM (ar_ap_documents d\n     JOIN customer_portal_access a ON (((a.organization_id = d.organization_id) AND (a.customer_id = d.customer_id))))\n  WHERE ((d.id = ar_ap_payments.document_id) AND (d.organization_id = ar_ap_payments.organization_id) AND (d.direction = 'receivable'::text) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payments",
+    "policyname": "employee_branch_scope_gate_ar_ap_payments_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM ar_ap_documents d\n  WHERE ((d.id = ar_ap_payments.document_id) AND (d.organization_id = ar_ap_payments.organization_id) AND private.has_org_branch_access(d.organization_id, d.branch_id, NULL::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payments",
+    "policyname": "employee_branch_scope_gate_ar_ap_payments_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM ar_ap_documents d\n  WHERE ((d.id = ar_ap_payments.document_id) AND (d.organization_id = ar_ap_payments.organization_id) AND private.has_org_branch_access(d.organization_id, d.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payments",
+    "policyname": "employee_branch_scope_gate_ar_ap_payments_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM ar_ap_documents d\n  WHERE ((d.id = ar_ap_payments.document_id) AND (d.organization_id = ar_ap_payments.organization_id) AND private.has_org_branch_access(d.organization_id, d.branch_id, NULL::text)))) OR private.is_customer_portal_document(organization_id, document_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payments",
+    "policyname": "employee_branch_scope_gate_ar_ap_payments_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM ar_ap_documents d\n  WHERE ((d.id = ar_ap_payments.document_id) AND (d.organization_id = ar_ap_payments.organization_id) AND private.has_org_branch_access(d.organization_id, d.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM ar_ap_documents d\n  WHERE ((d.id = ar_ap_payments.document_id) AND (d.organization_id = ar_ap_payments.organization_id) AND private.has_org_branch_access(d.organization_id, d.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payments",
+    "policyname": "member_permission_gate_ar_ap_payments_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_permission(organization_id, 'financials'::text)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payments",
+    "policyname": "member_permission_gate_ar_ap_payments_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_permission(organization_id, 'financials'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payments",
+    "policyname": "member_permission_gate_ar_ap_payments_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_permission(organization_id, 'financials'::text) OR private.is_customer_portal_document(organization_id, document_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_payments",
+    "policyname": "member_permission_gate_ar_ap_payments_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_permission(organization_id, 'financials'::text)",
+    "with_check": "private.has_org_permission(organization_id, 'financials'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_recurring_bills",
+    "policyname": "AR AP recurring bill branch scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_recurring_bills",
+    "policyname": "AR AP recurring bill branch scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_recurring_bills",
+    "policyname": "AR AP recurring bill branch scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_recurring_bills",
+    "policyname": "ar_ap_recurring_bills_owner_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_recurring_bills.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_recurring_bills",
+    "policyname": "ar_ap_recurring_bills_owner_admin_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_recurring_bills.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_recurring_bills",
+    "policyname": "ar_ap_recurring_bills_owner_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_recurring_bills.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_recurring_bills.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_recurring_bills",
+    "policyname": "employee_branch_scope_gate_ar_ap_recurring_bills",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_reminder_events",
+    "policyname": "ar_ap_reminder_events_owner_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_reminder_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_reminder_events",
+    "policyname": "ar_ap_reminder_events_owner_admin_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_reminder_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_reminder_events",
+    "policyname": "ar_ap_reminder_events_owner_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_reminder_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_reminder_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_vendor_approvals",
+    "policyname": "ar_ap_vendor_approvals_owner_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_vendor_approvals.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_vendor_approvals",
+    "policyname": "ar_ap_vendor_approvals_owner_admin_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_vendor_approvals.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ar_ap_vendor_approvals",
+    "policyname": "ar_ap_vendor_approvals_owner_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_vendor_approvals.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = ar_ap_vendor_approvals.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "billing_customer_profiles",
+    "policyname": "Org admins can view billing customer profile",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "private.is_org_admin(organization_id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "billing_payment_records",
+    "policyname": "Org admins can view payment history",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "private.is_org_admin(organization_id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "billing_webhook_events",
+    "policyname": "billing_webhook_events_deny_client_access",
+    "permissive": "PERMISSIVE",
+    "roles": "{anon,authenticated}",
+    "cmd": "ALL",
+    "qual": "false",
+    "with_check": "false"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Assignees and admins can update business tasks",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((assigned_to = ( SELECT auth.uid() AS uid)) OR private.is_org_admin(organization_id))",
+    "with_check": "((assigned_to = ( SELECT auth.uid() AS uid)) OR private.is_org_admin(organization_id))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Branch department scope delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = business_tasks.organization_id) AND (bm.branch_id = business_tasks.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND ((COALESCE(bm.department, 'general'::text) = 'general'::text) OR (bm.department = business_tasks.department) OR ((bm.department = 'towing'::text) AND (business_tasks.department = 'tow'::text)) OR ((bm.department = 'transportation'::text) AND (business_tasks.department = 'transport'::text)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Branch department scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = business_tasks.organization_id) AND (bm.branch_id = business_tasks.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND ((COALESCE(bm.department, 'general'::text) = 'general'::text) OR (bm.department = business_tasks.department) OR ((bm.department = 'towing'::text) AND (business_tasks.department = 'tow'::text)) OR ((bm.department = 'transportation'::text) AND (business_tasks.department = 'transport'::text)))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Branch department scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = business_tasks.organization_id) AND (bm.branch_id = business_tasks.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND ((COALESCE(bm.department, 'general'::text) = 'general'::text) OR (bm.department = business_tasks.department) OR ((bm.department = 'towing'::text) AND (business_tasks.department = 'tow'::text)) OR ((bm.department = 'transportation'::text) AND (business_tasks.department = 'transport'::text)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Branch department scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = business_tasks.organization_id) AND (bm.branch_id = business_tasks.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND ((COALESCE(bm.department, 'general'::text) = 'general'::text) OR (bm.department = business_tasks.department) OR ((bm.department = 'towing'::text) AND (business_tasks.department = 'tow'::text)) OR ((bm.department = 'transportation'::text) AND (business_tasks.department = 'transport'::text)))))))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = business_tasks.organization_id) AND (bm.branch_id = business_tasks.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND ((COALESCE(bm.department, 'general'::text) = 'general'::text) OR (bm.department = business_tasks.department) OR ((bm.department = 'towing'::text) AND (business_tasks.department = 'tow'::text)) OR ((bm.department = 'transportation'::text) AND (business_tasks.department = 'transport'::text)))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Branch scope delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = business_tasks.organization_id) AND (bm.branch_id = business_tasks.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Branch scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = business_tasks.organization_id) AND (bm.branch_id = business_tasks.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Branch scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = business_tasks.organization_id) AND (bm.branch_id = business_tasks.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))) OR (NOT (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = business_tasks.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Branch scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = business_tasks.organization_id) AND (bm.branch_id = business_tasks.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = business_tasks.organization_id) AND (bm.branch_id = business_tasks.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Organization members can create business tasks",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = business_tasks.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "Organization members can view business tasks",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = business_tasks.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "business_tasks",
+    "policyname": "employee_branch_scope_gate_business_tasks",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, department)",
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, department)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "collision_estimates",
+    "policyname": "collision estimates authorized roles can delete",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = collision_estimates.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "collision_estimates",
+    "policyname": "collision estimates authorized roles can insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = collision_estimates.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'body_shop'::text, 'technician'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "collision_estimates",
+    "policyname": "collision estimates authorized roles can update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = collision_estimates.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'body_shop'::text, 'technician'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = collision_estimates.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'body_shop'::text, 'technician'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "collision_estimates",
+    "policyname": "collision estimates members can view",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = collision_estimates.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "collision_estimates",
+    "policyname": "member_permission_gate_collision_estimates",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_permission(organization_id, 'collision'::text)",
+    "with_check": "private.has_org_permission(organization_id, 'collision'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "collision_estimates",
+    "policyname": "module_entitlement_gate_collision_estimates",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['collision_suite'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['collision_suite'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customer_email_consent_events",
+    "policyname": "customer_email_consent_events_owner_admin_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customer_email_consent_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customer_portal_access",
+    "policyname": "customer_portal_access_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((granted_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customer_portal_access.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customer_portal_access",
+    "policyname": "customer_portal_access_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customer_portal_access.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customer_portal_access.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customer_portal_access",
+    "policyname": "customer_portal_access_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.is_org_admin(organization_id) OR (user_id = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customer_portal_access.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customer_portal_actions",
+    "policyname": "customer_portal_actions_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customer_portal_actions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customer_portal_actions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customer_portal_actions",
+    "policyname": "customer_portal_actions_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customer_portal_actions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) OR (EXISTS ( SELECT 1\n   FROM customer_portal_access a\n  WHERE ((a.organization_id = customer_portal_actions.organization_id) AND (a.customer_id = customer_portal_actions.customer_id) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customer_portal_actions",
+    "policyname": "customer_portal_actions_customer_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM customer_portal_access a\n  WHERE ((a.organization_id = customer_portal_actions.organization_id) AND (a.customer_id = customer_portal_actions.customer_id) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active))) AND ((estimate_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM repair_estimates e\n  WHERE ((e.id = customer_portal_actions.estimate_id) AND (e.organization_id = customer_portal_actions.organization_id) AND (e.customer_id = customer_portal_actions.customer_id))))) AND ((vehicle_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = customer_portal_actions.vehicle_id) AND (v.organization_id = customer_portal_actions.organization_id) AND (v.customer_id = customer_portal_actions.customer_id))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customer_repair_updates",
+    "policyname": "customer_repair_updates_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(private.is_org_admin(organization_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM repair_orders ro\n  WHERE ((ro.id = customer_repair_updates.repair_order_id) AND (ro.organization_id = customer_repair_updates.organization_id) AND (ro.customer_id = customer_repair_updates.customer_id)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customer_repair_updates",
+    "policyname": "customer_repair_updates_scoped_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.is_org_admin(organization_id) OR (private.is_customer_portal_customer(organization_id, customer_id) AND (EXISTS ( SELECT 1\n   FROM repair_orders ro\n  WHERE ((ro.id = customer_repair_updates.repair_order_id) AND (ro.organization_id = customer_repair_updates.organization_id) AND (ro.customer_id = customer_repair_updates.customer_id))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customers",
+    "policyname": "Authorized staff can create customers",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customers.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'staff'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customers",
+    "policyname": "Authorized staff can update customers",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customers.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'staff'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customers.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'staff'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customers",
+    "policyname": "customers_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = customers.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))) OR (EXISTS ( SELECT 1\n   FROM customer_portal_access a\n  WHERE ((a.organization_id = customers.organization_id) AND (a.customer_id = customers.id) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customers",
+    "policyname": "member_permission_gate_customers_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_permission(organization_id, 'customers'::text)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customers",
+    "policyname": "member_permission_gate_customers_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_permission(organization_id, 'customers'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customers",
+    "policyname": "member_permission_gate_customers_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_permission(organization_id, 'customers'::text) OR private.is_customer_portal_customer(organization_id, id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "customers",
+    "policyname": "member_permission_gate_customers_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_permission(organization_id, 'customers'::text)",
+    "with_check": "private.has_org_permission(organization_id, 'customers'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "dealer_auction_connections",
+    "policyname": "Auction connection members can view their organization",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = dealer_auction_connections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "dealer_auction_connections",
+    "policyname": "Auction owners and admins can request connections",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((status = 'requested'::text) AND (requested_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = dealer_auction_connections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "dealer_auction_connections",
+    "policyname": "Auction owners and admins can update connection preferences",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((status = ANY (ARRAY['requested'::text, 'connected'::text])) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = dealer_auction_connections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))",
+    "with_check": "((status = ANY (ARRAY['requested'::text, 'connected'::text])) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = dealer_auction_connections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "dealer_auction_inventory",
+    "policyname": "Auction inventory members can view their organization",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = dealer_auction_inventory.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "dealer_provider_connections",
+    "policyname": "Organization members can view provider connection status",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = dealer_provider_connections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "dealer_provider_connections",
+    "policyname": "Organization owners and admins can request provider connections",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((status = 'requested'::text) AND (created_by = ( SELECT auth.uid() AS uid)) AND (updated_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = dealer_provider_connections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "dealer_provider_connections",
+    "policyname": "Organization owners and admins can update pending provider requ",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((status = 'requested'::text) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = dealer_provider_connections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))",
+    "with_check": "((status = 'requested'::text) AND (updated_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = dealer_provider_connections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "employee_time_breaks",
+    "policyname": "Employees admins and branch managers view time breaks",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM employee_time_entries e\n  WHERE ((e.id = employee_time_breaks.time_entry_id) AND (e.organization_id = employee_time_breaks.organization_id) AND ((e.user_id = ( SELECT auth.uid() AS uid)) OR private.is_org_admin(e.organization_id) OR ((e.branch_id IS NOT NULL) AND private.is_branch_manager(e.organization_id, e.branch_id))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "employee_time_breaks",
+    "policyname": "Employees end own breaks",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM employee_time_entries e\n  WHERE ((e.id = employee_time_breaks.time_entry_id) AND (e.organization_id = employee_time_breaks.organization_id) AND (e.user_id = ( SELECT auth.uid() AS uid)) AND (e.clocked_out_at IS NULL))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM employee_time_entries e\n  WHERE ((e.id = employee_time_breaks.time_entry_id) AND (e.organization_id = employee_time_breaks.organization_id) AND (e.user_id = ( SELECT auth.uid() AS uid)) AND (e.clocked_out_at IS NULL))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "employee_time_breaks",
+    "policyname": "Employees start own breaks",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM employee_time_entries e\n  WHERE ((e.id = employee_time_breaks.time_entry_id) AND (e.organization_id = employee_time_breaks.organization_id) AND (e.user_id = ( SELECT auth.uid() AS uid)) AND (e.clocked_out_at IS NULL))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "employee_time_entries",
+    "policyname": "Employees admins and branch managers view time entries",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_org_admin(organization_id) OR ((branch_id IS NOT NULL) AND private.is_branch_manager(organization_id, branch_id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "employee_time_entries",
+    "policyname": "Employees and admins update time entries",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(((user_id = ( SELECT auth.uid() AS uid)) AND (clocked_out_at IS NULL)) OR private.is_org_admin(organization_id))",
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_org_admin(organization_id))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "employee_time_entries",
+    "policyname": "Employees clock in for themselves",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = employee_time_entries.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))) AND ((branch_id IS NULL) OR ((EXISTS ( SELECT 1\n   FROM organization_branches b\n  WHERE ((b.id = employee_time_entries.branch_id) AND (b.organization_id = employee_time_entries.organization_id) AND b.is_active))) AND (private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = employee_time_entries.organization_id) AND (bm.branch_id = employee_time_entries.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND ((COALESCE(bm.department, 'general'::text) = 'general'::text) OR (bm.department = employee_time_entries.department) OR ((bm.department = 'towing'::text) AND (employee_time_entries.department = 'tow'::text)) OR ((bm.department = 'transportation'::text) AND (employee_time_entries.department = 'transport'::text))))))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "employee_time_entry_audit",
+    "policyname": "Employees admins and branch managers view time audit",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM employee_time_entries e\n  WHERE ((e.id = employee_time_entry_audit.time_entry_id) AND (e.organization_id = employee_time_entry_audit.organization_id) AND ((e.user_id = ( SELECT auth.uid() AS uid)) OR private.is_org_admin(e.organization_id) OR ((e.branch_id IS NOT NULL) AND private.is_branch_manager(e.organization_id, e.branch_id))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "financial_transactions",
+    "policyname": "Branch scope delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = financial_transactions.organization_id) AND (bm.branch_id = financial_transactions.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "financial_transactions",
+    "policyname": "Branch scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = financial_transactions.organization_id) AND (bm.branch_id = financial_transactions.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "financial_transactions",
+    "policyname": "Branch scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = financial_transactions.organization_id) AND (bm.branch_id = financial_transactions.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))) OR (NOT (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = financial_transactions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "financial_transactions",
+    "policyname": "Branch scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = financial_transactions.organization_id) AND (bm.branch_id = financial_transactions.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = financial_transactions.organization_id) AND (bm.branch_id = financial_transactions.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "financial_transactions",
+    "policyname": "Owners and admins can create organization financial transaction",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = financial_transactions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "financial_transactions",
+    "policyname": "Owners and admins can view organization financial transactions",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = financial_transactions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "financial_transactions",
+    "policyname": "Owners and admins can void organization financial transactions",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = financial_transactions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = financial_transactions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "financial_transactions",
+    "policyname": "employee_branch_scope_gate_financial_transactions",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "follow_up_schedules",
+    "policyname": "follow_up_schedules_admin_delete",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.is_org_admin(organization_id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "follow_up_schedules",
+    "policyname": "follow_up_schedules_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.is_org_admin(organization_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "follow_up_schedules",
+    "policyname": "follow_up_schedules_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.is_org_admin(organization_id)",
+    "with_check": "private.is_org_admin(organization_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "follow_up_schedules",
+    "policyname": "follow_up_schedules_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = follow_up_schedules.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "network_provider_profiles",
+    "policyname": "Network providers are visible to members or verified listings",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = network_provider_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))) OR ((is_listed = true) AND (verification_status = 'verified'::text)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "network_provider_profiles",
+    "policyname": "Organization owners and admins register network providers",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (verification_status = 'pending'::text) AND (is_listed = false) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = network_provider_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "network_provider_profiles",
+    "policyname": "Organization owners and admins update their network provider pr",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = network_provider_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = network_provider_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_branch_memberships",
+    "policyname": "Admins create branch assignments",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(private.is_org_admin(organization_id) AND ((assigned_by IS NULL) OR (assigned_by = ( SELECT auth.uid() AS uid))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_branch_memberships",
+    "policyname": "Admins delete branch assignments",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.is_org_admin(organization_id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_branch_memberships",
+    "policyname": "Admins update branch assignments",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.is_org_admin(organization_id)",
+    "with_check": "private.is_org_admin(organization_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_branch_memberships",
+    "policyname": "Members view own branch assignments",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_org_admin(organization_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_branches",
+    "policyname": "Workspace admins create organization branches",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(private.is_org_admin(organization_id) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_branches",
+    "policyname": "Workspace admins update organization branches",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.is_org_admin(organization_id)",
+    "with_check": "(private.is_org_admin(organization_id) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_branches",
+    "policyname": "Workspace members view organization branches",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.is_org_owner(organization_id) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = organization_branches.organization_id) AND (bm.branch_id = organization_branches.id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_branches",
+    "policyname": "Workspace owners delete organization branches",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.is_org_owner(organization_id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_employee_invites",
+    "policyname": "Org admins view employee invites",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "private.is_org_admin(organization_id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_member_permissions",
+    "policyname": "Members can read their own permission profile",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR private.is_org_admin(organization_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_memberships",
+    "policyname": "Org admins update team roles",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(private.is_org_admin(organization_id) AND (role <> 'owner'::text))",
+    "with_check": "(private.is_org_admin(organization_id) AND (role <> 'owner'::text) AND ((role <> 'admin'::text) OR private.is_org_owner(organization_id)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_memberships",
+    "policyname": "Org owners remove team members",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(private.is_org_owner(organization_id) AND (user_id <> ( SELECT auth.uid() AS uid)) AND (role <> 'owner'::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_memberships",
+    "policyname": "organization creator can add themselves as owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (role = 'owner'::text) AND private.is_org_creator_for_membership(organization_id))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_memberships",
+    "policyname": "organization_memberships_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.is_org_admin(organization_id) OR (user_id = ( SELECT auth.uid() AS uid)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_plan_subscriptions",
+    "policyname": "organization_plan_subscriptions_admin_delete",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.is_platform_admin()",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_plan_subscriptions",
+    "policyname": "organization_plan_subscriptions_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.is_platform_admin()"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_plan_subscriptions",
+    "policyname": "organization_plan_subscriptions_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.is_platform_admin()",
+    "with_check": "private.is_platform_admin()"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_plan_subscriptions",
+    "policyname": "organization_plan_subscriptions_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.is_platform_admin() OR (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organization_plan_subscriptions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_subscription_requests",
+    "policyname": "subscription_requests_admin_delete",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.is_platform_admin()",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_subscription_requests",
+    "policyname": "subscription_requests_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.is_platform_admin()",
+    "with_check": "private.is_platform_admin()"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_subscription_requests",
+    "policyname": "subscription_requests_combined_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(private.is_platform_admin() OR ((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organization_subscription_requests.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_subscription_requests",
+    "policyname": "subscription_requests_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.is_platform_admin() OR (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organization_subscription_requests.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_subscriptions",
+    "policyname": "organization_subscriptions_combined_delete",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(private.is_platform_admin() OR (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organization_subscriptions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_subscriptions",
+    "policyname": "organization_subscriptions_combined_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(private.is_platform_admin() OR (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organization_subscriptions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_subscriptions",
+    "policyname": "organization_subscriptions_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.is_platform_admin() OR (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organization_subscriptions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organization_subscriptions",
+    "policyname": "organization_subscriptions_combined_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(private.is_platform_admin() OR (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organization_subscriptions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))",
+    "with_check": "(private.is_platform_admin() OR (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organization_subscriptions.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organizations",
+    "policyname": "authenticated users can create organizations for themselves",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(created_by = ( SELECT auth.uid() AS uid))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organizations",
+    "policyname": "organization members can view their organizations",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((created_by = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organizations.id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "organizations",
+    "policyname": "organization owners can update their organizations",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organizations.id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = organizations.id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "parts_inventory",
+    "policyname": "Parts department branch scope",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = parts_inventory.organization_id) AND (bm.branch_id = parts_inventory.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'parts'::text]))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "parts_inventory",
+    "policyname": "employee_branch_scope_gate_parts_inventory",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "parts_inventory",
+    "policyname": "member_permission_gate_parts_inventory",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_permission(organization_id, 'parts'::text)",
+    "with_check": "private.has_org_permission(organization_id, 'parts'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "parts_inventory",
+    "policyname": "module_entitlement_gate_parts_inventory",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['parts_inventory'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['parts_inventory'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "parts_inventory",
+    "policyname": "parts_inventory_owner_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = parts_inventory.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "parts_inventory",
+    "policyname": "parts_inventory_owner_admin_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = parts_inventory.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) OR ((branch_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = parts_inventory.organization_id) AND (bm.branch_id = parts_inventory.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'parts'::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "parts_inventory",
+    "policyname": "parts_inventory_owner_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = parts_inventory.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) OR ((branch_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = parts_inventory.organization_id) AND (bm.branch_id = parts_inventory.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (bm.department = 'parts'::text))))))",
+    "with_check": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = parts_inventory.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) OR ((branch_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = parts_inventory.organization_id) AND (bm.branch_id = parts_inventory.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (bm.department = 'parts'::text))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "parts_inventory_movements",
+    "policyname": "module_entitlement_gate_parts_inventory_movements",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['parts_inventory'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['parts_inventory'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "parts_inventory_movements",
+    "policyname": "parts_inventory_movements_owner_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND ((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = parts_inventory_movements.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) OR (EXISTS ( SELECT 1\n   FROM (organization_branch_memberships bm\n     JOIN parts_inventory i ON (((i.id = parts_inventory_movements.inventory_item_id) AND (i.organization_id = parts_inventory_movements.organization_id))))\n  WHERE ((bm.organization_id = parts_inventory_movements.organization_id) AND (bm.branch_id = i.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (bm.department = 'parts'::text))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "parts_inventory_movements",
+    "policyname": "parts_inventory_movements_owner_admin_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = parts_inventory_movements.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))) OR (EXISTS ( SELECT 1\n   FROM (organization_branch_memberships bm\n     JOIN parts_inventory i ON (((i.id = parts_inventory_movements.inventory_item_id) AND (i.organization_id = parts_inventory_movements.organization_id))))\n  WHERE ((bm.organization_id = parts_inventory_movements.organization_id) AND (bm.branch_id = i.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (bm.department = 'parts'::text)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payment_provider_accounts",
+    "policyname": "payment_provider_accounts_owner_admin_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = payment_provider_accounts.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payment_receipt_deliveries",
+    "policyname": "payment_receipt_deliveries_owner_admin_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = payment_receipt_deliveries.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "platform_admins",
+    "policyname": "Platform admins view own admin profile",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_order_lines",
+    "policyname": "employee_branch_scope_gate_purchase_order_lines",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM purchase_orders po\n  WHERE ((po.id = purchase_order_lines.purchase_order_id) AND (po.organization_id = purchase_order_lines.organization_id) AND private.has_org_branch_access(po.organization_id, po.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM purchase_orders po\n  WHERE ((po.id = purchase_order_lines.purchase_order_id) AND (po.organization_id = purchase_order_lines.organization_id) AND private.has_org_branch_access(po.organization_id, po.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_order_lines",
+    "policyname": "module_entitlement_gate_purchase_order_lines",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['parts_inventory'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['parts_inventory'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_order_lines",
+    "policyname": "purchase_order_lines_owner_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = purchase_order_lines.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_order_lines",
+    "policyname": "purchase_order_lines_owner_admin_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = purchase_order_lines.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_order_lines",
+    "policyname": "purchase_order_lines_owner_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = purchase_order_lines.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = purchase_order_lines.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "policyname": "employee_branch_scope_gate_purchase_orders",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "policyname": "module_entitlement_gate_purchase_orders",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['parts_inventory'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['parts_inventory'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "policyname": "purchase_orders_owner_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = purchase_orders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "policyname": "purchase_orders_owner_admin_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = purchase_orders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "policyname": "purchase_orders_owner_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = purchase_orders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = purchase_orders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "Branch scope delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = rental_contracts.organization_id) AND (bm.branch_id = rental_contracts.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "Branch scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = rental_contracts.organization_id) AND (bm.branch_id = rental_contracts.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "Branch scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = rental_contracts.organization_id) AND (bm.branch_id = rental_contracts.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))) OR (NOT (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = rental_contracts.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "Branch scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = rental_contracts.organization_id) AND (bm.branch_id = rental_contracts.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = rental_contracts.organization_id) AND (bm.branch_id = rental_contracts.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "Rental department scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = rental_contracts.organization_id) AND (bm.branch_id = rental_contracts.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'rental'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "Rental department scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = rental_contracts.organization_id) AND (bm.branch_id = rental_contracts.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'rental'::text]))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "Rental department scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = rental_contracts.organization_id) AND (bm.branch_id = rental_contracts.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'rental'::text]))))))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = rental_contracts.organization_id) AND (bm.branch_id = rental_contracts.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'rental'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "employee_branch_scope_gate_rental_contracts_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "employee_branch_scope_gate_rental_contracts_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "employee_branch_scope_gate_rental_contracts_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_branch_access(organization_id, branch_id, NULL::text) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "employee_branch_scope_gate_rental_contracts_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "fleet roles can create rental contracts",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = rental_contracts.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'fleet'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "fleet roles can update rental contracts",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = rental_contracts.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'fleet'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = rental_contracts.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'fleet'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "member_permission_gate_rental_contracts_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_permission(organization_id, 'rentals'::text)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "member_permission_gate_rental_contracts_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_permission(organization_id, 'rentals'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "member_permission_gate_rental_contracts_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_permission(organization_id, 'rentals'::text) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "member_permission_gate_rental_contracts_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_permission(organization_id, 'rentals'::text)",
+    "with_check": "private.has_org_permission(organization_id, 'rentals'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "module_entitlement_gate_rental_contracts_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['rental_fleet'::text, 'loaner_management'::text])",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "module_entitlement_gate_rental_contracts_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['rental_fleet'::text, 'loaner_management'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "module_entitlement_gate_rental_contracts_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_module_access(organization_id, ARRAY['rental_fleet'::text, 'loaner_management'::text]) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "module_entitlement_gate_rental_contracts_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['rental_fleet'::text, 'loaner_management'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['rental_fleet'::text, 'loaner_management'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "owners and admins can delete rental contracts",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = rental_contracts.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "rental_contracts",
+    "policyname": "rental_contracts_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = rental_contracts.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'fleet'::text]))))) OR ((customer_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM customer_portal_access a\n  WHERE ((a.organization_id = rental_contracts.organization_id) AND (a.customer_id = rental_contracts.customer_id) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "body shop roles can create estimates",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = repair_estimates.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'body_shop'::text, 'technician'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "body shop roles can update estimates",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = repair_estimates.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'body_shop'::text, 'technician'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = repair_estimates.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'body_shop'::text, 'technician'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "employee_branch_scope_gate_repair_estimates_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(((repair_order_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM repair_orders ro\n  WHERE ((ro.id = repair_estimates.repair_order_id) AND (ro.organization_id = repair_estimates.organization_id) AND private.has_org_branch_access(ro.organization_id, ro.branch_id, NULL::text))))) OR ((repair_order_id IS NULL) AND (vehicle_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = repair_estimates.vehicle_id) AND (v.organization_id = repair_estimates.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))) OR ((repair_order_id IS NULL) AND (vehicle_id IS NULL) AND private.has_org_branch_access(organization_id, NULL::uuid, NULL::text)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "employee_branch_scope_gate_repair_estimates_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(((repair_order_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM repair_orders ro\n  WHERE ((ro.id = repair_estimates.repair_order_id) AND (ro.organization_id = repair_estimates.organization_id) AND private.has_org_branch_access(ro.organization_id, ro.branch_id, NULL::text))))) OR ((repair_order_id IS NULL) AND (vehicle_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = repair_estimates.vehicle_id) AND (v.organization_id = repair_estimates.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))) OR ((repair_order_id IS NULL) AND (vehicle_id IS NULL) AND private.has_org_branch_access(organization_id, NULL::uuid, NULL::text)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "employee_branch_scope_gate_repair_estimates_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(((repair_order_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM repair_orders ro\n  WHERE ((ro.id = repair_estimates.repair_order_id) AND (ro.organization_id = repair_estimates.organization_id) AND private.has_org_branch_access(ro.organization_id, ro.branch_id, NULL::text))))) OR ((repair_order_id IS NULL) AND (vehicle_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = repair_estimates.vehicle_id) AND (v.organization_id = repair_estimates.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))) OR ((repair_order_id IS NULL) AND (vehicle_id IS NULL) AND private.has_org_branch_access(organization_id, NULL::uuid, NULL::text)) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "employee_branch_scope_gate_repair_estimates_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(((repair_order_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM repair_orders ro\n  WHERE ((ro.id = repair_estimates.repair_order_id) AND (ro.organization_id = repair_estimates.organization_id) AND private.has_org_branch_access(ro.organization_id, ro.branch_id, NULL::text))))) OR ((repair_order_id IS NULL) AND (vehicle_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = repair_estimates.vehicle_id) AND (v.organization_id = repair_estimates.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))) OR ((repair_order_id IS NULL) AND (vehicle_id IS NULL) AND private.has_org_branch_access(organization_id, NULL::uuid, NULL::text)))",
+    "with_check": "(((repair_order_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM repair_orders ro\n  WHERE ((ro.id = repair_estimates.repair_order_id) AND (ro.organization_id = repair_estimates.organization_id) AND private.has_org_branch_access(ro.organization_id, ro.branch_id, NULL::text))))) OR ((repair_order_id IS NULL) AND (vehicle_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = repair_estimates.vehicle_id) AND (v.organization_id = repair_estimates.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))) OR ((repair_order_id IS NULL) AND (vehicle_id IS NULL) AND private.has_org_branch_access(organization_id, NULL::uuid, NULL::text)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "member_permission_gate_repair_estimates_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_permission(organization_id, 'service'::text)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "member_permission_gate_repair_estimates_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_permission(organization_id, 'service'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "member_permission_gate_repair_estimates_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_permission(organization_id, 'service'::text) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "member_permission_gate_repair_estimates_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_permission(organization_id, 'service'::text)",
+    "with_check": "private.has_org_permission(organization_id, 'service'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "module_entitlement_gate_repair_estimates_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['service_management'::text, 'mechanical_suite'::text, 'collision_suite'::text])",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "module_entitlement_gate_repair_estimates_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['service_management'::text, 'mechanical_suite'::text, 'collision_suite'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "module_entitlement_gate_repair_estimates_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_module_access(organization_id, ARRAY['service_management'::text, 'mechanical_suite'::text, 'collision_suite'::text]) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "module_entitlement_gate_repair_estimates_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['service_management'::text, 'mechanical_suite'::text, 'collision_suite'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['service_management'::text, 'mechanical_suite'::text, 'collision_suite'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_estimates",
+    "policyname": "repair_estimates_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = repair_estimates.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))) OR ((customer_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM customer_portal_access a\n  WHERE ((a.organization_id = repair_estimates.organization_id) AND (a.customer_id = repair_estimates.customer_id) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "Branch scope delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = repair_orders.organization_id) AND (bm.branch_id = repair_orders.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "Branch scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = repair_orders.organization_id) AND (bm.branch_id = repair_orders.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "Branch scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = repair_orders.organization_id) AND (bm.branch_id = repair_orders.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))) OR (NOT (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = repair_orders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "Branch scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = repair_orders.organization_id) AND (bm.branch_id = repair_orders.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = repair_orders.organization_id) AND (bm.branch_id = repair_orders.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "Repair department scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = repair_orders.organization_id) AND (bm.branch_id = repair_orders.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'service'::text, 'collision'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "Repair department scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = repair_orders.organization_id) AND (bm.branch_id = repair_orders.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'service'::text, 'collision'::text, 'parts'::text]))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "Repair department scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = repair_orders.organization_id) AND (bm.branch_id = repair_orders.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'service'::text, 'collision'::text]))))))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = repair_orders.organization_id) AND (bm.branch_id = repair_orders.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'service'::text, 'collision'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "body shop roles can create repair orders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = repair_orders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'body_shop'::text, 'technician'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "body shop roles can update repair orders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = repair_orders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'body_shop'::text, 'technician'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = repair_orders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'body_shop'::text, 'technician'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "employee_branch_scope_gate_repair_orders_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "employee_branch_scope_gate_repair_orders_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "employee_branch_scope_gate_repair_orders_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_branch_access(organization_id, branch_id, NULL::text) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "employee_branch_scope_gate_repair_orders_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "member_permission_gate_repair_orders_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_permission(organization_id, 'service'::text)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "member_permission_gate_repair_orders_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_permission(organization_id, 'service'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "member_permission_gate_repair_orders_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_permission(organization_id, 'service'::text) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "member_permission_gate_repair_orders_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_permission(organization_id, 'service'::text)",
+    "with_check": "private.has_org_permission(organization_id, 'service'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "module_entitlement_gate_repair_orders_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['service_management'::text, 'mechanical_suite'::text])",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "module_entitlement_gate_repair_orders_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['service_management'::text, 'mechanical_suite'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "module_entitlement_gate_repair_orders_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_module_access(organization_id, ARRAY['service_management'::text, 'mechanical_suite'::text]) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "module_entitlement_gate_repair_orders_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['service_management'::text, 'mechanical_suite'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['service_management'::text, 'mechanical_suite'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "repair_orders",
+    "policyname": "repair_orders_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = repair_orders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))) OR ((customer_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM customer_portal_access a\n  WHERE ((a.organization_id = repair_orders.organization_id) AND (a.customer_id = repair_orders.customer_id) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "subscription_catalog",
+    "policyname": "subscription catalog visible to authenticated",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "true",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "subscription_catalog",
+    "policyname": "subscription_catalog_admin_delete",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.is_platform_admin()",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "subscription_catalog",
+    "policyname": "subscription_catalog_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.is_platform_admin()"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "subscription_catalog",
+    "policyname": "subscription_catalog_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.is_platform_admin()",
+    "with_check": "private.is_platform_admin()"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "subscription_plans",
+    "policyname": "subscription_plans_admin_delete",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.is_platform_admin()",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "subscription_plans",
+    "policyname": "subscription_plans_admin_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.is_platform_admin()"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "subscription_plans",
+    "policyname": "subscription_plans_admin_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.is_platform_admin()",
+    "with_check": "private.is_platform_admin()"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "subscription_plans",
+    "policyname": "subscription_plans_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.is_platform_admin() OR (is_active = true))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_company_profiles",
+    "policyname": "module_entitlement_gate_tow_company_profiles",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['tow_center'::text, 'tow_network'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['tow_center'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_company_profiles",
+    "policyname": "tow_company_profiles_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_company_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))) OR ((is_network_listed = true) AND (verification_status = 'verified'::text)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_company_profiles",
+    "policyname": "tow_company_profiles_member_delete",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_company_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_company_profiles",
+    "policyname": "tow_company_profiles_member_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_company_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_company_profiles",
+    "policyname": "tow_company_profiles_member_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_company_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_company_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_drivers",
+    "policyname": "members can manage own tow drivers",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_drivers.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_drivers.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_drivers",
+    "policyname": "module_entitlement_gate_tow_drivers",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['tow_center'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['tow_center'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_jobs",
+    "policyname": "Branch scope delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = tow_jobs.organization_id) AND (bm.branch_id = tow_jobs.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_jobs",
+    "policyname": "Branch scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = tow_jobs.organization_id) AND (bm.branch_id = tow_jobs.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_jobs",
+    "policyname": "Branch scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = tow_jobs.organization_id) AND (bm.branch_id = tow_jobs.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))) OR (NOT (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_jobs.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_jobs",
+    "policyname": "Branch scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = tow_jobs.organization_id) AND (bm.branch_id = tow_jobs.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = tow_jobs.organization_id) AND (bm.branch_id = tow_jobs.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_jobs",
+    "policyname": "Tow department scope",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = tow_jobs.organization_id) AND (bm.branch_id = tow_jobs.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'towing'::text, 'transportation'::text]))))))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = tow_jobs.organization_id) AND (bm.branch_id = tow_jobs.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid)) AND (COALESCE(bm.department, 'general'::text) = ANY (ARRAY['general'::text, 'towing'::text, 'transportation'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_jobs",
+    "policyname": "employee_branch_scope_gate_tow_jobs",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_jobs",
+    "policyname": "members can manage own tow jobs",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_jobs.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_jobs.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_jobs",
+    "policyname": "module_entitlement_gate_tow_jobs",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['tow_center'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['tow_center'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_trucks",
+    "policyname": "members can manage own tow trucks",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_trucks.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = tow_trucks.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tow_trucks",
+    "policyname": "module_entitlement_gate_tow_trucks",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "private.has_org_module_access(organization_id, ARRAY['tow_center'::text])",
+    "with_check": "private.has_org_module_access(organization_id, ARRAY['tow_center'::text])"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "user_notifications",
+    "policyname": "Users mark their own workspace notifications read",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = user_notifications.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = user_notifications.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "user_notifications",
+    "policyname": "Users view their own workspace notifications",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = user_notifications.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "user_preferences",
+    "policyname": "Users can insert their own preferences",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "user_preferences",
+    "policyname": "Users can read their own preferences",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "user_preferences",
+    "policyname": "Users can update their own preferences",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+    "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_appraisals",
+    "policyname": "Organization members view vehicle appraisals",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_appraisals.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_appraisals",
+    "policyname": "Owners and admins create vehicle appraisals",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_appraisals.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_appraisals",
+    "policyname": "employee_branch_scope_vehicle_parent_vehicle_appraisals",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_appraisals.vehicle_id) AND (v.organization_id = vehicle_appraisals.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_appraisals.vehicle_id) AND (v.organization_id = vehicle_appraisals.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_appraisals",
+    "policyname": "vehicle_appraisals_release_guard",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(private.has_org_permission(organization_id, 'sales'::text) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_appraisals.vehicle_id) AND (v.organization_id = vehicle_appraisals.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, 'sales'::text)))))",
+    "with_check": "(private.has_org_permission(organization_id, 'sales'::text) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_appraisals.vehicle_id) AND (v.organization_id = vehicle_appraisals.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, 'sales'::text)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_deal_records",
+    "policyname": "Organization members view vehicle deal records",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_deal_records.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_deal_records",
+    "policyname": "Owners and admins create vehicle deal records",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (updated_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_deal_records.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_deal_records",
+    "policyname": "Owners and admins update vehicle deal records",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_deal_records.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": "((updated_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_deal_records.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_deal_records",
+    "policyname": "employee_branch_scope_vehicle_parent_vehicle_deal_records",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_deal_records.vehicle_id) AND (v.organization_id = vehicle_deal_records.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_deal_records.vehicle_id) AND (v.organization_id = vehicle_deal_records.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_deal_records",
+    "policyname": "vehicle_deal_records_release_guard",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(private.has_org_permission(organization_id, 'sales'::text) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_deal_records.vehicle_id) AND (v.organization_id = vehicle_deal_records.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, 'sales'::text)))))",
+    "with_check": "(private.has_org_permission(organization_id, 'sales'::text) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_deal_records.vehicle_id) AND (v.organization_id = vehicle_deal_records.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, 'sales'::text)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_inspection_photos",
+    "policyname": "Organization members add inspection photos",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM (organization_memberships m\n     JOIN vehicle_inspections i ON ((i.organization_id = m.organization_id)))\n  WHERE ((m.organization_id = vehicle_inspection_photos.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (i.id = vehicle_inspection_photos.inspection_id) AND (i.vehicle_id = vehicle_inspection_photos.vehicle_id) AND (i.status = 'draft'::text)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_inspection_photos",
+    "policyname": "Organization members view inspection photos",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_inspection_photos.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_inspection_photos",
+    "policyname": "employee_branch_scope_gate_vehicle_inspection_photos",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_inspection_photos.vehicle_id) AND (v.organization_id = vehicle_inspection_photos.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_inspection_photos.vehicle_id) AND (v.organization_id = vehicle_inspection_photos.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_inspection_photos",
+    "policyname": "employee_branch_scope_vehicle_parent_vehicle_inspection_photos",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_inspection_photos.vehicle_id) AND (v.organization_id = vehicle_inspection_photos.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_inspection_photos.vehicle_id) AND (v.organization_id = vehicle_inspection_photos.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_inspections",
+    "policyname": "Organization members create vehicle inspections",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_inspections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_inspections",
+    "policyname": "Organization members update vehicle inspections",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_inspections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_inspections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_inspections",
+    "policyname": "Organization members view vehicle inspections",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_inspections.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_lifecycle_events",
+    "policyname": "Organization members add vehicle lifecycle events",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_lifecycle_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_lifecycle_events",
+    "policyname": "Organization members view vehicle lifecycle",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_lifecycle_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_lifecycle_events",
+    "policyname": "Owners and admins delete vehicle lifecycle events",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_lifecycle_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_lifecycle_events",
+    "policyname": "employee_branch_scope_gate_vehicle_lifecycle_events",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_lifecycle_events.vehicle_id) AND (v.organization_id = vehicle_lifecycle_events.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_lifecycle_events.vehicle_id) AND (v.organization_id = vehicle_lifecycle_events.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_lifecycle_events",
+    "policyname": "employee_branch_scope_vehicle_parent_vehicle_lifecycle_events",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_lifecycle_events.vehicle_id) AND (v.organization_id = vehicle_lifecycle_events.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_lifecycle_events.vehicle_id) AND (v.organization_id = vehicle_lifecycle_events.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_maintenance",
+    "policyname": "employee_branch_scope_gate_vehicle_maintenance",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_maintenance.vehicle_id) AND (v.organization_id = vehicle_maintenance.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_maintenance.vehicle_id) AND (v.organization_id = vehicle_maintenance.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_maintenance",
+    "policyname": "employee_branch_scope_vehicle_parent_vehicle_maintenance",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_maintenance.vehicle_id) AND (v.organization_id = vehicle_maintenance.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_maintenance.vehicle_id) AND (v.organization_id = vehicle_maintenance.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_maintenance",
+    "policyname": "owners and admins can delete maintenance",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_maintenance.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_maintenance",
+    "policyname": "vehicle service roles can create maintenance",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_maintenance.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'fleet'::text, 'body_shop'::text, 'technician'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_maintenance",
+    "policyname": "vehicle service roles can update maintenance",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_maintenance.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'fleet'::text, 'body_shop'::text, 'technician'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_maintenance.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'fleet'::text, 'body_shop'::text, 'technician'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_maintenance",
+    "policyname": "vehicle service roles can view maintenance",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_maintenance.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_ownership_events",
+    "policyname": "Authorized vehicle staff add ownership events",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_ownership_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_ownership_events",
+    "policyname": "Authorized vehicle staff update ownership events",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_ownership_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_ownership_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_ownership_events",
+    "policyname": "Organization members view vehicle ownership history",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_ownership_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_ownership_events",
+    "policyname": "Owners and admins delete ownership events",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_ownership_events.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_ownership_events",
+    "policyname": "employee_branch_scope_gate_vehicle_ownership_events",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_ownership_events.vehicle_id) AND (v.organization_id = vehicle_ownership_events.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_ownership_events.vehicle_id) AND (v.organization_id = vehicle_ownership_events.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_ownership_events",
+    "policyname": "employee_branch_scope_vehicle_parent_vehicle_ownership_events",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_ownership_events.vehicle_id) AND (v.organization_id = vehicle_ownership_events.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_ownership_events.vehicle_id) AND (v.organization_id = vehicle_ownership_events.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_recall_records",
+    "policyname": "Authorized vehicle staff add recall records",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_recall_records.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'technician'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_recall_records",
+    "policyname": "Authorized vehicle staff update recall records",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_recall_records.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'technician'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_recall_records.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'technician'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_recall_records",
+    "policyname": "Organization members view vehicle recalls",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_recall_records.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_recall_records",
+    "policyname": "Owners and admins delete recall records",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_recall_records.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_recall_records",
+    "policyname": "employee_branch_scope_vehicle_parent_vehicle_recall_records",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_recall_records.vehicle_id) AND (v.organization_id = vehicle_recall_records.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_recall_records.vehicle_id) AND (v.organization_id = vehicle_recall_records.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_reports",
+    "policyname": "Owners and admins delete vehicle report imports",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_reports.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_reports",
+    "policyname": "Owners and admins update vehicle report imports",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_reports.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_reports.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_reports",
+    "policyname": "employee_branch_scope_gate_vehicle_reports",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_reports.vehicle_id) AND (v.organization_id = vehicle_reports.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_reports.vehicle_id) AND (v.organization_id = vehicle_reports.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_reports",
+    "policyname": "employee_branch_scope_vehicle_parent_vehicle_reports",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_reports.vehicle_id) AND (v.organization_id = vehicle_reports.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_reports.vehicle_id) AND (v.organization_id = vehicle_reports.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_reports",
+    "policyname": "members can request vehicle reports",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((requested_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_reports.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_reports",
+    "policyname": "members can view vehicle reports",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_reports.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_reports",
+    "policyname": "vehicle_reports_release_guard",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(private.has_org_permission(organization_id, 'vehicles'::text) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_reports.vehicle_id) AND (v.organization_id = vehicle_reports.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text)))))",
+    "with_check": "(private.has_org_permission(organization_id, 'vehicles'::text) AND (EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_reports.vehicle_id) AND (v.organization_id = vehicle_reports.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_service_reminders",
+    "policyname": "Authorized vehicle staff add reminders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_service_reminders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'technician'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_service_reminders",
+    "policyname": "Authorized vehicle staff update reminders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_service_reminders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'technician'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_service_reminders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text, 'technician'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_service_reminders",
+    "policyname": "Organization members view vehicle reminders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_service_reminders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_service_reminders",
+    "policyname": "Owners and admins delete reminders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicle_service_reminders.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicle_service_reminders",
+    "policyname": "employee_branch_scope_vehicle_parent_vehicle_service_reminders",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_service_reminders.vehicle_id) AND (v.organization_id = vehicle_service_reminders.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM vehicles v\n  WHERE ((v.id = vehicle_service_reminders.vehicle_id) AND (v.organization_id = vehicle_service_reminders.organization_id) AND private.has_org_branch_access(v.organization_id, v.branch_id, NULL::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "Branch scope delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = vehicles.organization_id) AND (bm.branch_id = vehicles.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "Branch scope insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = vehicles.organization_id) AND (bm.branch_id = vehicles.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "Branch scope select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = vehicles.organization_id) AND (bm.branch_id = vehicles.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))) OR (NOT (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "Branch scope update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = vehicles.organization_id) AND (bm.branch_id = vehicles.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))",
+    "with_check": "((branch_id IS NULL) OR private.is_org_admin(organization_id) OR (EXISTS ( SELECT 1\n   FROM organization_branch_memberships bm\n  WHERE ((bm.organization_id = vehicles.organization_id) AND (bm.branch_id = vehicles.branch_id) AND (bm.user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "authorized organization roles can add vehicles",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "authorized organization roles can delete vehicles",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "authorized organization roles can update vehicles",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'dealer'::text, 'body_shop'::text, 'fleet'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "employee_branch_scope_gate_vehicles_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "employee_branch_scope_gate_vehicles_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "employee_branch_scope_gate_vehicles_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_branch_access(organization_id, branch_id, NULL::text) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "employee_branch_scope_gate_vehicles_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_branch_access(organization_id, branch_id, NULL::text)",
+    "with_check": "private.has_org_branch_access(organization_id, branch_id, NULL::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "member_permission_gate_vehicles_delete",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "private.has_org_permission(organization_id, 'vehicles'::text)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "member_permission_gate_vehicles_insert",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "private.has_org_permission(organization_id, 'vehicles'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "member_permission_gate_vehicles_select",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(private.has_org_permission(organization_id, 'vehicles'::text) OR private.is_customer_portal_customer(organization_id, customer_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "member_permission_gate_vehicles_update",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "private.has_org_permission(organization_id, 'vehicles'::text)",
+    "with_check": "private.has_org_permission(organization_id, 'vehicles'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "vehicles_combined_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((EXISTS ( SELECT 1\n   FROM organization_memberships m\n  WHERE ((m.organization_id = vehicles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))) OR ((customer_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM customer_portal_access a\n  WHERE ((a.organization_id = vehicles.organization_id) AND (a.customer_id = vehicles.customer_id) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "vehicles_release_delete_guard",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(private.has_org_permission(organization_id, 'vehicles'::text) AND private.has_org_branch_access(organization_id, branch_id, NULL::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "vehicles_release_insert_guard",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND private.has_org_permission(organization_id, 'vehicles'::text) AND private.has_org_branch_access(organization_id, branch_id, NULL::text))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "vehicles_release_select_guard",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((private.has_org_permission(organization_id, 'vehicles'::text) AND private.has_org_branch_access(organization_id, branch_id, NULL::text)) OR ((customer_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM customer_portal_access a\n  WHERE ((a.organization_id = vehicles.organization_id) AND (a.customer_id = vehicles.customer_id) AND (a.user_id = ( SELECT auth.uid() AS uid)) AND a.is_active)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vehicles",
+    "policyname": "vehicles_release_update_guard",
+    "permissive": "RESTRICTIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(private.has_org_permission(organization_id, 'vehicles'::text) AND private.has_org_branch_access(organization_id, branch_id, NULL::text))",
+    "with_check": "(private.has_org_permission(organization_id, 'vehicles'::text) AND private.has_org_branch_access(organization_id, branch_id, NULL::text))"
+  },
+  {
+    "schemaname": "storage",
+    "tablename": "objects",
+    "policyname": "Organization members upload vehicle inspection media",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((bucket_id = 'vehicle-inspection-media'::text) AND\nCASE\n    WHEN (((storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) AND ((storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) AND ((storage.foldername(name))[3] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text)) THEN (EXISTS ( SELECT 1\n       FROM (vehicle_inspections i\n         JOIN organization_memberships m ON ((m.organization_id = i.organization_id)))\n      WHERE ((i.organization_id = ((storage.foldername(objects.name))[1])::uuid) AND (i.vehicle_id = ((storage.foldername(objects.name))[2])::uuid) AND (i.id = ((storage.foldername(objects.name))[3])::uuid) AND (i.status = 'draft'::text) AND (m.user_id = ( SELECT auth.uid() AS uid)))))\n    ELSE false\nEND)"
+  },
+  {
+    "schemaname": "storage",
+    "tablename": "objects",
+    "policyname": "Organization members view vehicle inspection media",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((bucket_id = 'vehicle-inspection-media'::text) AND\nCASE\n    WHEN (((storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) AND ((storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) AND ((storage.foldername(name))[3] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text)) THEN (EXISTS ( SELECT 1\n       FROM (vehicle_inspections i\n         JOIN organization_memberships m ON ((m.organization_id = i.organization_id)))\n      WHERE ((i.organization_id = ((storage.foldername(objects.name))[1])::uuid) AND (i.vehicle_id = ((storage.foldername(objects.name))[2])::uuid) AND (i.id = ((storage.foldername(objects.name))[3])::uuid) AND (m.user_id = ( SELECT auth.uid() AS uid)))))\n    ELSE false\nEND)",
+    "with_check": null
+  }
+]
