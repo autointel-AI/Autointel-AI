@@ -53,3 +53,12 @@ test("reserved checkout fails closed on ambiguous provider and persistence outco
  expect((await run({reserve:async()=>({inserted:false,state:"session_created",sessionId:"cs_test_other"})})).status,"reconcile");
  expect(persists,1);
 });
+
+import { resolveSandboxQaOrigin } from "./platform-sandbox-checkout.ts";
+test("sandbox origin rejects unsafe or ambiguous redirect configuration", () => {
+ const valid = "https://autointel-qa.example.com";
+ if (resolveSandboxQaOrigin(valid) !== valid) throw new Error("Valid origin rejected");
+ for (const bad of [undefined,"","*","null","http://autointel-qa.example.com",valid+"/",valid+"/checkout",valid+"?x=1",valid+"#x","https://user:pass@autointel-qa.example.com","https://*.example.com"," https://autointel-qa.example.com"]) {
+   if (resolveSandboxQaOrigin(bad) !== undefined) throw new Error("Unsafe origin accepted: "+bad);
+ }
+});
