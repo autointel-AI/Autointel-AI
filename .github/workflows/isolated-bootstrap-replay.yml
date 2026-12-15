@@ -143,12 +143,12 @@ jobs:
             IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.platform_sandbox_checkout_reservations'::regclass) THEN
               RAISE EXCEPTION 'Reservation RLS missing';
             END IF;
-            IF has_table_privilege('anon','public.platform_sandbox_checkout_reservations','SELECT,INSERT,UPDATE,DELETE')
-              OR has_table_privilege('authenticated','public.platform_sandbox_checkout_reservations','SELECT,INSERT,UPDATE,DELETE')
+            IF has_table_privilege('anon','public.platform_sandbox_checkout_reservations','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+              OR has_table_privilege('authenticated','public.platform_sandbox_checkout_reservations','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
               OR NOT has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','INSERT')
               OR NOT has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','UPDATE')
               OR NOT has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','SELECT')
-              OR has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','DELETE') THEN
+              OR has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
               RAISE EXCEPTION 'Reservation grants incorrect';
             END IF;
           END
