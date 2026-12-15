@@ -196,6 +196,59 @@ jobs:
           ROLLBACK;
           SQL
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select to_regclass('public.platform_sandbox_checkout_reservations') is null")" = t
+      - name: Restore synthetic founder and customer records
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 0
+          psql "$db" -X -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO auth.users(id,email) VALUES
+            ('10000000-0000-4000-8000-000000000011','recovery-founder@example.invalid'),
+            ('10000000-0000-4000-8000-000000000012','recovery-owner@example.invalid'),
+            ('10000000-0000-4000-8000-000000000013','recovery-customer@example.invalid');
+          INSERT INTO public.organizations(id,name,organization_type,created_by,is_founding_owner,subscription_enforcement_enabled) VALUES
+            ('20000000-0000-4000-8000-000000000011','QA Recovery Founder','finance_company','10000000-0000-4000-8000-000000000011',true,false),
+            ('20000000-0000-4000-8000-000000000012','QA Recovery Dealer','dealer','10000000-0000-4000-8000-000000000012',false,true);
+          INSERT INTO public.organization_memberships(organization_id,user_id,role,job_title) VALUES
+            ('20000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000011','owner','Owner'),
+            ('20000000-0000-4000-8000-000000000012','10000000-0000-4000-8000-000000000012','owner','Owner') ON CONFLICT (organization_id,user_id) DO NOTHING;
+          INSERT INTO public.customers(organization_id,display_name) VALUES
+            ('20000000-0000-4000-8000-000000000012','QA Recovery Customer');
+          INSERT INTO public.customer_portal_access(organization_id,customer_id,user_id,granted_by)
+          SELECT organization_id,id,'10000000-0000-4000-8000-000000000013','10000000-0000-4000-8000-000000000012'
+          FROM public.customers WHERE display_name='QA Recovery Customer';
+          SQL
+          pg_dump "$db" --schema=public --schema=private --format=custom --file="$RUNNER_TEMP/fixture-recovery.dump"
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; COMMIT;"
+          pg_restore --exit-on-error --single-transaction --dbname="$db" "$RUNNER_TEMP/fixture-recovery.dump"
+          pg_restore --exit-on-error --single-transaction --use-list="$RUNNER_TEMP/storage-policy-recovery.list" --dbname="$db" "$RUNNER_TEMP/storage-policy-recovery.dump"
+          psql "$db" -X -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          DO $verify$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM public.organizations o JOIN public.organization_memberships m ON m.organization_id=o.id AND m.user_id=o.created_by WHERE o.id='20000000-0000-4000-8000-000000000011' AND o.is_founding_owner AND NOT o.subscription_enforcement_enabled AND m.role='owner') THEN
+              RAISE EXCEPTION 'Founder entitlement not restored';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM public.organization_trial_claims WHERE organization_id='20000000-0000-4000-8000-000000000012' AND ends_at-started_at=interval '30 days') THEN
+              RAISE EXCEPTION 'Trial claim not restored';
+            END IF;
+          END $verify$;
+          SET LOCAL ROLE authenticated;
+          SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000013',true);
+          SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000013","role":"authenticated"}',true);
+          DO $portal$
+          BEGIN
+            IF (SELECT count(*) FROM public.customers) <> 1 OR NOT EXISTS (SELECT 1 FROM public.customers WHERE display_name='QA Recovery Customer') THEN
+              RAISE EXCEPTION 'Restored customer access failed';
+            END IF;
+            IF EXISTS (SELECT 1 FROM public.organizations) THEN
+              RAISE EXCEPTION 'Restored portal exposes organization';
+            END IF;
+          END $portal$;
+          ROLLBACK;
+          SQL
+          # Auth users are retained in this disposable rehearsal, not restored.
+          # This is not evidence of a managed production backup or storage object restore.
       - name: Stop disposable database
         if: always()
         run: |
