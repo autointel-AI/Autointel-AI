@@ -10,10 +10,10 @@ type Dependencies = {
   persist: (sessionId: string) => Promise<boolean>;
 };
 export async function executeReservedCheckout(orgId: string, fields: URLSearchParams, key: string, deps: Dependencies) {
-  const reservation = await deps.reserve();
-  const action = checkoutReservationAction(reservation.inserted,reservation.state,reservation.sessionId);
-  if (action === "already_subscribed" || action === "reconcile") return {status:action};
   try {
+    const reservation = await deps.reserve();
+    const action = checkoutReservationAction(reservation.inserted,reservation.state,reservation.sessionId);
+    if (action === "already_subscribed" || action === "reconcile") return {status:action};
     const raw = action === "create" ? await deps.create(fields,key) : await deps.retrieve(reservation.sessionId!);
     const session = validatePlatformSession(raw,orgId);
     const metadata = (raw as {metadata?: Record<string,unknown>} | null)?.metadata;
