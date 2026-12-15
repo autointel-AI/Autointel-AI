@@ -9,6 +9,8 @@ export function validatePlatformSession(value: unknown, organizationId: string) 
   try {
     const url = new URL(s.url);
     if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com" || url.port || url.username || url.password) return null;
+    // Bind the hosted URL to the validated session, not merely the Stripe hostname.
+    if (url.pathname !== `/c/pay/${s.id}`) return null;
     return { sessionId:s.id, url:s.url };
   } catch { return null; }
 }
