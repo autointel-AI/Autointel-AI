@@ -50,6 +50,9 @@ test("reserved checkout fails closed on ambiguous provider and persistence outco
  expect((await run({create:async()=>({...session,livemode:true})})).status,"reconcile");
  expect((await run({create:async()=>({...session,metadata:{...session.metadata,autointel_organization_id:"other"}})})).status,"reconcile");
  expect((await run({create:async()=>({...session,url:"https://checkout.stripe.com.evil.example/pay"})})).status,"reconcile");
+ expect((await run({create:async()=>({...session,url:"https://checkout.stripe.com/c/pay/cs_test_other"})})).status,"reconcile");
+ expect((await run({create:async()=>({...session,url:session.url+"#fidkdWxOYHwn"})})).status,"ready");
+ persists--;
  expect((await run({reserve:async()=>({inserted:false,state:"session_created",sessionId:"cs_test_other"})})).status,"reconcile");
  expect((await run({create:async()=>({...session,metadata:{...session.metadata,autointel_interval:"annual"}})})).status,"reconcile");
  expect((await run({create:async()=>({...session,metadata:{...session.metadata,autointel_plan:"starter"}})})).status,"reconcile");
