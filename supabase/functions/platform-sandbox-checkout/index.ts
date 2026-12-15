@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     const org = await db.from("organizations").select("created_by,is_founding_owner,subscription_enforcement_enabled").eq("id",orgId).single();
     if (org.error || org.data.created_by !== auth.data.user.id || org.data.is_founding_owner !== false || org.data.subscription_enforcement_enabled !== true) return reply({error:"Workspace not eligible"},403);
     const selected = await db.from("subscription_plans").select("id,is_active,pricing_status,monthly_price_cents,annual_price_cents").eq("plan_code",plan).single();
-    const claim = await db.from("organization_trial_claims").select("ends_at").eq("user_id",auth.data.user.id).single();
+    const claim = await db.from("organization_trial_claims").select("ends_at").eq("user_id",auth.data.user.id).eq("organization_id",orgId).single();
     const subs = await db.from("organization_plan_subscriptions").select("status,ends_at,external_subscription_id").eq("organization_id",orgId);
     if (selected.error || claim.error || subs.error) return reply({error:"Billing verification unavailable"},503);
     if (subs.data.some(s=>s.external_subscription_id || !["trialing","expired","canceled"].includes(s.status))) return reply({error:"Existing subscription requires reconciliation"},409);
