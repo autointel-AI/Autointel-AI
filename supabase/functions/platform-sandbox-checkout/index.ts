@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     fields.set("success_url",origin + "/?sandbox_checkout=success");
     fields.set("cancel_url",origin + "/?sandbox_checkout=cancel");
     const stripe = platformStripeTransport(secret,"acct_1UmLIY0r2ESwUqSR");
-    const store = platformReservationStore(db,orgId,selected.data.id,interval,key);
+    // Verify sandbox account before consuming the workspace\u0027s one-time reservation.\n    // The transport rechecks before any Stripe create/retrieve operation.\n    await stripe.verifyAccount();\n    const store = platformReservationStore(db,orgId,selected.data.id,interval,key);
     const result = await executeReservedCheckout(orgId,fields,key,{...store,create:(f,k)=>stripe.create(f,k),retrieve:(id)=>stripe.retrieve(id)});
     return reply(result,result.status==="ready"?200:409);
   } catch { return reply({error:"Checkout unavailable"},503); }
