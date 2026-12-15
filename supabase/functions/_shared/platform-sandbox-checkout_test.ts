@@ -28,7 +28,7 @@ import { executeReservedCheckout } from "./platform-checkout-execution.ts";
 
 test("reserved checkout fails closed on ambiguous provider and persistence outcomes", async () => {
  const org = "abcdefab-1234-1234-1234-123456789abc";
- const session = {id:"cs_test_abc123",livemode:false,mode:"subscription",status:"open",url:"https://checkout.stripe.com/c/pay/cs_test_abc123",metadata:{autointel_organization_id:org}};
+ const session = {id:"cs_test_abc123",livemode:false,mode:"subscription",status:"open",url:"https://checkout.stripe.com/c/pay/cs_test_abc123",metadata:{autointel_organization_id:org,autointel_plan:"business",autointel_interval:"monthly"}};
  let creates=0, retrieves=0, persists=0;
  const deps = {
    reserve: async () => ({inserted:true,state:"reserved",sessionId:null as string | null}),
@@ -36,7 +36,7 @@ test("reserved checkout fails closed on ambiguous provider and persistence outco
    retrieve: async () => {retrieves++; return session;},
    persist: async () => {persists++; return true;}
  };
- const run = (overrides: Partial<typeof deps> = {}) => executeReservedCheckout(org,new URLSearchParams(),"test-key",{...deps,...overrides});
+ const run = (overrides: Partial<typeof deps> = {}) => executeReservedCheckout(org,new URLSearchParams({"metadata[autointel_plan]":"business","metadata[autointel_interval]":"monthly"}),"test-key",{...deps,...overrides});
  const expect = (actual: unknown, expected: unknown) => {if(actual!==expected) throw new Error("Unexpected checkout result: "+actual+" expected "+expected);};
  expect((await run()).status,"ready");
  expect(creates,1); expect(persists,1);
@@ -51,6 +51,8 @@ test("reserved checkout fails closed on ambiguous provider and persistence outco
  expect((await run({create:async()=>({...session,metadata:{autointel_organization_id:"other"}})})).status,"reconcile");
  expect((await run({create:async()=>({...session,url:"https://checkout.stripe.com.evil.example/pay"})})).status,"reconcile");
  expect((await run({reserve:async()=>({inserted:false,state:"session_created",sessionId:"cs_test_other"})})).status,"reconcile");
+ expect((await run({create:async()=>({...session,metadata:{...session.metadata,autointel_interval:"annual"}})})).status,"reconcile");
+ expect((await run({create:async()=>({...session,metadata:{...session.metadata,autointel_plan:"starter"}})})).status,"reconcile");
  expect(persists,1);
 });
 
