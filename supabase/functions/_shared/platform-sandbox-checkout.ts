@@ -23,6 +23,8 @@ export function buildSandboxCheckout(input: {
     billing_address_collection:"required",
     "tax_id_collection[enabled]":"true",
     "metadata[autointel_organization_id]":input.organizationId,
+    "metadata[autointel_plan]":String(input.plan),
+    "metadata[autointel_interval]":String(input.interval),
     "subscription_data[metadata][autointel_organization_id]":input.organizationId,
     "subscription_data[metadata][autointel_plan]":String(input.plan),
     "subscription_data[metadata][autointel_interval]":String(input.interval),
