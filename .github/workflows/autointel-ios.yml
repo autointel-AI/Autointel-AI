@@ -27,14 +27,18 @@ concurrency:
 
 jobs:
   ios-simulator:
-    # Alternate hosted image after repeated pre-step macOS 15 cancellations.
-    runs-on: macos-26
+    # Use the Intel hosted pool after repeated pre-step ARM runner cancellations.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Select Xcode
         run: |
+          set -euo pipefail
+          XCODE_APP="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort | tail -n 1)"
+          test -n "$XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
           xcode-select -p
       - name: Set up Node.js
