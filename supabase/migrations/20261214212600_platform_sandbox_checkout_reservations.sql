@@ -13,7 +13,7 @@ create table public.platform_sandbox_checkout_reservations (
   check (state not in ('session_created','completed') or stripe_session_id is not null)
 );
 alter table public.platform_sandbox_checkout_reservations enable row level security;
-revoke all on public.platform_sandbox_checkout_reservations from public, anon, authenticated;
+revoke all on public.platform_sandbox_checkout_reservations from public, anon, authenticated, service_role;
 grant select, insert, update on public.platform_sandbox_checkout_reservations to service_role;
 create index platform_sandbox_checkout_reservations_plan_idx on public.platform_sandbox_checkout_reservations(plan_id);
 -- Reserve with INSERT ... ON CONFLICT DO NOTHING, then read existing row.
