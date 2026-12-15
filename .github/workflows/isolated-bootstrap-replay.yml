@@ -153,6 +153,46 @@ jobs:
             END IF;
           END
           $verify$;
+          INSERT INTO auth.users(id,email) VALUES
+            ('10000000-0000-4000-8000-000000000001','reservation-a@example.invalid'),
+            ('10000000-0000-4000-8000-000000000002','reservation-b@example.invalid');
+          INSERT INTO public.organizations(id,name,organization_type,created_by) VALUES
+            ('20000000-0000-4000-8000-000000000001','QA Reservation A','dealer','10000000-0000-4000-8000-000000000001'),
+            ('20000000-0000-4000-8000-000000000002','QA Reservation B','dealer','10000000-0000-4000-8000-000000000002');
+          SET LOCAL ROLE service_role;
+          DO $reservation$
+          DECLARE
+            a uuid := '20000000-0000-4000-8000-000000000001';
+            b uuid := '20000000-0000-4000-8000-000000000002';
+            p uuid;
+          BEGIN
+            SELECT id INTO STRICT p FROM public.subscription_plans WHERE plan_code='business';
+            INSERT INTO public.platform_sandbox_checkout_reservations(organization_id,plan_id,billing_interval,idempotency_key)
+            VALUES(a,p,'monthly','autointel-platform-initial-test-v1:'||a);
+            INSERT INTO public.platform_sandbox_checkout_reservations(organization_id,plan_id,billing_interval,idempotency_key)
+            VALUES(a,p,'annual','autointel-platform-initial-test-v1:'||a) ON CONFLICT (organization_id) DO NOTHING;
+            IF FOUND THEN RAISE EXCEPTION 'Duplicate reservation accepted'; END IF;
+            BEGIN
+              UPDATE public.platform_sandbox_checkout_reservations SET state='session_created',stripe_session_id='cs_live_bad' WHERE organization_id=a;
+              RAISE EXCEPTION 'Live session accepted';
+            EXCEPTION WHEN check_violation THEN NULL;
+            END;
+            BEGIN
+              UPDATE public.platform_sandbox_checkout_reservations SET state='completed' WHERE organization_id=a;
+              RAISE EXCEPTION 'Completion without session accepted';
+            EXCEPTION WHEN check_violation THEN NULL;
+            END;
+            UPDATE public.platform_sandbox_checkout_reservations SET state='session_created',stripe_session_id='cs_test_fixture' WHERE organization_id=a AND state='reserved';
+            IF NOT FOUND THEN RAISE EXCEPTION 'Valid reservation transition failed'; END IF;
+            BEGIN
+              INSERT INTO public.platform_sandbox_checkout_reservations(organization_id,plan_id,billing_interval,idempotency_key,state,stripe_session_id)
+              VALUES(b,p,'monthly','autointel-platform-initial-test-v1:'||b,'session_created','cs_test_fixture');
+              RAISE EXCEPTION 'Duplicate provider session accepted';
+            EXCEPTION WHEN unique_violation THEN NULL;
+            END;
+          END
+          $reservation$;
+          RESET ROLE;
           ROLLBACK;
           SQL
           test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select to_regclass('public.platform_sandbox_checkout_reservations') is null")" = t
