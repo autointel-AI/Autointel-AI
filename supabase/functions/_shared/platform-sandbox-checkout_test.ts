@@ -40,6 +40,8 @@ test("reserved checkout fails closed on ambiguous provider and persistence outco
  const expect = (actual: unknown, expected: unknown) => {if(actual!==expected) throw new Error("Unexpected checkout result: "+actual+" expected "+expected);};
  expect((await run()).status,"ready");
  expect(creates,1); expect(persists,1);
+ expect((await run({reserve:async()=>{throw new Error("reservation unavailable");}})).status,"reconcile");
+ expect(creates,1); expect(persists,1);
  expect((await run({reserve:async()=>({inserted:false,state:"reserved",sessionId:null})})).status,"reconcile");
  expect(creates,1);
  expect((await run({reserve:async()=>({inserted:false,state:"session_created",sessionId:session.id})})).status,"ready");
