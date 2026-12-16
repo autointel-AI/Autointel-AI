@@ -1,0 +1,31 @@
+name: iOS macOS 26 runner availability probe
+on:
+  push:
+    branches: [qa/ios-macos26-runner-probe]
+    paths: [.github/workflows/ios-macos26-runner-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - name: Verify runner and installed Xcode 26 toolchains
+        shell: bash
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          ls -d /Applications/Xcode*.app
+          found=0
+          for app in /Applications/Xcode*.app; do
+            export DEVELOPER_DIR="$app/Contents/Developer"
+            version="$(xcodebuild -version)"
+            printf '%s\n' "$version"
+            if [[ "$version" == Xcode\ 26.* ]]; then
+              xcrun simctl list runtimes
+              xcrun simctl list devices available
+              found=1
+            fi
+          done
+          test "$found" = 1
