@@ -159,6 +159,33 @@ jobs:
           INSERT INTO public.organizations(id,name,organization_type,created_by) VALUES
             ('20000000-0000-4000-8000-000000000001','QA Reservation A','dealer','10000000-0000-4000-8000-000000000001'),
             ('20000000-0000-4000-8000-000000000002','QA Reservation B','dealer','10000000-0000-4000-8000-000000000002');
+          SET LOCAL ROLE authenticated;
+          DO $denied$
+          BEGIN
+            BEGIN
+              PERFORM organization_id FROM public.platform_sandbox_checkout_reservations;
+              RAISE EXCEPTION 'Authenticated reservation read unexpectedly allowed';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+            BEGIN
+              DELETE FROM public.platform_sandbox_checkout_reservations;
+              RAISE EXCEPTION 'Authenticated reservation delete unexpectedly allowed';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+          END
+          $denied$;
+          RESET ROLE;
+          SET LOCAL ROLE anon;
+          DO $denied$
+          BEGIN
+            BEGIN
+              PERFORM organization_id FROM public.platform_sandbox_checkout_reservations;
+              RAISE EXCEPTION 'Anonymous reservation read unexpectedly allowed';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+          END
+          $denied$;
+          RESET ROLE;
           SET LOCAL ROLE service_role;
           DO $reservation$
           DECLARE
@@ -167,6 +194,12 @@ jobs:
             p uuid;
           BEGIN
             SELECT id INTO STRICT p FROM public.subscription_plans WHERE plan_code='business';
+            BEGIN
+              INSERT INTO public.platform_sandbox_checkout_reservations(organization_id,plan_id,billing_interval,idempotency_key)
+              VALUES(a,p,'monthly','autointel-platform-initial-test-v1:'||b);
+              RAISE EXCEPTION 'Cross-workspace reservation key accepted';
+            EXCEPTION WHEN check_violation THEN NULL;
+            END;
             INSERT INTO public.platform_sandbox_checkout_reservations(organization_id,plan_id,billing_interval,idempotency_key)
             VALUES(a,p,'monthly','autointel-platform-initial-test-v1:'||a);
             INSERT INTO public.platform_sandbox_checkout_reservations(organization_id,plan_id,billing_interval,idempotency_key)
