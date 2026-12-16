@@ -81,3 +81,30 @@ jobs:
           assert "iPhoneOS" in info["CFBundleSupportedPlatforms"]
           print("Unsigned device archive only; no signing, export or upload performed.")
           PY
+
+      - name: Verify archive metadata and retain evidence
+        run: |
+          set -euo pipefail
+          mkdir -p build/distribution-evidence
+          python3 - <<'PY'
+          import json, plistlib, os
+          from pathlib import Path
+          app = Path("build/AutoIntel.xcarchive/Products/Applications/App.app")
+          info = plistlib.loads((app / "Info.plist").read_bytes())
+          package = json.loads(Path("package.json").read_text())
+          def normalized(v):
+              return tuple((list(map(int, v.split("."))) + [0, 0])[:3])
+          assert normalized(info["CFBundleShortVersionString"]) == normalized(package["version"]), "Native/package version mismatch"
+          assert not (app / "embedded.mobileprovision").exists(), "Unexpected provisioning profile in unsigned preflight"
+          evidence = {"commit": os.environ["GITHUB_SHA"], "bundle_id": info["CFBundleIdentifier"], "version": info["CFBundleShortVersionString"], "build": info["CFBundleVersion"], "minimum_os": info.get("MinimumOSVersion"), "platforms": info["CFBundleSupportedPlatforms"], "signed": False, "backend": "development", "distribution_ready": False}
+          Path("build/distribution-evidence/archive-metadata.json").write_text(json.dumps(evidence, indent=2) + "\\n")
+          PY
+          file build/AutoIntel.xcarchive/Products/Applications/App.app/App | tee build/distribution-evidence/executable.txt
+          grep -q arm64 build/distribution-evidence/executable.txt
+      - name: Upload unsigned preflight evidence only
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-preflight-evidence
+          path: build/distribution-evidence/
+          if-no-files-found: error
+          retention-days: 14
