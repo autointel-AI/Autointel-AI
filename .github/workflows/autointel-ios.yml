@@ -27,8 +27,8 @@ concurrency:
 
 jobs:
   ios-simulator:
-    # Try the standard macOS 26 hosted image after pre-step macOS 15 cancellations.
-    runs-on: macos-26
+    # Standard Intel image verified by runner probe 49884486138.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - name: Check out source
