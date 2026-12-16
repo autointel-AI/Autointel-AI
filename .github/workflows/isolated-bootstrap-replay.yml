@@ -219,7 +219,11 @@ jobs:
           FROM public.customers WHERE display_name='QA Recovery Customer';
           SQL
           pg_dump "$db" --schema=public --schema=private --format=custom --file="$RUNNER_TEMP/fixture-recovery.dump"
-          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; COMMIT;"
+          pg_dump "$db" --table=auth.users --data-only --format=custom --file="$RUNNER_TEMP/fixture-auth-recovery.dump"
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; DELETE FROM auth.users; COMMIT;"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 0
+          pg_restore --exit-on-error --single-transaction --dbname="$db" "$RUNNER_TEMP/fixture-auth-recovery.dump"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 3
           pg_restore --exit-on-error --single-transaction --dbname="$db" "$RUNNER_TEMP/fixture-recovery.dump"
           pg_restore --exit-on-error --single-transaction --use-list="$RUNNER_TEMP/storage-policy-recovery.list" --dbname="$db" "$RUNNER_TEMP/storage-policy-recovery.dump"
           psql "$db" -X -v ON_ERROR_STOP=1 <<'SQL'
@@ -247,7 +251,7 @@ jobs:
           END $portal$;
           ROLLBACK;
           SQL
-          # Auth users are retained in this disposable rehearsal, not restored.
+          # Synthetic auth.users rows are restored; identities, sessions and real login are not tested.
           # This is not evidence of a managed production backup or storage object restore.
       - name: Stop disposable database
         if: always()
