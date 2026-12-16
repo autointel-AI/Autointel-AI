@@ -108,6 +108,37 @@ BEGIN
  IF private.has_org_permission('20000000-0000-4000-8000-000000000002','customers') THEN RAISE EXCEPTION 'assigned permission crossed tenant'; END IF;
 END $assigned$;
 RESET ROLE;
+-- Storage metadata RLS rehearsal only; no object bytes or production API calls.
+INSERT INTO storage.buckets(id,name,public) VALUES ('vehicle-inspection-media','vehicle-inspection-media',false) ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.vehicles(id,organization_id,vin,created_by) VALUES
+ ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','1HGCM82633A004352','10000000-0000-4000-8000-000000000001');
+INSERT INTO public.vehicle_inspections(id,organization_id,vehicle_id,status) VALUES
+ ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','draft');
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+INSERT INTO storage.objects(bucket_id,name) VALUES ('vehicle-inspection-media','20000000-0000-4000-8000-000000000001/30000000-0000-4000-8000-000000000001/40000000-0000-4000-8000-000000000001/qa.jpg');
+DO $media$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id='vehicle-inspection-media' AND name LIKE '%/qa.jpg') THEN RAISE EXCEPTION 'own inspection media not readable'; END IF;
+ BEGIN
+  INSERT INTO storage.objects(bucket_id,name) VALUES ('vehicle-inspection-media','invalid/path/qa.jpg');
+  RAISE EXCEPTION 'malformed media path accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END $media$;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+DO $media$
+BEGIN
+ IF EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id='vehicle-inspection-media' AND name LIKE '%/qa.jpg') THEN RAISE EXCEPTION 'cross-tenant media disclosure'; END IF;
+ BEGIN
+  INSERT INTO storage.objects(bucket_id,name) VALUES ('vehicle-inspection-media','20000000-0000-4000-8000-000000000001/30000000-0000-4000-8000-000000000001/40000000-0000-4000-8000-000000000001/forbidden.jpg');
+  RAISE EXCEPTION 'cross-tenant media insert accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END $media$;
+RESET ROLE;
 -- Verify entitlement behavior without charging or creating real subscriptions.
 UPDATE public.organizations SET subscription_enforcement_enabled=true WHERE id='20000000-0000-4000-8000-000000000003';
 UPDATE public.organization_plan_subscriptions SET status='suspended' WHERE organization_id='20000000-0000-4000-8000-000000000001';
