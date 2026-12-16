@@ -106,7 +106,7 @@ for b in ([] if production_review else load("storage-buckets")):
     print("INSERT INTO storage.buckets (id,name,public,file_size_limit,allowed_mime_types) VALUES ("+literal(b["id"])+","+literal(b["name"])+",false,"+str(int(b["file_size_limit"]))+","+mime+") ON CONFLICT (id) DO UPDATE SET name=excluded.name,public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;")
 if not production_review: print("""DO $storage$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='vehicle-inspection-media' AND NOT public AND file_size_limit=12582912) THEN RAISE EXCEPTION 'private media bucket missing'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='vehicle-inspection-media' AND name='vehicle-inspection-media' AND NOT public AND file_size_limit=12582912 AND allowed_mime_types @> ARRAY['image/jpeg','image/png','image/webp','image/heic']::text[] AND cardinality(allowed_mime_types)=4) THEN RAISE EXCEPTION 'private media bucket missing'; END IF;
 END $storage$;""")
 # Semantic permission tests remain a separate gate.
 # Persistent mode is exclusively for the disposable CI database.
