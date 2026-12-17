@@ -1,0 +1,111 @@
+name: iOS unsigned distribution preflight
+on:
+  push:
+    branches: [qa/ios-exact-candidate-archive]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive-preflight:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          XCODE_APP="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort | tail -n 1)"
+          test -n "$XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          xcode-select -p
+      - name: Set up Node.js
+        with:
+          node-version: 22
+        uses: actions/setup-node@v4
+      - name: Install dependencies
+        run: npm ci
+      - name: Run application tests
+        run: npm test
+      - name: Build web assets
+        env:
+          VITE_SUPABASE_URL: https://iseyjqytytbsdzshsqpz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_7oFM-gFp1giNdbVMPS4Fdg_bR7VxaAf
+        run: npm run build
+      - name: Generate native iOS project
+        run: npx cap add ios --packagemanager SPM
+      - name: Configure iOS camera and photo permissions
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          path = Path("ios/App/App/Info.plist")
+          data = plistlib.loads(path.read_bytes())
+          data["NSCameraUsageDescription"] = "AutoIntel AI uses the camera to scan vehicle VIN barcodes and capture vehicle photos."
+          data["NSPhotoLibraryUsageDescription"] = "AutoIntel AI lets you choose vehicle and damage photos for inspections and estimates."
+          data["NSPhotoLibraryAddUsageDescription"] = "AutoIntel AI saves photos captured for vehicle inspections and estimates."
+          path.write_bytes(plistlib.dumps(data))
+          PY
+      - name: Sync web assets and native dependencies
+        run: npx cap sync ios
+      - name: Inspect Release configuration
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -showBuildSettings -json > build/ios-settings.json
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          settings = next(x["buildSettings"] for x in json.loads(Path("build/ios-settings.json").read_text()) if x["target"] == "App")
+          keys = ["PRODUCT_BUNDLE_IDENTIFIER", "MARKETING_VERSION", "CURRENT_PROJECT_VERSION", "CODE_SIGN_STYLE", "CODE_SIGN_ENTITLEMENTS", "IPHONEOS_DEPLOYMENT_TARGET"]
+          for key in keys:
+              print(f"{key}={settings.get(key, '')}")
+          assert settings["PRODUCT_BUNDLE_IDENTIFIER"] == "com.autointel.ai"
+          assert re.fullmatch(r"\d+\.\d+(\.\d+)?", settings["MARKETING_VERSION"])
+          assert re.fullmatch(r"\d+(\.\d+){0,2}", settings["CURRENT_PROJECT_VERSION"])
+          PY
+      - name: Compile unsigned device archive
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/AutoIntel.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          app = Path("build/AutoIntel.xcarchive/Products/Applications/App.app")
+          info = plistlib.loads((app / "Info.plist").read_bytes())
+          assert info["CFBundleIdentifier"] == "com.autointel.ai"
+          for key in ("CFBundleShortVersionString", "CFBundleVersion", "NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSPhotoLibraryAddUsageDescription"):
+              assert info.get(key), key
+              print(f"{key}={info[key]}")
+          assert "iPhoneOS" in info["CFBundleSupportedPlatforms"]
+          print("Unsigned device archive only; no signing, export or upload performed.")
+          PY
+
+      - name: Verify archive metadata and retain evidence
+        run: |
+          set -euo pipefail
+          mkdir -p build/distribution-evidence
+          python3 - <<'PY'
+          import json, plistlib, os
+          from pathlib import Path
+          app = Path("build/AutoIntel.xcarchive/Products/Applications/App.app")
+          info = plistlib.loads((app / "Info.plist").read_bytes())
+          package = json.loads(Path("package.json").read_text())
+          def normalized(v):
+              return tuple((list(map(int, v.split("."))) + [0, 0])[:3])
+          assert normalized(info["CFBundleShortVersionString"]) == normalized(package["version"]), "Native/package version mismatch"
+          assert not (app / "embedded.mobileprovision").exists(), "Unexpected provisioning profile in unsigned preflight"
+          evidence = {"commit": os.environ["GITHUB_SHA"], "candidate_base": "d42ede748a8119637094f4bba353fcc851c5153c", "bundle_id": info["CFBundleIdentifier"], "version": info["CFBundleShortVersionString"], "build": info["CFBundleVersion"], "minimum_os": info.get("MinimumOSVersion"), "platforms": info["CFBundleSupportedPlatforms"], "signed": False, "backend": "development", "distribution_ready": False}
+          Path("build/distribution-evidence/archive-metadata.json").write_text(json.dumps(evidence, indent=2) + "\n")
+          PY
+          python3 -m json.tool build/distribution-evidence/archive-metadata.json >/dev/null
+          file build/AutoIntel.xcarchive/Products/Applications/App.app/App | tee build/distribution-evidence/executable.txt
+          grep -q arm64 build/distribution-evidence/executable.txt
+      - name: Upload unsigned preflight evidence only
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-preflight-evidence
+          path: build/distribution-evidence/
+          if-no-files-found: error
+          retention-days: 14
