@@ -2196,54 +2196,6 @@
     "table_name": "billing_payment_records",
     "grantor": "postgres",
     "grantee": "anon",
-    "privilege_type": "DELETE",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "billing_payment_records",
-    "grantor": "postgres",
-    "grantee": "anon",
-    "privilege_type": "INSERT",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "billing_payment_records",
-    "grantor": "postgres",
-    "grantee": "anon",
-    "privilege_type": "SELECT",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "billing_payment_records",
-    "grantor": "postgres",
-    "grantee": "anon",
-    "privilege_type": "UPDATE",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "billing_payment_records",
-    "grantor": "postgres",
-    "grantee": "authenticated",
-    "privilege_type": "DELETE",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "billing_payment_records",
-    "grantor": "postgres",
-    "grantee": "authenticated",
-    "privilege_type": "INSERT",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "billing_payment_records",
-    "grantor": "postgres",
-    "grantee": "authenticated",
     "privilege_type": "SELECT",
     "is_grantable": "NO"
   },
@@ -2252,7 +2204,7 @@
     "table_name": "billing_payment_records",
     "grantor": "postgres",
     "grantee": "authenticated",
-    "privilege_type": "UPDATE",
+    "privilege_type": "SELECT",
     "is_grantable": "NO"
   },
   {
@@ -7140,31 +7092,7 @@
     "table_name": "organization_subscriptions",
     "grantor": "postgres",
     "grantee": "authenticated",
-    "privilege_type": "DELETE",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "organization_subscriptions",
-    "grantor": "postgres",
-    "grantee": "authenticated",
-    "privilege_type": "INSERT",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "organization_subscriptions",
-    "grantor": "postgres",
-    "grantee": "authenticated",
     "privilege_type": "SELECT",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "organization_subscriptions",
-    "grantor": "postgres",
-    "grantee": "authenticated",
-    "privilege_type": "UPDATE",
     "is_grantable": "NO"
   },
   {
@@ -8108,54 +8036,6 @@
     "table_name": "platform_admins",
     "grantor": "postgres",
     "grantee": "anon",
-    "privilege_type": "DELETE",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "platform_admins",
-    "grantor": "postgres",
-    "grantee": "anon",
-    "privilege_type": "INSERT",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "platform_admins",
-    "grantor": "postgres",
-    "grantee": "anon",
-    "privilege_type": "SELECT",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "platform_admins",
-    "grantor": "postgres",
-    "grantee": "anon",
-    "privilege_type": "UPDATE",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "platform_admins",
-    "grantor": "postgres",
-    "grantee": "authenticated",
-    "privilege_type": "DELETE",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "platform_admins",
-    "grantor": "postgres",
-    "grantee": "authenticated",
-    "privilege_type": "INSERT",
-    "is_grantable": "NO"
-  },
-  {
-    "table_schema": "public",
-    "table_name": "platform_admins",
-    "grantor": "postgres",
-    "grantee": "authenticated",
     "privilege_type": "SELECT",
     "is_grantable": "NO"
   },
@@ -8164,7 +8044,7 @@
     "table_name": "platform_admins",
     "grantor": "postgres",
     "grantee": "authenticated",
-    "privilege_type": "UPDATE",
+    "privilege_type": "SELECT",
     "is_grantable": "NO"
   },
   {
