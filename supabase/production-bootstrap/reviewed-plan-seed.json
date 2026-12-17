@@ -1,0 +1,75 @@
+[
+  {
+    "plan_code": "business",
+    "plan_name": "Business",
+    "description": "For established businesses and multiple departments",
+    "monthly_price_cents": 59900,
+    "annual_price_cents": 611000,
+    "trial_days": 30,
+    "included_modules": [
+      "professional_features",
+      "five_core_modules",
+      "advanced_ai",
+      "multi_location",
+      "management_dashboards"
+    ],
+    "included_locations": 3,
+    "included_users": 25,
+    "pricing_status": "configured",
+    "is_active": true
+  },
+  {
+    "plan_code": "enterprise",
+    "plan_name": "Enterprise Group",
+    "description": "Custom pricing for multi-location and enterprise operators",
+    "monthly_price_cents": null,
+    "annual_price_cents": null,
+    "trial_days": 30,
+    "included_modules": [
+      "custom_modules",
+      "custom_locations",
+      "custom_users",
+      "enterprise_support"
+    ],
+    "included_locations": null,
+    "included_users": null,
+    "pricing_status": "quote_required",
+    "is_active": true
+  },
+  {
+    "plan_code": "professional",
+    "plan_name": "Professional",
+    "description": "For growing automotive businesses",
+    "monthly_price_cents": 29900,
+    "annual_price_cents": 305000,
+    "trial_days": 30,
+    "included_modules": [
+      "starter_features",
+      "three_core_modules",
+      "employee_permissions",
+      "ai_copilot_basic",
+      "advanced_reporting"
+    ],
+    "included_locations": 1,
+    "included_users": 10,
+    "pricing_status": "configured",
+    "is_active": true
+  },
+  {
+    "plan_code": "starter",
+    "plan_name": "Starter",
+    "description": "For independent automotive businesses",
+    "monthly_price_cents": 14900,
+    "annual_price_cents": 151980,
+    "trial_days": 30,
+    "included_modules": [
+      "customer_vehicle_management",
+      "one_core_module",
+      "basic_reporting"
+    ],
+    "included_locations": 1,
+    "included_users": 3,
+    "pricing_status": "configured",
+    "is_active": true
+  }
+]

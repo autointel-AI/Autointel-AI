@@ -6,10 +6,12 @@ on:
       - feature/supabase-auth
       - feature/collections-hardening
       - release-prep/founding-owner-access
+      - qa/combined-release-candidate-pr30
   pull_request:
     branches:
       - feature/supabase-auth
       - release-prep/founding-owner-access
+      - release-reconcile/preview-founder-entitlement-2026-12-10
 
 permissions:
   contents: read

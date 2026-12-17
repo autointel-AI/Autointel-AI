@@ -1,0 +1,2809 @@
+[
+  {
+    "table_name": "activity_events",
+    "name": "activity_events_customer_idx",
+    "definition": "CREATE INDEX activity_events_customer_idx ON public.activity_events USING btree (organization_id, customer_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "activity_events",
+    "name": "activity_events_org_created_idx",
+    "definition": "CREATE INDEX activity_events_org_created_idx ON public.activity_events USING btree (organization_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "activity_events",
+    "name": "activity_events_pkey",
+    "definition": "CREATE UNIQUE INDEX activity_events_pkey ON public.activity_events USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "activity_events",
+    "name": "activity_events_vehicle_idx",
+    "definition": "CREATE INDEX activity_events_vehicle_idx ON public.activity_events USING btree (organization_id, vehicle_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "activity_events",
+    "name": "idx_fk_06eea820ca04fea6",
+    "definition": "CREATE INDEX idx_fk_06eea820ca04fea6 ON public.activity_events USING btree (actor_user_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "activity_events",
+    "name": "idx_fk_68d4e2a39e152d87",
+    "definition": "CREATE INDEX idx_fk_68d4e2a39e152d87 ON public.activity_events USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "activity_events",
+    "name": "idx_fk_bad8e8c0d5a710c0",
+    "definition": "CREATE INDEX idx_fk_bad8e8c0d5a710c0 ON public.activity_events USING btree (vehicle_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "ai_action_approvals_org_status_idx",
+    "definition": "CREATE INDEX ai_action_approvals_org_status_idx ON public.ai_action_approvals USING btree (organization_id, status, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "ai_action_approvals_pkey",
+    "definition": "CREATE UNIQUE INDEX ai_action_approvals_pkey ON public.ai_action_approvals USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "idx_fk_304ccbfc63b844ab",
+    "definition": "CREATE INDEX idx_fk_304ccbfc63b844ab ON public.ai_action_approvals USING btree (reviewed_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "idx_fk_323227c0dd734909",
+    "definition": "CREATE INDEX idx_fk_323227c0dd734909 ON public.ai_action_approvals USING btree (requested_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_action_approvals",
+    "name": "idx_fk_cea2721119432f82",
+    "definition": "CREATE INDEX idx_fk_cea2721119432f82 ON public.ai_action_approvals USING btree (conversation_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_agent_profiles",
+    "name": "ai_agent_profiles_organization_id_key",
+    "definition": "CREATE UNIQUE INDEX ai_agent_profiles_organization_id_key ON public.ai_agent_profiles USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ai_agent_profiles",
+    "name": "ai_agent_profiles_pkey",
+    "definition": "CREATE UNIQUE INDEX ai_agent_profiles_pkey ON public.ai_agent_profiles USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ai_agent_profiles",
+    "name": "idx_fk_2987ca3db7e7ae28",
+    "definition": "CREATE INDEX idx_fk_2987ca3db7e7ae28 ON public.ai_agent_profiles USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_customer_idx",
+    "definition": "CREATE INDEX ai_conversations_customer_idx ON public.ai_conversations USING btree (organization_id, customer_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX ai_conversations_id_org_unique ON public.ai_conversations USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_org_recent_idx",
+    "definition": "CREATE INDEX ai_conversations_org_recent_idx ON public.ai_conversations USING btree (organization_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "ai_conversations_pkey",
+    "definition": "CREATE UNIQUE INDEX ai_conversations_pkey ON public.ai_conversations USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "idx_fk_6943a0a44af24cf0",
+    "definition": "CREATE INDEX idx_fk_6943a0a44af24cf0 ON public.ai_conversations USING btree (assigned_to)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "idx_fk_bae04ca82618a39e",
+    "definition": "CREATE INDEX idx_fk_bae04ca82618a39e ON public.ai_conversations USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_conversations",
+    "name": "idx_fk_dddc74a3b46d28e7",
+    "definition": "CREATE INDEX idx_fk_dddc74a3b46d28e7 ON public.ai_conversations USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_messages",
+    "name": "ai_messages_conversation_idx",
+    "definition": "CREATE INDEX ai_messages_conversation_idx ON public.ai_messages USING btree (organization_id, conversation_id, created_at)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_messages",
+    "name": "ai_messages_pkey",
+    "definition": "CREATE UNIQUE INDEX ai_messages_pkey ON public.ai_messages USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ai_messages",
+    "name": "idx_fk_001b7a575e878ca1",
+    "definition": "CREATE INDEX idx_fk_001b7a575e878ca1 ON public.ai_messages USING btree (conversation_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_usage_events",
+    "name": "ai_usage_events_org_created_idx",
+    "definition": "CREATE INDEX ai_usage_events_org_created_idx ON public.ai_usage_events USING btree (organization_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_usage_events",
+    "name": "ai_usage_events_pkey",
+    "definition": "CREATE UNIQUE INDEX ai_usage_events_pkey ON public.ai_usage_events USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ai_usage_events",
+    "name": "ai_usage_events_user_created_idx",
+    "definition": "CREATE INDEX ai_usage_events_user_created_idx ON public.ai_usage_events USING btree (user_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ai_usage_events",
+    "name": "idx_fk_604c280752e3a7d8",
+    "definition": "CREATE INDEX idx_fk_604c280752e3a7d8 ON public.ai_usage_events USING btree (conversation_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustments_org_doc_idx",
+    "definition": "CREATE INDEX ar_ap_adjustments_org_doc_idx ON public.ar_ap_adjustments USING btree (organization_id, document_id, status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "ar_ap_adjustments_pkey",
+    "definition": "CREATE UNIQUE INDEX ar_ap_adjustments_pkey ON public.ar_ap_adjustments USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "idx_fk_a2f7e48eacdce28f",
+    "definition": "CREATE INDEX idx_fk_a2f7e48eacdce28f ON public.ar_ap_adjustments USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "idx_fk_c746075a7f435766",
+    "definition": "CREATE INDEX idx_fk_c746075a7f435766 ON public.ar_ap_adjustments USING btree (payment_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "idx_fk_e2f63714033b7751",
+    "definition": "CREATE INDEX idx_fk_e2f63714033b7751 ON public.ar_ap_adjustments USING btree (document_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_adjustments",
+    "name": "idx_fk_e6b6f46672096497",
+    "definition": "CREATE INDEX idx_fk_e6b6f46672096497 ON public.ar_ap_adjustments USING btree (approved_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_customer_idx",
+    "definition": "CREATE INDEX ar_ap_documents_customer_idx ON public.ar_ap_documents USING btree (customer_id) WHERE (customer_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX ar_ap_documents_id_org_unique ON public.ar_ap_documents USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_org_branch_due_idx",
+    "definition": "CREATE INDEX ar_ap_documents_org_branch_due_idx ON public.ar_ap_documents USING btree (organization_id, branch_id, due_date) WHERE (document_status = 'open'::text)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_org_direction_number_uidx",
+    "definition": "CREATE UNIQUE INDEX ar_ap_documents_org_direction_number_uidx ON public.ar_ap_documents USING btree (organization_id, direction, document_number) WHERE ((document_number IS NOT NULL) AND (length(TRIM(BOTH FROM document_number)) > 0))",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_org_due_idx",
+    "definition": "CREATE INDEX ar_ap_documents_org_due_idx ON public.ar_ap_documents USING btree (organization_id, direction, due_date) WHERE (document_status = 'open'::text)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "ar_ap_documents_pkey",
+    "definition": "CREATE UNIQUE INDEX ar_ap_documents_pkey ON public.ar_ap_documents USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "idx_fk_09c18ddc2949e49e",
+    "definition": "CREATE INDEX idx_fk_09c18ddc2949e49e ON public.ar_ap_documents USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "idx_fk_3c6ab07159f21e2f",
+    "definition": "CREATE INDEX idx_fk_3c6ab07159f21e2f ON public.ar_ap_documents USING btree (vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "idx_fk_4eee2aa38e3d22be",
+    "definition": "CREATE INDEX idx_fk_4eee2aa38e3d22be ON public.ar_ap_documents USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "idx_fk_612b4532ac5d6e14",
+    "definition": "CREATE INDEX idx_fk_612b4532ac5d6e14 ON public.ar_ap_documents USING btree (tow_job_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "idx_fk_65eeb139d0e8d0fb",
+    "definition": "CREATE INDEX idx_fk_65eeb139d0e8d0fb ON public.ar_ap_documents USING btree (rental_contract_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "idx_fk_85687996052b0d13",
+    "definition": "CREATE INDEX idx_fk_85687996052b0d13 ON public.ar_ap_documents USING btree (repair_order_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "idx_fk_8d6c6f9b896a891f",
+    "definition": "CREATE INDEX idx_fk_8d6c6f9b896a891f ON public.ar_ap_documents USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_documents",
+    "name": "idx_fk_ce5e7c195b944a07",
+    "definition": "CREATE INDEX idx_fk_ce5e7c195b944a07 ON public.ar_ap_documents USING btree (customer_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "ar_ap_payment_links_org_status_idx",
+    "definition": "CREATE INDEX ar_ap_payment_links_org_status_idx ON public.ar_ap_payment_links USING btree (organization_id, status, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "ar_ap_payment_links_pkey",
+    "definition": "CREATE UNIQUE INDEX ar_ap_payment_links_pkey ON public.ar_ap_payment_links USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "idx_fk_3465957a921d0baf",
+    "definition": "CREATE INDEX idx_fk_3465957a921d0baf ON public.ar_ap_payment_links USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_payment_links",
+    "name": "idx_fk_dd3bdeef14616ac2",
+    "definition": "CREATE INDEX idx_fk_dd3bdeef14616ac2 ON public.ar_ap_payment_links USING btree (document_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_document_idx",
+    "definition": "CREATE INDEX ar_ap_payments_document_idx ON public.ar_ap_payments USING btree (document_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_id_document_org_unique",
+    "definition": "CREATE UNIQUE INDEX ar_ap_payments_id_document_org_unique ON public.ar_ap_payments USING btree (id, document_id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX ar_ap_payments_id_org_unique ON public.ar_ap_payments USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_org_date_idx",
+    "definition": "CREATE INDEX ar_ap_payments_org_date_idx ON public.ar_ap_payments USING btree (organization_id, payment_date DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_pkey",
+    "definition": "CREATE UNIQUE INDEX ar_ap_payments_pkey ON public.ar_ap_payments USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "ar_ap_payments_stripe_session_unique",
+    "definition": "CREATE UNIQUE INDEX ar_ap_payments_stripe_session_unique ON public.ar_ap_payments USING btree (reference_number) WHERE ((payment_method = 'card'::text) AND (reference_number IS NOT NULL))",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "idx_fk_37280927bf815201",
+    "definition": "CREATE INDEX idx_fk_37280927bf815201 ON public.ar_ap_payments USING btree (document_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_payments",
+    "name": "idx_fk_99598195121fc494",
+    "definition": "CREATE INDEX idx_fk_99598195121fc494 ON public.ar_ap_payments USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_due_idx",
+    "definition": "CREATE INDEX ar_ap_recurring_bills_due_idx ON public.ar_ap_recurring_bills USING btree (organization_id, is_active, next_issue_date)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_org_branch_active_idx",
+    "definition": "CREATE INDEX ar_ap_recurring_bills_org_branch_active_idx ON public.ar_ap_recurring_bills USING btree (organization_id, branch_id, is_active, next_issue_date)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "ar_ap_recurring_bills_pkey",
+    "definition": "CREATE UNIQUE INDEX ar_ap_recurring_bills_pkey ON public.ar_ap_recurring_bills USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "idx_fk_8e394c2930936567",
+    "definition": "CREATE INDEX idx_fk_8e394c2930936567 ON public.ar_ap_recurring_bills USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_recurring_bills",
+    "name": "idx_fk_960d2bcc60e55ae3",
+    "definition": "CREATE INDEX idx_fk_960d2bcc60e55ae3 ON public.ar_ap_recurring_bills USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "ar_ap_reminder_events_pkey",
+    "definition": "CREATE UNIQUE INDEX ar_ap_reminder_events_pkey ON public.ar_ap_reminder_events USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "ar_ap_reminders_document_idx",
+    "definition": "CREATE INDEX ar_ap_reminders_document_idx ON public.ar_ap_reminder_events USING btree (document_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "ar_ap_reminders_org_schedule_idx",
+    "definition": "CREATE INDEX ar_ap_reminders_org_schedule_idx ON public.ar_ap_reminder_events USING btree (organization_id, status, scheduled_for)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "idx_fk_1820f10535ade5c8",
+    "definition": "CREATE INDEX idx_fk_1820f10535ade5c8 ON public.ar_ap_reminder_events USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_reminder_events",
+    "name": "idx_fk_f459b680082dc3e9",
+    "definition": "CREATE INDEX idx_fk_f459b680082dc3e9 ON public.ar_ap_reminder_events USING btree (document_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_vendor_approval_one_per_document",
+    "definition": "CREATE UNIQUE INDEX ar_ap_vendor_approval_one_per_document ON public.ar_ap_vendor_approvals USING btree (document_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_vendor_approvals_org_status_idx",
+    "definition": "CREATE INDEX ar_ap_vendor_approvals_org_status_idx ON public.ar_ap_vendor_approvals USING btree (organization_id, status, requested_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "ar_ap_vendor_approvals_pkey",
+    "definition": "CREATE UNIQUE INDEX ar_ap_vendor_approvals_pkey ON public.ar_ap_vendor_approvals USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "idx_fk_3a5adeaf34a4a293",
+    "definition": "CREATE INDEX idx_fk_3a5adeaf34a4a293 ON public.ar_ap_vendor_approvals USING btree (approved_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "idx_fk_488d80e9e563800f",
+    "definition": "CREATE INDEX idx_fk_488d80e9e563800f ON public.ar_ap_vendor_approvals USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "idx_fk_54a3a23649e4fa95",
+    "definition": "CREATE INDEX idx_fk_54a3a23649e4fa95 ON public.ar_ap_vendor_approvals USING btree (requested_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "ar_ap_vendor_approvals",
+    "name": "idx_fk_bc72487623ccd7c5",
+    "definition": "CREATE INDEX idx_fk_bc72487623ccd7c5 ON public.ar_ap_vendor_approvals USING btree (document_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "billing_customer_profiles",
+    "name": "billing_customer_profiles_organization_id_key",
+    "definition": "CREATE UNIQUE INDEX billing_customer_profiles_organization_id_key ON public.billing_customer_profiles USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "billing_customer_profiles",
+    "name": "billing_customer_profiles_pkey",
+    "definition": "CREATE UNIQUE INDEX billing_customer_profiles_pkey ON public.billing_customer_profiles USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "billing_customer_profiles",
+    "name": "billing_customer_profiles_stripe_customer_id_key",
+    "definition": "CREATE UNIQUE INDEX billing_customer_profiles_stripe_customer_id_key ON public.billing_customer_profiles USING btree (stripe_customer_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_org_created_idx",
+    "definition": "CREATE INDEX billing_payment_records_org_created_idx ON public.billing_payment_records USING btree (organization_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_pkey",
+    "definition": "CREATE UNIQUE INDEX billing_payment_records_pkey ON public.billing_payment_records USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_stripe_checkout_session_id_key",
+    "definition": "CREATE UNIQUE INDEX billing_payment_records_stripe_checkout_session_id_key ON public.billing_payment_records USING btree (stripe_checkout_session_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_stripe_invoice_id_key",
+    "definition": "CREATE UNIQUE INDEX billing_payment_records_stripe_invoice_id_key ON public.billing_payment_records USING btree (stripe_invoice_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "billing_payment_records",
+    "name": "billing_payment_records_stripe_payment_intent_id_key",
+    "definition": "CREATE UNIQUE INDEX billing_payment_records_stripe_payment_intent_id_key ON public.billing_payment_records USING btree (stripe_payment_intent_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "billing_webhook_events",
+    "name": "billing_webhook_events_pkey",
+    "definition": "CREATE UNIQUE INDEX billing_webhook_events_pkey ON public.billing_webhook_events USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "billing_webhook_events",
+    "name": "billing_webhook_events_stripe_event_id_key",
+    "definition": "CREATE UNIQUE INDEX billing_webhook_events_stripe_event_id_key ON public.billing_webhook_events USING btree (stripe_event_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_assignee_idx",
+    "definition": "CREATE INDEX business_tasks_assignee_idx ON public.business_tasks USING btree (organization_id, assigned_to, status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_daily_escalation_due_idx",
+    "definition": "CREATE INDEX business_tasks_daily_escalation_due_idx ON public.business_tasks USING btree (due_at) WHERE ((due_at IS NOT NULL) AND (lower(status) <> ALL (ARRAY['completed'::text, 'complete'::text, 'cancelled'::text, 'canceled'::text, 'closed'::text])))",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_org_branch_due_idx",
+    "definition": "CREATE INDEX business_tasks_org_branch_due_idx ON public.business_tasks USING btree (organization_id, branch_id, due_at) WHERE (branch_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_org_status_idx",
+    "definition": "CREATE INDEX business_tasks_org_status_idx ON public.business_tasks USING btree (organization_id, status, due_at)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "business_tasks_pkey",
+    "definition": "CREATE UNIQUE INDEX business_tasks_pkey ON public.business_tasks USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "idx_fk_22b8a43474cee5f7",
+    "definition": "CREATE INDEX idx_fk_22b8a43474cee5f7 ON public.business_tasks USING btree (related_vehicle_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "idx_fk_52d865044add9ad3",
+    "definition": "CREATE INDEX idx_fk_52d865044add9ad3 ON public.business_tasks USING btree (assigned_to)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "idx_fk_5886b8c5a156ff4c",
+    "definition": "CREATE INDEX idx_fk_5886b8c5a156ff4c ON public.business_tasks USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "idx_fk_de12a3e640e8e29a",
+    "definition": "CREATE INDEX idx_fk_de12a3e640e8e29a ON public.business_tasks USING btree (related_customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "business_tasks",
+    "name": "idx_fk_e9c31b63a85d076f",
+    "definition": "CREATE INDEX idx_fk_e9c31b63a85d076f ON public.business_tasks USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX collision_estimates_id_org_unique ON public.collision_estimates USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_org_created_idx",
+    "definition": "CREATE INDEX collision_estimates_org_created_idx ON public.collision_estimates USING btree (organization_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_org_customer_idx",
+    "definition": "CREATE INDEX collision_estimates_org_customer_idx ON public.collision_estimates USING btree (organization_id, customer_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_pkey",
+    "definition": "CREATE UNIQUE INDEX collision_estimates_pkey ON public.collision_estimates USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "collision_estimates_vin_idx",
+    "definition": "CREATE INDEX collision_estimates_vin_idx ON public.collision_estimates USING btree (vin)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "idx_fk_096bf1e0f166c335",
+    "definition": "CREATE INDEX idx_fk_096bf1e0f166c335 ON public.collision_estimates USING btree (parent_estimate_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "idx_fk_7cbad533cfca71a7",
+    "definition": "CREATE INDEX idx_fk_7cbad533cfca71a7 ON public.collision_estimates USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "idx_fk_9aed197013787af8",
+    "definition": "CREATE INDEX idx_fk_9aed197013787af8 ON public.collision_estimates USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "collision_estimates",
+    "name": "idx_fk_ffd0b9810d8b233c",
+    "definition": "CREATE INDEX idx_fk_ffd0b9810d8b233c ON public.collision_estimates USING btree (vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_email_consent_events",
+    "name": "customer_email_consent_events_org_customer_idx",
+    "definition": "CREATE INDEX customer_email_consent_events_org_customer_idx ON public.customer_email_consent_events USING btree (organization_id, customer_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_email_consent_events",
+    "name": "customer_email_consent_events_pkey",
+    "definition": "CREATE UNIQUE INDEX customer_email_consent_events_pkey ON public.customer_email_consent_events USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "customer_email_consent_events",
+    "name": "idx_fk_44ec10d5dfea20e2",
+    "definition": "CREATE INDEX idx_fk_44ec10d5dfea20e2 ON public.customer_email_consent_events USING btree (customer_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_email_consent_events",
+    "name": "idx_fk_8d9d8dc8b7f68c22",
+    "definition": "CREATE INDEX idx_fk_8d9d8dc8b7f68c22 ON public.customer_email_consent_events USING btree (changed_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "customer_portal_access_customer_idx",
+    "definition": "CREATE INDEX customer_portal_access_customer_idx ON public.customer_portal_access USING btree (organization_id, customer_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "customer_portal_access_one_user_per_customer",
+    "definition": "CREATE UNIQUE INDEX customer_portal_access_one_user_per_customer ON public.customer_portal_access USING btree (organization_id, customer_id, user_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "customer_portal_access_pkey",
+    "definition": "CREATE UNIQUE INDEX customer_portal_access_pkey ON public.customer_portal_access USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "customer_portal_access_user_idx",
+    "definition": "CREATE INDEX customer_portal_access_user_idx ON public.customer_portal_access USING btree (user_id, is_active)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "idx_fk_0a1ee3792701c594",
+    "definition": "CREATE INDEX idx_fk_0a1ee3792701c594 ON public.customer_portal_access USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_access",
+    "name": "idx_fk_1f7d2c317cb41b77",
+    "definition": "CREATE INDEX idx_fk_1f7d2c317cb41b77 ON public.customer_portal_access USING btree (granted_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_customer_idx",
+    "definition": "CREATE INDEX customer_portal_actions_customer_idx ON public.customer_portal_actions USING btree (organization_id, customer_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_org_status_idx",
+    "definition": "CREATE INDEX customer_portal_actions_org_status_idx ON public.customer_portal_actions USING btree (organization_id, status, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "customer_portal_actions_pkey",
+    "definition": "CREATE UNIQUE INDEX customer_portal_actions_pkey ON public.customer_portal_actions USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "idx_fk_118fb68156221664",
+    "definition": "CREATE INDEX idx_fk_118fb68156221664 ON public.customer_portal_actions USING btree (responded_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "idx_fk_4fe8f66d9a330659",
+    "definition": "CREATE INDEX idx_fk_4fe8f66d9a330659 ON public.customer_portal_actions USING btree (estimate_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "idx_fk_88993ca75ac42ece",
+    "definition": "CREATE INDEX idx_fk_88993ca75ac42ece ON public.customer_portal_actions USING btree (vehicle_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "idx_fk_c769e893e0d43f68",
+    "definition": "CREATE INDEX idx_fk_c769e893e0d43f68 ON public.customer_portal_actions USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_portal_actions",
+    "name": "idx_fk_f3486dd2b90c7276",
+    "definition": "CREATE INDEX idx_fk_f3486dd2b90c7276 ON public.customer_portal_actions USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_progress_link_events",
+    "name": "customer_progress_link_events_link_time_idx",
+    "definition": "CREATE INDEX customer_progress_link_events_link_time_idx ON public.customer_progress_link_events USING btree (link_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_progress_link_events",
+    "name": "customer_progress_link_events_pkey",
+    "definition": "CREATE UNIQUE INDEX customer_progress_link_events_pkey ON public.customer_progress_link_events USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_expiry_idx",
+    "definition": "CREATE INDEX customer_progress_links_expiry_idx ON public.customer_progress_links USING btree (expires_at) WHERE (revoked_at IS NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_org_repair_idx",
+    "definition": "CREATE INDEX customer_progress_links_org_repair_idx ON public.customer_progress_links USING btree (organization_id, repair_order_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_pkey",
+    "definition": "CREATE UNIQUE INDEX customer_progress_links_pkey ON public.customer_progress_links USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "customer_progress_links",
+    "name": "customer_progress_links_token_hash_key",
+    "definition": "CREATE UNIQUE INDEX customer_progress_links_token_hash_key ON public.customer_progress_links USING btree (token_hash)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "customer_repair_updates_org_customer_created_idx",
+    "definition": "CREATE INDEX customer_repair_updates_org_customer_created_idx ON public.customer_repair_updates USING btree (organization_id, customer_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "customer_repair_updates_org_repair_created_idx",
+    "definition": "CREATE INDEX customer_repair_updates_org_repair_created_idx ON public.customer_repair_updates USING btree (organization_id, repair_order_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "customer_repair_updates_pkey",
+    "definition": "CREATE UNIQUE INDEX customer_repair_updates_pkey ON public.customer_repair_updates USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "idx_fk_3d9143744e0a5126",
+    "definition": "CREATE INDEX idx_fk_3d9143744e0a5126 ON public.customer_repair_updates USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "idx_fk_b8924b37078ece45",
+    "definition": "CREATE INDEX idx_fk_b8924b37078ece45 ON public.customer_repair_updates USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customer_repair_updates",
+    "name": "idx_fk_cd72f325ecb4c147",
+    "definition": "CREATE INDEX idx_fk_cd72f325ecb4c147 ON public.customer_repair_updates USING btree (repair_order_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_id_organization_id_key",
+    "definition": "CREATE UNIQUE INDEX customers_id_organization_id_key ON public.customers USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_org_email_idx",
+    "definition": "CREATE INDEX customers_org_email_idx ON public.customers USING btree (organization_id, lower(email))",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_org_name_idx",
+    "definition": "CREATE INDEX customers_org_name_idx ON public.customers USING btree (organization_id, lower(display_name))",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_org_phone_idx",
+    "definition": "CREATE INDEX customers_org_phone_idx ON public.customers USING btree (organization_id, phone)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "customers",
+    "name": "customers_pkey",
+    "definition": "CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "customers",
+    "name": "idx_fk_a7d6ba917a27f68c",
+    "definition": "CREATE INDEX idx_fk_a7d6ba917a27f68c ON public.customers USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "name": "dealer_auction_connections_org_idx",
+    "definition": "CREATE INDEX dealer_auction_connections_org_idx ON public.dealer_auction_connections USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "name": "dealer_auction_connections_organization_id_auction_key_key",
+    "definition": "CREATE UNIQUE INDEX dealer_auction_connections_organization_id_auction_key_key ON public.dealer_auction_connections USING btree (organization_id, auction_key)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "name": "dealer_auction_connections_pkey",
+    "definition": "CREATE UNIQUE INDEX dealer_auction_connections_pkey ON public.dealer_auction_connections USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "dealer_auction_connections",
+    "name": "dealer_auction_connections_requested_by_idx",
+    "definition": "CREATE INDEX dealer_auction_connections_requested_by_idx ON public.dealer_auction_connections USING btree (requested_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "dealer_auction_inventory",
+    "name": "dealer_auction_inventory_imported_vehicle_idx",
+    "definition": "CREATE INDEX dealer_auction_inventory_imported_vehicle_idx ON public.dealer_auction_inventory USING btree (imported_vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "dealer_auction_inventory",
+    "name": "dealer_auction_inventory_org_seen_idx",
+    "definition": "CREATE INDEX dealer_auction_inventory_org_seen_idx ON public.dealer_auction_inventory USING btree (organization_id, last_seen_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "dealer_auction_inventory",
+    "name": "dealer_auction_inventory_org_vin_idx",
+    "definition": "CREATE INDEX dealer_auction_inventory_org_vin_idx ON public.dealer_auction_inventory USING btree (organization_id, vin)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "dealer_auction_inventory",
+    "name": "dealer_auction_inventory_organization_id_auction_key_extern_key",
+    "definition": "CREATE UNIQUE INDEX dealer_auction_inventory_organization_id_auction_key_extern_key ON public.dealer_auction_inventory USING btree (organization_id, auction_key, external_listing_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "dealer_auction_inventory",
+    "name": "dealer_auction_inventory_pkey",
+    "definition": "CREATE UNIQUE INDEX dealer_auction_inventory_pkey ON public.dealer_auction_inventory USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "dealer_provider_connections",
+    "name": "dealer_provider_connections_pkey",
+    "definition": "CREATE UNIQUE INDEX dealer_provider_connections_pkey ON public.dealer_provider_connections USING btree (organization_id, provider_key)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "dealer_provider_connections",
+    "name": "idx_fk_0b21ebd0b1fe2e4d",
+    "definition": "CREATE INDEX idx_fk_0b21ebd0b1fe2e4d ON public.dealer_provider_connections USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "dealer_provider_connections",
+    "name": "idx_fk_3b16718d08685d11",
+    "definition": "CREATE INDEX idx_fk_3b16718d08685d11 ON public.dealer_provider_connections USING btree (updated_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "name": "employee_time_breaks_one_open_uidx",
+    "definition": "CREATE UNIQUE INDEX employee_time_breaks_one_open_uidx ON public.employee_time_breaks USING btree (time_entry_id) WHERE (ended_at IS NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "name": "employee_time_breaks_org_entry_idx",
+    "definition": "CREATE INDEX employee_time_breaks_org_entry_idx ON public.employee_time_breaks USING btree (organization_id, time_entry_id, started_at)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "name": "employee_time_breaks_pkey",
+    "definition": "CREATE UNIQUE INDEX employee_time_breaks_pkey ON public.employee_time_breaks USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "employee_time_breaks",
+    "name": "idx_fk_e3c8bd488adf0d37",
+    "definition": "CREATE INDEX idx_fk_e3c8bd488adf0d37 ON public.employee_time_breaks USING btree (time_entry_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX employee_time_entries_id_org_unique ON public.employee_time_entries USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_one_open_shift_uidx",
+    "definition": "CREATE UNIQUE INDEX employee_time_entries_one_open_shift_uidx ON public.employee_time_entries USING btree (organization_id, user_id) WHERE (clocked_out_at IS NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_org_branch_time_idx",
+    "definition": "CREATE INDEX employee_time_entries_org_branch_time_idx ON public.employee_time_entries USING btree (organization_id, branch_id, clocked_in_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_org_user_time_idx",
+    "definition": "CREATE INDEX employee_time_entries_org_user_time_idx ON public.employee_time_entries USING btree (organization_id, user_id, clocked_in_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "employee_time_entries_pkey",
+    "definition": "CREATE UNIQUE INDEX employee_time_entries_pkey ON public.employee_time_entries USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "employee_time_entries",
+    "name": "idx_fk_d5bc3cfe5db7de8f",
+    "definition": "CREATE INDEX idx_fk_d5bc3cfe5db7de8f ON public.employee_time_entries USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "employee_time_entry_audit",
+    "name": "employee_time_entry_audit_entry_idx",
+    "definition": "CREATE INDEX employee_time_entry_audit_entry_idx ON public.employee_time_entry_audit USING btree (organization_id, time_entry_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "employee_time_entry_audit",
+    "name": "employee_time_entry_audit_pkey",
+    "definition": "CREATE UNIQUE INDEX employee_time_entry_audit_pkey ON public.employee_time_entry_audit USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "employee_time_entry_audit",
+    "name": "idx_fk_519c699ed51d3ba5",
+    "definition": "CREATE INDEX idx_fk_519c699ed51d3ba5 ON public.employee_time_entry_audit USING btree (actor_user_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "employee_time_entry_audit",
+    "name": "idx_fk_d66b807c1e590010",
+    "definition": "CREATE INDEX idx_fk_d66b807c1e590010 ON public.employee_time_entry_audit USING btree (time_entry_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_created_by_idx",
+    "definition": "CREATE INDEX financial_transactions_created_by_idx ON public.financial_transactions USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_org_branch_date_idx",
+    "definition": "CREATE INDEX financial_transactions_org_branch_date_idx ON public.financial_transactions USING btree (organization_id, branch_id, transaction_date DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_org_date_idx",
+    "definition": "CREATE INDEX financial_transactions_org_date_idx ON public.financial_transactions USING btree (organization_id, transaction_date DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_org_department_date_idx",
+    "definition": "CREATE INDEX financial_transactions_org_department_date_idx ON public.financial_transactions USING btree (organization_id, department, transaction_date DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_org_rental_idx",
+    "definition": "CREATE INDEX financial_transactions_org_rental_idx ON public.financial_transactions USING btree (organization_id, rental_contract_id) WHERE (rental_contract_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_org_repair_idx",
+    "definition": "CREATE INDEX financial_transactions_org_repair_idx ON public.financial_transactions USING btree (organization_id, repair_order_id) WHERE (repair_order_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_org_tow_idx",
+    "definition": "CREATE INDEX financial_transactions_org_tow_idx ON public.financial_transactions USING btree (organization_id, tow_job_id) WHERE (tow_job_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_org_vehicle_idx",
+    "definition": "CREATE INDEX financial_transactions_org_vehicle_idx ON public.financial_transactions USING btree (organization_id, vehicle_id) WHERE (vehicle_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_pkey",
+    "definition": "CREATE UNIQUE INDEX financial_transactions_pkey ON public.financial_transactions USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_rental_contract_id_idx",
+    "definition": "CREATE INDEX financial_transactions_rental_contract_id_idx ON public.financial_transactions USING btree (rental_contract_id) WHERE (rental_contract_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_repair_order_id_idx",
+    "definition": "CREATE INDEX financial_transactions_repair_order_id_idx ON public.financial_transactions USING btree (repair_order_id) WHERE (repair_order_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_tow_job_id_idx",
+    "definition": "CREATE INDEX financial_transactions_tow_job_id_idx ON public.financial_transactions USING btree (tow_job_id) WHERE (tow_job_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "financial_transactions_vehicle_id_idx",
+    "definition": "CREATE INDEX financial_transactions_vehicle_id_idx ON public.financial_transactions USING btree (vehicle_id) WHERE (vehicle_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "idx_fk_191437f52eeed4c7",
+    "definition": "CREATE INDEX idx_fk_191437f52eeed4c7 ON public.financial_transactions USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "idx_fk_3120243f8cd16807",
+    "definition": "CREATE INDEX idx_fk_3120243f8cd16807 ON public.financial_transactions USING btree (tow_job_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "idx_fk_68298afa8179e7f9",
+    "definition": "CREATE INDEX idx_fk_68298afa8179e7f9 ON public.financial_transactions USING btree (repair_order_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "idx_fk_8285026b86a69b6f",
+    "definition": "CREATE INDEX idx_fk_8285026b86a69b6f ON public.financial_transactions USING btree (rental_contract_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "idx_fk_856cea8074a73a9d",
+    "definition": "CREATE INDEX idx_fk_856cea8074a73a9d ON public.financial_transactions USING btree (vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "financial_transactions",
+    "name": "idx_fk_c08aa60f30ad93e4",
+    "definition": "CREATE INDEX idx_fk_c08aa60f30ad93e4 ON public.financial_transactions USING btree (vehicle_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "follow_up_schedules_org_due_idx",
+    "definition": "CREATE INDEX follow_up_schedules_org_due_idx ON public.follow_up_schedules USING btree (organization_id, is_active, next_run_at)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "follow_up_schedules_pkey",
+    "definition": "CREATE UNIQUE INDEX follow_up_schedules_pkey ON public.follow_up_schedules USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "idx_fk_f3007191f6680f52",
+    "definition": "CREATE INDEX idx_fk_f3007191f6680f52 ON public.follow_up_schedules USING btree (organization_id, assigned_to)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "follow_up_schedules",
+    "name": "idx_fk_fb85f2b60ddbba85",
+    "definition": "CREATE INDEX idx_fk_fb85f2b60ddbba85 ON public.follow_up_schedules USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_categories_gin_idx",
+    "definition": "CREATE INDEX network_provider_categories_gin_idx ON public.network_provider_profiles USING gin (categories)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_created_by_idx",
+    "definition": "CREATE INDEX network_provider_created_by_idx ON public.network_provider_profiles USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_listing_idx",
+    "definition": "CREATE INDEX network_provider_listing_idx ON public.network_provider_profiles USING btree (is_listed, verification_status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_location_idx",
+    "definition": "CREATE INDEX network_provider_location_idx ON public.network_provider_profiles USING btree (state, city)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_profiles_pkey",
+    "definition": "CREATE UNIQUE INDEX network_provider_profiles_pkey ON public.network_provider_profiles USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "network_provider_profiles",
+    "name": "network_provider_verified_by_idx",
+    "definition": "CREATE INDEX network_provider_verified_by_idx ON public.network_provider_profiles USING btree (verified_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "idx_fk_911ec1663fa8a961",
+    "definition": "CREATE INDEX idx_fk_911ec1663fa8a961 ON public.organization_branch_memberships USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "idx_fk_fc9b05a1743abeca",
+    "definition": "CREATE INDEX idx_fk_fc9b05a1743abeca ON public.organization_branch_memberships USING btree (assigned_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "organization_branch_memberships_pkey",
+    "definition": "CREATE UNIQUE INDEX organization_branch_memberships_pkey ON public.organization_branch_memberships USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "organization_branch_memberships_unique",
+    "definition": "CREATE UNIQUE INDEX organization_branch_memberships_unique ON public.organization_branch_memberships USING btree (organization_id, branch_id, user_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_branch_memberships",
+    "name": "organization_branch_memberships_user_idx",
+    "definition": "CREATE INDEX organization_branch_memberships_user_idx ON public.organization_branch_memberships USING btree (organization_id, user_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "idx_fk_95509eb310ff7011",
+    "definition": "CREATE INDEX idx_fk_95509eb310ff7011 ON public.organization_branches USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX organization_branches_id_org_unique ON public.organization_branches USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_one_primary_uidx",
+    "definition": "CREATE UNIQUE INDEX organization_branches_one_primary_uidx ON public.organization_branches USING btree (organization_id) WHERE is_primary",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_org_active_idx",
+    "definition": "CREATE INDEX organization_branches_org_active_idx ON public.organization_branches USING btree (organization_id, is_active, name)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_org_code_uidx",
+    "definition": "CREATE UNIQUE INDEX organization_branches_org_code_uidx ON public.organization_branches USING btree (organization_id, lower(branch_code)) WHERE (branch_code IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_org_name_uidx",
+    "definition": "CREATE UNIQUE INDEX organization_branches_org_name_uidx ON public.organization_branches USING btree (organization_id, lower(name))",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_branches",
+    "name": "organization_branches_pkey",
+    "definition": "CREATE UNIQUE INDEX organization_branches_pkey ON public.organization_branches USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "idx_fk_f6af12cbd33269d6",
+    "definition": "CREATE INDEX idx_fk_f6af12cbd33269d6 ON public.organization_employee_invites USING btree (invited_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_email_idx",
+    "definition": "CREATE INDEX organization_employee_invites_email_idx ON public.organization_employee_invites USING btree (lower(email), status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_org_status_idx",
+    "definition": "CREATE INDEX organization_employee_invites_org_status_idx ON public.organization_employee_invites USING btree (organization_id, status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_organization_id_email_key",
+    "definition": "CREATE UNIQUE INDEX organization_employee_invites_organization_id_email_key ON public.organization_employee_invites USING btree (organization_id, email)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_employee_invites",
+    "name": "organization_employee_invites_pkey",
+    "definition": "CREATE UNIQUE INDEX organization_employee_invites_pkey ON public.organization_employee_invites USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_member_permissions",
+    "name": "organization_member_permissions_pkey",
+    "definition": "CREATE UNIQUE INDEX organization_member_permissions_pkey ON public.organization_member_permissions USING btree (organization_id, user_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_member_permissions",
+    "name": "organization_member_permissions_user_idx",
+    "definition": "CREATE INDEX organization_member_permissions_user_idx ON public.organization_member_permissions USING btree (user_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_memberships",
+    "name": "organization_memberships_organization_id_user_id_key",
+    "definition": "CREATE UNIQUE INDEX organization_memberships_organization_id_user_id_key ON public.organization_memberships USING btree (organization_id, user_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_memberships",
+    "name": "organization_memberships_pkey",
+    "definition": "CREATE UNIQUE INDEX organization_memberships_pkey ON public.organization_memberships USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_memberships",
+    "name": "organization_memberships_user_id_idx",
+    "definition": "CREATE INDEX organization_memberships_user_id_idx ON public.organization_memberships USING btree (user_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "idx_fk_6f23c0c3cdcfe50d",
+    "definition": "CREATE INDEX idx_fk_6f23c0c3cdcfe50d ON public.organization_plan_subscriptions USING btree (plan_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "organization_plan_subscriptions_org_plan_unique",
+    "definition": "CREATE UNIQUE INDEX organization_plan_subscriptions_org_plan_unique ON public.organization_plan_subscriptions USING btree (organization_id, plan_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "organization_plan_subscriptions_org_status_idx",
+    "definition": "CREATE INDEX organization_plan_subscriptions_org_status_idx ON public.organization_plan_subscriptions USING btree (organization_id, status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_plan_subscriptions",
+    "name": "organization_plan_subscriptions_pkey",
+    "definition": "CREATE UNIQUE INDEX organization_plan_subscriptions_pkey ON public.organization_plan_subscriptions USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_created_by_idx",
+    "definition": "CREATE INDEX organization_subscription_requests_created_by_idx ON public.organization_subscription_requests USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_org_created_idx",
+    "definition": "CREATE INDEX organization_subscription_requests_org_created_idx ON public.organization_subscription_requests USING btree (organization_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_pkey",
+    "definition": "CREATE UNIQUE INDEX organization_subscription_requests_pkey ON public.organization_subscription_requests USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_plan_id_idx",
+    "definition": "CREATE INDEX organization_subscription_requests_plan_id_idx ON public.organization_subscription_requests USING btree (plan_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_subscription_requests",
+    "name": "organization_subscription_requests_product_id_idx",
+    "definition": "CREATE INDEX organization_subscription_requests_product_id_idx ON public.organization_subscription_requests USING btree (catalog_product_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "idx_fk_2a83b425ffafd9d2",
+    "definition": "CREATE INDEX idx_fk_2a83b425ffafd9d2 ON public.organization_subscriptions USING btree (catalog_product_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "org_subscriptions_org_idx",
+    "definition": "CREATE INDEX org_subscriptions_org_idx ON public.organization_subscriptions USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "organization_subscriptions_org_status_idx",
+    "definition": "CREATE INDEX organization_subscriptions_org_status_idx ON public.organization_subscriptions USING btree (organization_id, status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "organization_subscriptions_organization_id_catalog_product__key",
+    "definition": "CREATE UNIQUE INDEX organization_subscriptions_organization_id_catalog_product__key ON public.organization_subscriptions USING btree (organization_id, catalog_product_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_subscriptions",
+    "name": "organization_subscriptions_pkey",
+    "definition": "CREATE UNIQUE INDEX organization_subscriptions_pkey ON public.organization_subscriptions USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_trial_claims",
+    "name": "organization_trial_claims_organization_id_key",
+    "definition": "CREATE UNIQUE INDEX organization_trial_claims_organization_id_key ON public.organization_trial_claims USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organization_trial_claims",
+    "name": "organization_trial_claims_pkey",
+    "definition": "CREATE UNIQUE INDEX organization_trial_claims_pkey ON public.organization_trial_claims USING btree (user_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "organizations",
+    "name": "organizations_created_by_idx",
+    "definition": "CREATE INDEX organizations_created_by_idx ON public.organizations USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organizations",
+    "name": "organizations_founding_owner_unique_name",
+    "definition": "CREATE UNIQUE INDEX organizations_founding_owner_unique_name ON public.organizations USING btree (created_by, lower(btrim(name))) WHERE (is_founding_owner IS TRUE)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "organizations",
+    "name": "organizations_pkey",
+    "definition": "CREATE UNIQUE INDEX organizations_pkey ON public.organizations USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "idx_fk_4ff7258d93884090",
+    "definition": "CREATE INDEX idx_fk_4ff7258d93884090 ON public.parts_inventory USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "idx_fk_971a12d63416d4ea",
+    "definition": "CREATE INDEX idx_fk_971a12d63416d4ea ON public.parts_inventory USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX parts_inventory_id_org_unique ON public.parts_inventory USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_org_branch_active_idx",
+    "definition": "CREATE INDEX parts_inventory_org_branch_active_idx ON public.parts_inventory USING btree (organization_id, branch_id, is_active)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_org_desc_idx",
+    "definition": "CREATE INDEX parts_inventory_org_desc_idx ON public.parts_inventory USING btree (organization_id, description)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_org_sku_unique",
+    "definition": "CREATE UNIQUE INDEX parts_inventory_org_sku_unique ON public.parts_inventory USING btree (organization_id, sku)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "parts_inventory",
+    "name": "parts_inventory_pkey",
+    "definition": "CREATE UNIQUE INDEX parts_inventory_pkey ON public.parts_inventory USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "idx_fk_26a99a34a917d087",
+    "definition": "CREATE INDEX idx_fk_26a99a34a917d087 ON public.parts_inventory_movements USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "idx_fk_2cd581b0678bf6a2",
+    "definition": "CREATE INDEX idx_fk_2cd581b0678bf6a2 ON public.parts_inventory_movements USING btree (purchase_order_line_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "idx_fk_c96b60119cb8af4e",
+    "definition": "CREATE INDEX idx_fk_c96b60119cb8af4e ON public.parts_inventory_movements USING btree (inventory_item_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_inventory_movements_pkey",
+    "definition": "CREATE UNIQUE INDEX parts_inventory_movements_pkey ON public.parts_inventory_movements USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "parts_inventory_movements",
+    "name": "parts_movements_inventory_idx",
+    "definition": "CREATE INDEX parts_movements_inventory_idx ON public.parts_inventory_movements USING btree (organization_id, inventory_item_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "idx_fk_26830958d31a710d",
+    "definition": "CREATE INDEX idx_fk_26830958d31a710d ON public.payment_provider_accounts USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_org_idx",
+    "definition": "CREATE INDEX payment_provider_accounts_org_idx ON public.payment_provider_accounts USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_organization_id_key",
+    "definition": "CREATE UNIQUE INDEX payment_provider_accounts_organization_id_key ON public.payment_provider_accounts USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_pkey",
+    "definition": "CREATE UNIQUE INDEX payment_provider_accounts_pkey ON public.payment_provider_accounts USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_provider_account_id_unique",
+    "definition": "CREATE UNIQUE INDEX payment_provider_accounts_provider_account_id_unique ON public.payment_provider_accounts USING btree (provider_account_id) WHERE (provider_account_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "payment_provider_accounts",
+    "name": "payment_provider_accounts_stripe_account_id_key",
+    "definition": "CREATE UNIQUE INDEX payment_provider_accounts_stripe_account_id_key ON public.payment_provider_accounts USING btree (stripe_account_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "payment_receipt_deliveries",
+    "name": "payment_receipt_deliveries_org_created_idx",
+    "definition": "CREATE INDEX payment_receipt_deliveries_org_created_idx ON public.payment_receipt_deliveries USING btree (organization_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "payment_receipt_deliveries",
+    "name": "payment_receipt_deliveries_payment_id_recipient_email_key",
+    "definition": "CREATE UNIQUE INDEX payment_receipt_deliveries_payment_id_recipient_email_key ON public.payment_receipt_deliveries USING btree (payment_id, recipient_email)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "payment_receipt_deliveries",
+    "name": "payment_receipt_deliveries_pkey",
+    "definition": "CREATE UNIQUE INDEX payment_receipt_deliveries_pkey ON public.payment_receipt_deliveries USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "platform_admins",
+    "name": "platform_admins_pkey",
+    "definition": "CREATE UNIQUE INDEX platform_admins_pkey ON public.platform_admins USING btree (user_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "idx_fk_49035f0c8d609195",
+    "definition": "CREATE INDEX idx_fk_49035f0c8d609195 ON public.purchase_order_lines USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "idx_fk_901b47e3d565bec2",
+    "definition": "CREATE INDEX idx_fk_901b47e3d565bec2 ON public.purchase_order_lines USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "idx_fk_ac9e7935d3f7f6a3",
+    "definition": "CREATE INDEX idx_fk_ac9e7935d3f7f6a3 ON public.purchase_order_lines USING btree (inventory_item_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "idx_fk_b26f6497c0599349",
+    "definition": "CREATE INDEX idx_fk_b26f6497c0599349 ON public.purchase_order_lines USING btree (purchase_order_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "po_line_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX po_line_id_org_unique ON public.purchase_order_lines USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "po_lines_order_idx",
+    "definition": "CREATE INDEX po_lines_order_idx ON public.purchase_order_lines USING btree (purchase_order_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_order_lines",
+    "name": "purchase_order_lines_pkey",
+    "definition": "CREATE UNIQUE INDEX purchase_order_lines_pkey ON public.purchase_order_lines USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "idx_fk_9e25c529532fb02a",
+    "definition": "CREATE INDEX idx_fk_9e25c529532fb02a ON public.purchase_orders USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "idx_fk_b837e7e1ede1c5ce",
+    "definition": "CREATE INDEX idx_fk_b837e7e1ede1c5ce ON public.purchase_orders USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "idx_fk_f9b5a55bf46c57d1",
+    "definition": "CREATE INDEX idx_fk_f9b5a55bf46c57d1 ON public.purchase_orders USING btree (requested_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "idx_fk_fc0dd066a73b9f00",
+    "definition": "CREATE INDEX idx_fk_fc0dd066a73b9f00 ON public.purchase_orders USING btree (approved_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX purchase_orders_id_org_unique ON public.purchase_orders USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_org_branch_status_idx",
+    "definition": "CREATE INDEX purchase_orders_org_branch_status_idx ON public.purchase_orders USING btree (organization_id, branch_id, status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_org_number_unique",
+    "definition": "CREATE UNIQUE INDEX purchase_orders_org_number_unique ON public.purchase_orders USING btree (organization_id, po_number)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_org_status_idx",
+    "definition": "CREATE INDEX purchase_orders_org_status_idx ON public.purchase_orders USING btree (organization_id, status, order_date DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "purchase_orders",
+    "name": "purchase_orders_pkey",
+    "definition": "CREATE UNIQUE INDEX purchase_orders_pkey ON public.purchase_orders USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "idx_fk_37114be4ef438685",
+    "definition": "CREATE INDEX idx_fk_37114be4ef438685 ON public.rental_contracts USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "idx_fk_4f3799ca75ce42cd",
+    "definition": "CREATE INDEX idx_fk_4f3799ca75ce42cd ON public.rental_contracts USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "idx_fk_5c2be020dc05feb7",
+    "definition": "CREATE INDEX idx_fk_5c2be020dc05feb7 ON public.rental_contracts USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "idx_fk_fdee244deb29a054",
+    "definition": "CREATE INDEX idx_fk_fdee244deb29a054 ON public.rental_contracts USING btree (vehicle_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX rental_contracts_id_org_unique ON public.rental_contracts USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_org_branch_due_idx",
+    "definition": "CREATE INDEX rental_contracts_org_branch_due_idx ON public.rental_contracts USING btree (organization_id, branch_id, due_at)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_org_customer_idx",
+    "definition": "CREATE INDEX rental_contracts_org_customer_idx ON public.rental_contracts USING btree (organization_id, customer_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_org_status_idx",
+    "definition": "CREATE INDEX rental_contracts_org_status_idx ON public.rental_contracts USING btree (organization_id, status, start_at)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_pkey",
+    "definition": "CREATE UNIQUE INDEX rental_contracts_pkey ON public.rental_contracts USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "rental_contracts",
+    "name": "rental_contracts_vehicle_idx",
+    "definition": "CREATE INDEX rental_contracts_vehicle_idx ON public.rental_contracts USING btree (vehicle_id, start_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "idx_fk_8ae16c2d307ffcfc",
+    "definition": "CREATE INDEX idx_fk_8ae16c2d307ffcfc ON public.repair_estimates USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_created_by_idx",
+    "definition": "CREATE INDEX repair_estimates_created_by_idx ON public.repair_estimates USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX repair_estimates_id_org_unique ON public.repair_estimates USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_org_created_idx",
+    "definition": "CREATE INDEX repair_estimates_org_created_idx ON public.repair_estimates USING btree (organization_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_org_customer_idx",
+    "definition": "CREATE INDEX repair_estimates_org_customer_idx ON public.repair_estimates USING btree (organization_id, customer_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_pkey",
+    "definition": "CREATE UNIQUE INDEX repair_estimates_pkey ON public.repair_estimates USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_repair_order_id_idx",
+    "definition": "CREATE INDEX repair_estimates_repair_order_id_idx ON public.repair_estimates USING btree (repair_order_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_estimates",
+    "name": "repair_estimates_vehicle_id_idx",
+    "definition": "CREATE INDEX repair_estimates_vehicle_id_idx ON public.repair_estimates USING btree (vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "idx_fk_52bf69448c99cd5f",
+    "definition": "CREATE INDEX idx_fk_52bf69448c99cd5f ON public.repair_orders USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "idx_fk_6fa6cd0ce9e97148",
+    "definition": "CREATE INDEX idx_fk_6fa6cd0ce9e97148 ON public.repair_orders USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_created_by_idx",
+    "definition": "CREATE INDEX repair_orders_created_by_idx ON public.repair_orders USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX repair_orders_id_org_unique ON public.repair_orders USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_org_branch_status_idx",
+    "definition": "CREATE INDEX repair_orders_org_branch_status_idx ON public.repair_orders USING btree (organization_id, branch_id, status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_org_customer_idx",
+    "definition": "CREATE INDEX repair_orders_org_customer_idx ON public.repair_orders USING btree (organization_id, customer_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_org_status_idx",
+    "definition": "CREATE INDEX repair_orders_org_status_idx ON public.repair_orders USING btree (organization_id, status, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_pkey",
+    "definition": "CREATE UNIQUE INDEX repair_orders_pkey ON public.repair_orders USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "repair_orders",
+    "name": "repair_orders_vehicle_id_idx",
+    "definition": "CREATE INDEX repair_orders_vehicle_id_idx ON public.repair_orders USING btree (vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "subscription_catalog",
+    "name": "subscription_catalog_pkey",
+    "definition": "CREATE UNIQUE INDEX subscription_catalog_pkey ON public.subscription_catalog USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "subscription_catalog",
+    "name": "subscription_catalog_product_code_key",
+    "definition": "CREATE UNIQUE INDEX subscription_catalog_product_code_key ON public.subscription_catalog USING btree (product_code)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "subscription_catalog",
+    "name": "subscription_catalog_stripe_annual_price_uidx",
+    "definition": "CREATE UNIQUE INDEX subscription_catalog_stripe_annual_price_uidx ON public.subscription_catalog USING btree (stripe_annual_price_id) WHERE (stripe_annual_price_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "subscription_catalog",
+    "name": "subscription_catalog_stripe_monthly_price_uidx",
+    "definition": "CREATE UNIQUE INDEX subscription_catalog_stripe_monthly_price_uidx ON public.subscription_catalog USING btree (stripe_monthly_price_id) WHERE (stripe_monthly_price_id IS NOT NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "subscription_plans",
+    "name": "subscription_plans_pkey",
+    "definition": "CREATE UNIQUE INDEX subscription_plans_pkey ON public.subscription_plans USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "subscription_plans",
+    "name": "subscription_plans_plan_code_key",
+    "definition": "CREATE UNIQUE INDEX subscription_plans_plan_code_key ON public.subscription_plans USING btree (plan_code)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "tow_company_profiles",
+    "name": "tow_company_profiles_pkey",
+    "definition": "CREATE UNIQUE INDEX tow_company_profiles_pkey ON public.tow_company_profiles USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "tow_company_profiles",
+    "name": "tow_profiles_directory_idx",
+    "definition": "CREATE INDEX tow_profiles_directory_idx ON public.tow_company_profiles USING btree (is_network_listed, verification_status, city, state)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_drivers",
+    "name": "idx_fk_3b58008b9600874b",
+    "definition": "CREATE INDEX idx_fk_3b58008b9600874b ON public.tow_drivers USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_drivers",
+    "name": "tow_drivers_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX tow_drivers_id_org_unique ON public.tow_drivers USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "tow_drivers",
+    "name": "tow_drivers_org_idx",
+    "definition": "CREATE INDEX tow_drivers_org_idx ON public.tow_drivers USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_drivers",
+    "name": "tow_drivers_pkey",
+    "definition": "CREATE UNIQUE INDEX tow_drivers_pkey ON public.tow_drivers USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "idx_fk_0d46bc397d63fb50",
+    "definition": "CREATE INDEX idx_fk_0d46bc397d63fb50 ON public.tow_jobs USING btree (assigned_driver_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "idx_fk_20c70edaa47db4f3",
+    "definition": "CREATE INDEX idx_fk_20c70edaa47db4f3 ON public.tow_jobs USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "idx_fk_4ad2a65cfee479e6",
+    "definition": "CREATE INDEX idx_fk_4ad2a65cfee479e6 ON public.tow_jobs USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "idx_fk_559e8302d5c1059d",
+    "definition": "CREATE INDEX idx_fk_559e8302d5c1059d ON public.tow_jobs USING btree (assigned_truck_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "idx_fk_7deeeecbed21cd7a",
+    "definition": "CREATE INDEX idx_fk_7deeeecbed21cd7a ON public.tow_jobs USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX tow_jobs_id_org_unique ON public.tow_jobs USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_org_branch_status_idx",
+    "definition": "CREATE INDEX tow_jobs_org_branch_status_idx ON public.tow_jobs USING btree (organization_id, branch_id, job_status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_org_created_idx",
+    "definition": "CREATE INDEX tow_jobs_org_created_idx ON public.tow_jobs USING btree (organization_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_org_customer_idx",
+    "definition": "CREATE INDEX tow_jobs_org_customer_idx ON public.tow_jobs USING btree (organization_id, customer_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_jobs",
+    "name": "tow_jobs_pkey",
+    "definition": "CREATE UNIQUE INDEX tow_jobs_pkey ON public.tow_jobs USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "idx_fk_9aa106d2d37fb9ab",
+    "definition": "CREATE INDEX idx_fk_9aa106d2d37fb9ab ON public.tow_trucks USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_id_org_unique",
+    "definition": "CREATE UNIQUE INDEX tow_trucks_id_org_unique ON public.tow_trucks USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_org_idx",
+    "definition": "CREATE INDEX tow_trucks_org_idx ON public.tow_trucks USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_organization_id_unit_number_key",
+    "definition": "CREATE UNIQUE INDEX tow_trucks_organization_id_unit_number_key ON public.tow_trucks USING btree (organization_id, unit_number)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "tow_trucks",
+    "name": "tow_trucks_pkey",
+    "definition": "CREATE UNIQUE INDEX tow_trucks_pkey ON public.tow_trucks USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "idx_fk_78b14509c1adc336",
+    "definition": "CREATE INDEX idx_fk_78b14509c1adc336 ON public.user_notifications USING btree (organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_dedupe_key_key",
+    "definition": "CREATE UNIQUE INDEX user_notifications_dedupe_key_key ON public.user_notifications USING btree (dedupe_key)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_pkey",
+    "definition": "CREATE UNIQUE INDEX user_notifications_pkey ON public.user_notifications USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_unread_idx",
+    "definition": "CREATE INDEX user_notifications_unread_idx ON public.user_notifications USING btree (user_id, created_at DESC) WHERE (read_at IS NULL)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "user_notifications",
+    "name": "user_notifications_user_created_idx",
+    "definition": "CREATE INDEX user_notifications_user_created_idx ON public.user_notifications USING btree (user_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "user_preferences",
+    "name": "user_preferences_pkey",
+    "definition": "CREATE UNIQUE INDEX user_preferences_pkey ON public.user_preferences USING btree (user_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "idx_fk_5e48ae009deb5580",
+    "definition": "CREATE INDEX idx_fk_5e48ae009deb5580 ON public.vehicle_appraisals USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "idx_fk_7cc5c17cbf790858",
+    "definition": "CREATE INDEX idx_fk_7cc5c17cbf790858 ON public.vehicle_appraisals USING btree (vehicle_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_org_vehicle_date_idx",
+    "definition": "CREATE INDEX vehicle_appraisals_org_vehicle_date_idx ON public.vehicle_appraisals USING btree (organization_id, vehicle_id, appraisal_date DESC, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_appraisals",
+    "name": "vehicle_appraisals_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicle_appraisals_pkey ON public.vehicle_appraisals USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "idx_fk_5fd21e48a5298800",
+    "definition": "CREATE INDEX idx_fk_5fd21e48a5298800 ON public.vehicle_deal_records USING btree (vehicle_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "idx_fk_7394b8c1a69311bd",
+    "definition": "CREATE INDEX idx_fk_7394b8c1a69311bd ON public.vehicle_deal_records USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "idx_fk_f635a9c4cefb9311",
+    "definition": "CREATE INDEX idx_fk_f635a9c4cefb9311 ON public.vehicle_deal_records USING btree (updated_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_org_purchase_idx",
+    "definition": "CREATE INDEX vehicle_deal_records_org_purchase_idx ON public.vehicle_deal_records USING btree (organization_id, purchased_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_org_sale_idx",
+    "definition": "CREATE INDEX vehicle_deal_records_org_sale_idx ON public.vehicle_deal_records USING btree (organization_id, sold_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_org_vehicle_unique",
+    "definition": "CREATE UNIQUE INDEX vehicle_deal_records_org_vehicle_unique ON public.vehicle_deal_records USING btree (organization_id, vehicle_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_deal_records",
+    "name": "vehicle_deal_records_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicle_deal_records_pkey ON public.vehicle_deal_records USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "idx_fk_1156e7f7d5b677ad",
+    "definition": "CREATE INDEX idx_fk_1156e7f7d5b677ad ON public.vehicle_inspection_photos USING btree (inspection_id, organization_id, vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "idx_fk_71dbf9978a20cd07",
+    "definition": "CREATE INDEX idx_fk_71dbf9978a20cd07 ON public.vehicle_inspection_photos USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "vehicle_inspection_photos_org_inspection_idx",
+    "definition": "CREATE INDEX vehicle_inspection_photos_org_inspection_idx ON public.vehicle_inspection_photos USING btree (organization_id, inspection_id, created_at)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "vehicle_inspection_photos_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicle_inspection_photos_pkey ON public.vehicle_inspection_photos USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_inspection_photos",
+    "name": "vehicle_inspection_photos_storage_path_key",
+    "definition": "CREATE UNIQUE INDEX vehicle_inspection_photos_storage_path_key ON public.vehicle_inspection_photos USING btree (storage_path)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "idx_fk_64d0cca2361450e4",
+    "definition": "CREATE INDEX idx_fk_64d0cca2361450e4 ON public.vehicle_inspections USING btree (vehicle_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "idx_fk_ef64a64372a85b70",
+    "definition": "CREATE INDEX idx_fk_ef64a64372a85b70 ON public.vehicle_inspections USING btree (completed_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "idx_fk_f09f306694d9ddf1",
+    "definition": "CREATE INDEX idx_fk_f09f306694d9ddf1 ON public.vehicle_inspections USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_id_org_vehicle_unique",
+    "definition": "CREATE UNIQUE INDEX vehicle_inspections_id_org_vehicle_unique ON public.vehicle_inspections USING btree (id, organization_id, vehicle_id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_org_vehicle_date_idx",
+    "definition": "CREATE INDEX vehicle_inspections_org_vehicle_date_idx ON public.vehicle_inspections USING btree (organization_id, vehicle_id, inspection_date DESC, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_inspections",
+    "name": "vehicle_inspections_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicle_inspections_pkey ON public.vehicle_inspections USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "idx_fk_2d9eade35d011cbb",
+    "definition": "CREATE INDEX idx_fk_2d9eade35d011cbb ON public.vehicle_lifecycle_events USING btree (vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "idx_fk_e5aac0d4691cd30e",
+    "definition": "CREATE INDEX idx_fk_e5aac0d4691cd30e ON public.vehicle_lifecycle_events USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_auto_event_dedupe_idx",
+    "definition": "CREATE UNIQUE INDEX vehicle_lifecycle_auto_event_dedupe_idx ON public.vehicle_lifecycle_events USING btree (linked_entity_type, linked_entity_id, event_type, event_date, source) WHERE ((linked_entity_id IS NOT NULL) AND (source ~~ 'auto:%'::text))",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicle_lifecycle_events_pkey ON public.vehicle_lifecycle_events USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_stage_idx",
+    "definition": "CREATE INDEX vehicle_lifecycle_events_stage_idx ON public.vehicle_lifecycle_events USING btree (organization_id, lifecycle_stage, event_date DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_lifecycle_events",
+    "name": "vehicle_lifecycle_events_vehicle_date_idx",
+    "definition": "CREATE INDEX vehicle_lifecycle_events_vehicle_date_idx ON public.vehicle_lifecycle_events USING btree (organization_id, vehicle_id, event_date DESC, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "idx_fk_0e5eb0aa26f6783d",
+    "definition": "CREATE INDEX idx_fk_0e5eb0aa26f6783d ON public.vehicle_maintenance USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "idx_fk_558673cec7b406b4",
+    "definition": "CREATE INDEX idx_fk_558673cec7b406b4 ON public.vehicle_maintenance USING btree (vehicle_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "vehicle_maintenance_org_date_idx",
+    "definition": "CREATE INDEX vehicle_maintenance_org_date_idx ON public.vehicle_maintenance USING btree (organization_id, service_date DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "vehicle_maintenance_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicle_maintenance_pkey ON public.vehicle_maintenance USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_maintenance",
+    "name": "vehicle_maintenance_vehicle_idx",
+    "definition": "CREATE INDEX vehicle_maintenance_vehicle_idx ON public.vehicle_maintenance USING btree (vehicle_id, service_date DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "idx_fk_263d4145af8d38ba",
+    "definition": "CREATE INDEX idx_fk_263d4145af8d38ba ON public.vehicle_ownership_events USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "idx_fk_d01bdb1a51b14a41",
+    "definition": "CREATE INDEX idx_fk_d01bdb1a51b14a41 ON public.vehicle_ownership_events USING btree (vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "vehicle_ownership_events_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicle_ownership_events_pkey ON public.vehicle_ownership_events USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_ownership_events",
+    "name": "vehicle_ownership_events_vehicle_date_idx",
+    "definition": "CREATE INDEX vehicle_ownership_events_vehicle_date_idx ON public.vehicle_ownership_events USING btree (organization_id, vehicle_id, event_date DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "idx_fk_46ca8f560ecbbc00",
+    "definition": "CREATE INDEX idx_fk_46ca8f560ecbbc00 ON public.vehicle_recall_records USING btree (vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "idx_fk_d42234d88d324339",
+    "definition": "CREATE INDEX idx_fk_d42234d88d324339 ON public.vehicle_recall_records USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "vehicle_recall_records_organization_id_vehicle_id_campaign__key",
+    "definition": "CREATE UNIQUE INDEX vehicle_recall_records_organization_id_vehicle_id_campaign__key ON public.vehicle_recall_records USING btree (organization_id, vehicle_id, campaign_number)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "vehicle_recall_records_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicle_recall_records_pkey ON public.vehicle_recall_records USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_recall_records",
+    "name": "vehicle_recall_records_vehicle_status_idx",
+    "definition": "CREATE INDEX vehicle_recall_records_vehicle_status_idx ON public.vehicle_recall_records USING btree (organization_id, vehicle_id, status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "idx_fk_1664f1d06abfcb21",
+    "definition": "CREATE INDEX idx_fk_1664f1d06abfcb21 ON public.vehicle_reports USING btree (organization_id, vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_org_vin_idx",
+    "definition": "CREATE INDEX vehicle_reports_org_vin_idx ON public.vehicle_reports USING btree (organization_id, vin, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicle_reports_pkey ON public.vehicle_reports USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_requested_by_idx",
+    "definition": "CREATE INDEX vehicle_reports_requested_by_idx ON public.vehicle_reports USING btree (requested_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_reports",
+    "name": "vehicle_reports_vehicle_id_idx",
+    "definition": "CREATE INDEX vehicle_reports_vehicle_id_idx ON public.vehicle_reports USING btree (vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "idx_fk_6eb30518e1c06051",
+    "definition": "CREATE INDEX idx_fk_6eb30518e1c06051 ON public.vehicle_service_reminders USING btree (organization_id, vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "idx_fk_a6b4259dee7a6ad6",
+    "definition": "CREATE INDEX idx_fk_a6b4259dee7a6ad6 ON public.vehicle_service_reminders USING btree (completed_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "idx_fk_aa63f8e259cbe9d9",
+    "definition": "CREATE INDEX idx_fk_aa63f8e259cbe9d9 ON public.vehicle_service_reminders USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "idx_fk_e153b03ea3982894",
+    "definition": "CREATE INDEX idx_fk_e153b03ea3982894 ON public.vehicle_service_reminders USING btree (vehicle_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_due_idx",
+    "definition": "CREATE INDEX vehicle_service_reminders_due_idx ON public.vehicle_service_reminders USING btree (organization_id, status, due_date, due_mileage)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicle_service_reminders",
+    "name": "vehicle_service_reminders_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicle_service_reminders_pkey ON public.vehicle_service_reminders USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "idx_fk_5a7bc8a945320459",
+    "definition": "CREATE INDEX idx_fk_5a7bc8a945320459 ON public.vehicles USING btree (customer_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicles",
+    "name": "idx_fk_9634663e4bf19a44",
+    "definition": "CREATE INDEX idx_fk_9634663e4bf19a44 ON public.vehicles USING btree (branch_id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_created_by_idx",
+    "definition": "CREATE INDEX vehicles_created_by_idx ON public.vehicles USING btree (created_by)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_id_organization_id_uidx",
+    "definition": "CREATE UNIQUE INDEX vehicles_id_organization_id_uidx ON public.vehicles USING btree (id, organization_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_org_branch_status_idx",
+    "definition": "CREATE INDEX vehicles_org_branch_status_idx ON public.vehicles USING btree (organization_id, branch_id, status)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_org_created_idx",
+    "definition": "CREATE INDEX vehicles_org_created_idx ON public.vehicles USING btree (organization_id, created_at DESC)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_org_customer_idx",
+    "definition": "CREATE INDEX vehicles_org_customer_idx ON public.vehicles USING btree (organization_id, customer_id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_organization_id_id_unique",
+    "definition": "CREATE UNIQUE INDEX vehicles_organization_id_id_unique ON public.vehicles USING btree (organization_id, id)",
+    "valid": true,
+    "constraint_backed": false
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_organization_id_vin_key",
+    "definition": "CREATE UNIQUE INDEX vehicles_organization_id_vin_key ON public.vehicles USING btree (organization_id, vin)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_pkey",
+    "definition": "CREATE UNIQUE INDEX vehicles_pkey ON public.vehicles USING btree (id)",
+    "valid": true,
+    "constraint_backed": true
+  },
+  {
+    "table_name": "vehicles",
+    "name": "vehicles_vin_idx",
+    "definition": "CREATE INDEX vehicles_vin_idx ON public.vehicles USING btree (vin)",
+    "valid": true,
+    "constraint_backed": false
+  }
+]
