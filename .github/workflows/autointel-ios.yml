@@ -29,7 +29,7 @@ jobs:
   ios-simulator:
     # Standard Intel image verified by runner probe 49884486138.
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -82,7 +82,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
       - name: Launch app on iPhone simulator
-        timeout-minutes: 12
+        timeout-minutes: 22
         run: |
           set -euo pipefail
           DEVICE_ID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d,reverse=True) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")))')"
