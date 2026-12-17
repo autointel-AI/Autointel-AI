@@ -75,7 +75,7 @@ jobs:
           app = Path("build/AutoIntel.xcarchive/Products/Applications/App.app")
           info = plistlib.loads((app / "Info.plist").read_bytes())
           assert info["CFBundleIdentifier"] == "com.autointel.ai"
-          for key in ("CFBundleShortVersionString", "CFBundleVersion", "NSCameraUsageDescription", "NSPhotoLibraryUsageDescription"):
+          for key in ("CFBundleShortVersionString", "CFBundleVersion", "NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSPhotoLibraryAddUsageDescription"):
               assert info.get(key), key
               print(f"{key}={info[key]}")
           assert "iPhoneOS" in info["CFBundleSupportedPlatforms"]
@@ -97,8 +97,9 @@ jobs:
           assert normalized(info["CFBundleShortVersionString"]) == normalized(package["version"]), "Native/package version mismatch"
           assert not (app / "embedded.mobileprovision").exists(), "Unexpected provisioning profile in unsigned preflight"
           evidence = {"commit": os.environ["GITHUB_SHA"], "bundle_id": info["CFBundleIdentifier"], "version": info["CFBundleShortVersionString"], "build": info["CFBundleVersion"], "minimum_os": info.get("MinimumOSVersion"), "platforms": info["CFBundleSupportedPlatforms"], "signed": False, "backend": "development", "distribution_ready": False}
-          Path("build/distribution-evidence/archive-metadata.json").write_text(json.dumps(evidence, indent=2) + "\\n")
+          Path("build/distribution-evidence/archive-metadata.json").write_text(json.dumps(evidence, indent=2) + "\n")
           PY
+          python3 -m json.tool build/distribution-evidence/archive-metadata.json >/dev/null
           file build/AutoIntel.xcarchive/Products/Applications/App.app/App | tee build/distribution-evidence/executable.txt
           grep -q arm64 build/distribution-evidence/executable.txt
       - name: Upload unsigned preflight evidence only
