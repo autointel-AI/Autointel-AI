@@ -1,0 +1,99 @@
+name: Protected AutoIntel distribution archive
+on:
+  push:
+    branches: [qa/ios-secure-csr-bootstrap]
+    paths: [.github/workflows/ios-protected-archive.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/qa/ios-secure-csr-bootstrap'
+    runs-on: macos-26-intel
+    environment: ios-signing
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d42ede748a8119637094f4bba353fcc851c5153c
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build exact candidate
+        env:
+          VITE_SUPABASE_URL: https://iseyjqytytbsdzshsqpz.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_7oFM-gFp1giNdbVMPS4Fdg_bR7VxaAf
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d42ede748a8119637094f4bba353fcc851c5153c
+          sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort | tail -n 1)/Contents/Developer"
+          npm ci
+          npm test
+          npm run build
+          npx cap add ios --packagemanager SPM
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          p=Path('ios/App/App/Info.plist')
+          d=plistlib.loads(p.read_bytes())
+          d.update(NSCameraUsageDescription='AutoIntel AI uses the camera to scan vehicle VIN barcodes and capture vehicle photos.',NSPhotoLibraryUsageDescription='AutoIntel AI lets you choose vehicle and damage photos for inspections and estimates.',NSPhotoLibraryAddUsageDescription='AutoIntel AI saves photos captured for vehicle inspections and estimates.')
+          p.write_bytes(plistlib.dumps(d))
+          PY
+          npx cap sync ios
+      - name: Sign archive and export locally
+        env:
+          CERT: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          PROFILE: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          d=$(mktemp -d)
+          kc="$d/signing.keychain-db"
+          profile_path=""
+          cleanup() {
+            security delete-keychain "$kc" >/dev/null 2>&1 || true
+            if [ -n "$profile_path" ]; then rm -f "$profile_path"; fi
+            rm -rf "$d"
+          }
+          trap cleanup EXIT
+          printf '%s' "$CERT" | base64 -D > "$d/cert.p12"
+          printf '%s' "$PROFILE" | base64 -D > "$d/profile.mobileprovision"
+          security cms -D -i "$d/profile.mobileprovision" > "$d/profile.plist"
+          uuid=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$d/profile.plist")
+          test "$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$d/profile.plist")" = "$TEAM.com.autointel.ai"
+          mkdir -p "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          profile_path="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$uuid.mobileprovision"
+          cp "$d/profile.mobileprovision" "$profile_path"
+          pass=$(openssl rand -hex 32)
+          security create-keychain -p "$pass" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$pass" "$kc"
+          security import "$d/cert.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" "$HOME/Library/Keychains/login.keychain-db"
+          unset CERT PROFILE P12_PASSWORD
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$d/App.xcarchive" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$uuid" archive > "$d/archive.log" 2>&1 || { echo "::error::Archive failed; inspect signing/build configuration"; exit 1; }
+          python3 - "$d" "$TEAM" "$uuid" <<'PY'
+          import plistlib,sys,pathlib
+          d,team,uuid=sys.argv[1:]
+          pathlib.Path(d,'ExportOptions.plist').write_bytes(plistlib.dumps(dict(method='app-store-connect',destination='export',signingStyle='manual',teamID=team,signingCertificate='Apple Distribution',provisioningProfiles={'com.autointel.ai':uuid})))
+          PY
+          xcodebuild -exportArchive -archivePath "$d/App.xcarchive" -exportPath "$d/export" -exportOptionsPlist "$d/ExportOptions.plist" > "$d/export.log" 2>&1 || { echo "::error::Distribution export failed"; exit 1; }
+          ipa=$(find "$d/export" -name '*.ipa' -print -quit)
+          test -n "$ipa"
+          unzip -q "$ipa" -d "$d/verify"
+          app=$(find "$d/verify/Payload" -maxdepth 1 -name '*.app' -print -quit)
+          codesign --verify --deep --strict "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.autointel.ai
+          mkdir -p signed-output
+          cp "$ipa" signed-output/AutoIntel.ipa
+          shasum -a 256 signed-output/AutoIntel.ipa > signed-output/SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autointel-signed-ipa
+          path: signed-output/
+          retention-days: 3
+          if-no-files-found: error
