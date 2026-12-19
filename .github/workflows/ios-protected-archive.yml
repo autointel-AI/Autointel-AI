@@ -75,6 +75,56 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$kc" >/dev/null
           security list-keychains -d user -s "$kc" "$HOME/Library/Keychains/login.keychain-db"
           unset CERT PROFILE P12_PASSWORD
+          # Apply provisioning only to the app target, not Swift package dependencies.
+          python3 - "$TEAM" "$uuid" <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path('ios/App/App.xcodeproj/project.pbxproj')
+          team,uuid=sys.argv[1:]
+          assert re.fullmatch(r'[A-Z0-9]{10}',team) and re.fullmatch(r'[A-Fa-f0-9-]{36}',uuid)
+          def configure(m):
+              block=m.group(0)
+              if not re.search(r'PRODUCT_BUNDLE_IDENTIFIER\s*=\s*"?com\.autointel\.ai"?\s*;',block):
+                  return block
+              for key in ('DEVELOPMENT_TEAM','CODE_SIGN_STYLE','CODE_SIGN_IDENTITY','PROVISIONING_PROFILE_SPECIFIER'):
+                  block=re.sub(r'(?m)^\s*'+key+r'\s*=.*?;\s* 'generic/platform=iOS' -archivePath "$d/App.xcarchive" archive > "$d/archive.log" 2>&1 || { echo "::error::Archive failed; inspect signing/build configuration"; diagnose "$d/archive.log"; exit 1; }
+          python3 - "$d" "$TEAM" "$uuid" <<'PY'
+          import plistlib,sys,pathlib
+          d,team,uuid=sys.argv[1:]
+          pathlib.Path(d,'ExportOptions.plist').write_bytes(plistlib.dumps(dict(method='app-store-connect',destination='export',signingStyle='manual',teamID=team,signingCertificate='Apple Distribution',provisioningProfiles={'com.autointel.ai':uuid})))
+          PY
+          xcodebuild -exportArchive -archivePath "$d/App.xcarchive" -exportPath "$d/export" -exportOptionsPlist "$d/ExportOptions.plist" > "$d/export.log" 2>&1 || { echo "::error::Distribution export failed"; diagnose "$d/export.log"; exit 1; }
+          ipa=$(find "$d/export" -name '*.ipa' -print -quit)
+          test -n "$ipa"
+          unzip -q "$ipa" -d "$d/verify"
+          app=$(find "$d/verify/Payload" -maxdepth 1 -name '*.app' -print -quit)
+          codesign --verify --deep --strict "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.autointel.ai
+          mkdir -p signed-output
+          cp "$ipa" signed-output/AutoIntel.ipa
+          shasum -a 256 signed-output/AutoIntel.ipa > signed-output/SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autointel-signed-ipa
+          path: signed-output/
+          retention-days: 3
+          if-no-files-found: error
+, '',block)
+              return block.replace('buildSettings = {','buildSettings = {\n DEVELOPMENT_TEAM = '+team+';\n CODE_SIGN_STYLE = Manual;\n CODE_SIGN_IDENTITY = "Apple Distribution";\n PROVISIONING_PROFILE_SPECIFIER = "'+uuid+'";',1)
+          original=p.read_text()
+          updated=re.sub(r'buildSettings = \{.*?\n\s*\};',configure,original,flags=re.S)
+          if updated==original:
+              raise SystemExit('App target signing settings not found')
+          p.write_text(updated)
+          PY
+          diagnose() {
+            python3 - "$1" <<'PY'
+          import pathlib,sys
+          s=pathlib.Path(sys.argv[1]).read_text(errors='replace').lower()
+          patterns={'package provisioning conflict':'does not support provisioning profiles','profile missing':'no profiles for','profile mismatch':'doesn\'t match','certificate missing':'no signing certificate','keychain access':'errsecinternalcomponent','compile failure':'compile swift','package resolution':'could not resolve package','deployment target':'deployment target','entitlement mismatch':'entitlement','export signing':'exportarchive'}
+          for label,needle in patterns.items():
+              if needle in s: print('Diagnostic category: '+label)
+          PY
+          }
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$d/App.xcarchive" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$uuid" archive > "$d/archive.log" 2>&1 || { echo "::error::Archive failed; inspect signing/build configuration"; exit 1; }
           python3 - "$d" "$TEAM" "$uuid" <<'PY'
           import plistlib,sys,pathlib
