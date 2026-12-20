@@ -39,7 +39,19 @@ jobs:
           }
           trap cleanup EXIT
           supabase init >"$work/init.log" 2>&1 || { echo 'Local initialization failed'; exit 1; }
-          supabase db dump --db-url "$SOURCE_URL" --role-only -f "$work/roles.sql" >"$work/export.log" 2>&1 || { echo 'Source role export failed; check credential and CLI compatibility'; exit 1; }
+          # Check authentication independently without printing connection details.
+          if ! PGCONNECT_TIMEOUT=15 PGSSLMODE=require psql "$SOURCE_URL" -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/probe.log"; then
+            if grep -qiE 'password authentication failed|SASL|invalid password' "$work/probe.log"; then
+              echo 'Source authentication failed; verify protected database password and URI encoding'
+            elif grep -qiE 'could not translate|timeout|connection refused|network' "$work/probe.log"; then
+              echo 'Source network or pooler connectivity failed'
+            else
+              echo 'Source connection probe failed; verify session pooler URI'
+            fi
+            exit 1
+          fi
+          echo 'Source connection probe passed'
+          supabase db dump --db-url "$SOURCE_URL" --role-only -f "$work/roles.sql" >"$work/export.log" 2>&1 || { if grep -qiE 'permission denied|must be superuser' "$work/export.log"; then echo 'Role export permission denied'; elif grep -qiE 'docker|pull access|manifest|image' "$work/export.log"; then echo 'Role export container dependency failed'; elif grep -qiE 'password authentication failed|SASL' "$work/export.log"; then echo 'Role export authentication failed despite connection probe'; else echo 'Role export failed after successful connection probe; CLI compatibility requires investigation'; fi; exit 1; }
           supabase db dump --db-url "$SOURCE_URL" -f "$work/schema.sql" >>"$work/export.log" 2>&1 || { echo 'Source schema export failed'; exit 1; }
           unset SOURCE_URL
           test -s "$work/schema.sql"
