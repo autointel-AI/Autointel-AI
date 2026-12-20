@@ -23,6 +23,7 @@ jobs:
         shell: bash
         env:
           SOURCE_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SOURCE_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
@@ -31,6 +32,22 @@ jobs:
             postgresql://postgres.zvdrlktlvxabbwjqxqoc:*@*.pooler.supabase.com:5432/*) ;;
             *) echo 'Source must be the expected production session pooler URI'; exit 1 ;;
           esac
+          # Keep the existing URI as the endpoint source; encode the raw password automatically.
+          if [ -n "$SOURCE_PASSWORD" ]; then
+            SOURCE_URL="$(python3 - <<'PY'
+          import os, re
+          from urllib.parse import quote
+          raw = os.environ["SOURCE_URL"]
+          m = re.fullmatch(r"postgresql://postgres\.zvdrlktlvxabbwjqxqoc:.*@([a-zA-Z0-9.-]+\.pooler\.supabase\.com):5432/postgres(?:\?[^\s]*)?", raw)
+          if not m:
+              raise SystemExit("Invalid protected session pooler endpoint")
+          print("postgresql://postgres.zvdrlktlvxabbwjqxqoc:" + quote(os.environ["SOURCE_PASSWORD"], safe="") + "@" + m.group(1) + ":5432/postgres?sslmode=require")
+          PY
+            )"
+            echo "::add-mask::$SOURCE_URL"
+            echo 'Using automatically encoded protected password'
+          fi
+          unset SOURCE_PASSWORD
           work="$(mktemp -d)"
           cd "$work"
           cleanup() {
