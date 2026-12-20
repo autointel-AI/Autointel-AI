@@ -47,15 +47,21 @@ jobs:
           }
           trap cleanup EXIT
           supabase init >"$work/init.log" 2>&1 || { echo 'Local initialization failed'; exit 1; }
-          # Check authentication independently without printing connection details.
-          if ! PGCONNECT_TIMEOUT=15 PGSSLMODE=require psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/probe.log"; then
-            if grep -qiE 'password authentication failed|SASL|invalid password' "$work/probe.log"; then
-              echo 'Source authentication failed; verify protected database password and URI encoding'
-            elif grep -qiE 'could not translate|timeout|connection refused|network' "$work/probe.log"; then
-              echo 'Source network or pooler connectivity failed'
-            else
-              echo 'Source connection probe failed; verify session pooler URI'
-            fi
+          # Prefer the direct endpoint for backup if the runner can reach it.
+          if PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=postgres PGCONNECT_TIMEOUT=10 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/direct.log"; then
+            SOURCE_URL="$(python3 - <<'PY'
+          import os
+          from urllib.parse import quote
+          print("postgresql://postgres:" + quote(os.environ["PGPASSWORD"], safe="") + "@db.zvdrlktlvxabbwjqxqoc.supabase.co:5432/postgres?sslmode=require")
+          PY
+            )"
+            echo "::add-mask::$SOURCE_URL"
+            echo 'Direct database authentication passed'
+          elif PGCONNECT_TIMEOUT=15 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/probe.log"; then
+            echo 'Session pooler authentication passed'
+          else
+            if grep -qiE 'password authentication failed|SASL|invalid password' "$work/direct.log"; then echo 'Direct endpoint rejected credentials'; else echo 'Direct endpoint unavailable or connection failed'; fi
+            if grep -qiE 'password authentication failed|SASL|invalid password' "$work/probe.log"; then echo 'Session pooler rejected credentials'; else echo 'Session pooler connection failed'; fi
             exit 1
           fi
           unset PGPASSWORD PGHOST PGPORT PGDATABASE PGUSER PGSSLMODE
