@@ -27,26 +27,17 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test -n "$SOURCE_URL" || { echo 'Missing protected source credential'; exit 1; }
-          case "$SOURCE_URL" in
-            postgresql://postgres.zvdrlktlvxabbwjqxqoc:*@*.pooler.supabase.com:5432/*) ;;
-            *) echo 'Source must be the expected production session pooler URI'; exit 1 ;;
-          esac
-          # Keep the existing URI as the endpoint source; encode the raw password automatically.
-          if [ -n "$SOURCE_PASSWORD" ]; then
-            SOURCE_URL="$(python3 - <<'PY'
-          import os, re
+          test -n "$SOURCE_PASSWORD" || { echo 'Missing protected raw database password'; exit 1; }
+          # Use the dashboard-confirmed endpoint, not the previously saved URI.
+          export PGHOST=aws-2-us-east-1.pooler.supabase.com PGPORT=5432 PGDATABASE=postgres PGUSER=postgres.zvdrlktlvxabbwjqxqoc PGSSLMODE=require
+          export PGPASSWORD="$SOURCE_PASSWORD"
+          SOURCE_URL="$(python3 - <<'PY'
+          import os
           from urllib.parse import quote
-          raw = os.environ["SOURCE_URL"]
-          m = re.fullmatch(r"postgresql://postgres\.zvdrlktlvxabbwjqxqoc:.*@([a-zA-Z0-9.-]+\.pooler\.supabase\.com):5432/postgres(?:\?[^\s]*)?", raw)
-          if not m:
-              raise SystemExit("Invalid protected session pooler endpoint")
-          print("postgresql://postgres.zvdrlktlvxabbwjqxqoc:" + quote(os.environ["SOURCE_PASSWORD"], safe="") + "@" + m.group(1) + ":5432/postgres?sslmode=require")
+          print("postgresql://postgres.zvdrlktlvxabbwjqxqoc:" + quote(os.environ["SOURCE_PASSWORD"], safe="") + "@aws-2-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require")
           PY
-            )"
-            echo "::add-mask::$SOURCE_URL"
-            echo 'Using automatically encoded protected password'
-          fi
+          )"
+          echo "::add-mask::$SOURCE_URL"
           unset SOURCE_PASSWORD
           work="$(mktemp -d)"
           cd "$work"
@@ -57,7 +48,7 @@ jobs:
           trap cleanup EXIT
           supabase init >"$work/init.log" 2>&1 || { echo 'Local initialization failed'; exit 1; }
           # Check authentication independently without printing connection details.
-          if ! PGCONNECT_TIMEOUT=15 PGSSLMODE=require psql "$SOURCE_URL" -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/probe.log"; then
+          if ! PGCONNECT_TIMEOUT=15 PGSSLMODE=require psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/probe.log"; then
             if grep -qiE 'password authentication failed|SASL|invalid password' "$work/probe.log"; then
               echo 'Source authentication failed; verify protected database password and URI encoding'
             elif grep -qiE 'could not translate|timeout|connection refused|network' "$work/probe.log"; then
@@ -67,6 +58,7 @@ jobs:
             fi
             exit 1
           fi
+          unset PGPASSWORD PGHOST PGPORT PGDATABASE PGUSER PGSSLMODE
           echo 'Source connection probe passed'
           supabase db dump --db-url "$SOURCE_URL" --role-only -f "$work/roles.sql" >"$work/export.log" 2>&1 || { if grep -qiE 'permission denied|must be superuser' "$work/export.log"; then echo 'Role export permission denied'; elif grep -qiE 'docker|pull access|manifest|image' "$work/export.log"; then echo 'Role export container dependency failed'; elif grep -qiE 'password authentication failed|SASL' "$work/export.log"; then echo 'Role export authentication failed despite connection probe'; else echo 'Role export failed after successful connection probe; CLI compatibility requires investigation'; fi; exit 1; }
           supabase db dump --db-url "$SOURCE_URL" -f "$work/schema.sql" >>"$work/export.log" 2>&1 || { echo 'Source schema export failed'; exit 1; }
