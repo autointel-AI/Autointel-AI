@@ -1,0 +1,52 @@
+name: Protected database recovery rehearsal
+on:
+  push:
+    branches: [qa/database-recovery]
+    paths: ['.github/workflows/protected-database-recovery.yml']
+permissions:
+  contents: read
+concurrency:
+  group: protected-database-recovery
+  cancel-in-progress: false
+jobs:
+  schema-recovery:
+    if: github.ref == 'refs/heads/qa/database-recovery'
+    environment: database-recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.76.8
+      - name: Export source schema and roles, restore to disposable local database
+        shell: bash
+        env:
+          SOURCE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SOURCE_URL" || { echo 'Missing protected source credential'; exit 1; }
+          case "$SOURCE_URL" in
+            postgresql://postgres.zvdrlktlvxabbwjqxqoc:*@*.pooler.supabase.com:5432/*) ;;
+            *) echo 'Source must be the expected production session pooler URI'; exit 1 ;;
+          esac
+          work="$(mktemp -d)"
+          cd "$work"
+          cleanup() {
+            supabase stop --no-backup >/dev/null 2>&1 || true
+            rm -rf "$work"
+          }
+          trap cleanup EXIT
+          supabase init >"$work/init.log" 2>&1 || { echo 'Local initialization failed'; exit 1; }
+          supabase db dump --db-url "$SOURCE_URL" --role-only -f "$work/roles.sql" >"$work/export.log" 2>&1 || { echo 'Source role export failed; check credential and CLI compatibility'; exit 1; }
+          supabase db dump --db-url "$SOURCE_URL" -f "$work/schema.sql" >>"$work/export.log" 2>&1 || { echo 'Source schema export failed'; exit 1; }
+          unset SOURCE_URL
+          test -s "$work/schema.sql"
+          echo 'Source schema and role export succeeded (no customer rows exported)'
+          supabase db start >"$work/start.log" 2>&1 || { echo 'Disposable database startup failed'; exit 1; }
+          target='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+          psql "$target" -X -v ON_ERROR_STOP=1 -c "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;" >"$work/restore.log" 2>&1
+          psql "$target" -X -v ON_ERROR_STOP=1 --single-transaction -f "$work/roles.sql" -f "$work/schema.sql" >>"$work/restore.log" 2>&1 || { echo 'Isolated schema restore failed; no production writes'; exit 1; }
+          psql "$target" -X -v ON_ERROR_STOP=1 -c "SELECT count(*) AS public_tables, count(*) FILTER (WHERE relrowsecurity) AS rls_enabled FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p'); SELECT count(*) AS public_policies FROM pg_policies WHERE schemaname='public';"
+          echo 'Schema rehearsal passed; data restore and authenticated acceptance remain separate gates.'
