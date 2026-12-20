@@ -22,24 +22,13 @@ jobs:
       - name: Export source schema and roles, restore to disposable local database
         shell: bash
         env:
-          SOURCE_URL: ${{ secrets.SUPABASE_DB_URL }}
-          SOURCE_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          RECOVERY_PASSWORD: ${{ secrets.SUPABASE_RECOVERY_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
-          SAVED_SOURCE_URL="$SOURCE_URL"
-          test -n "$SOURCE_PASSWORD" || { echo 'Missing protected raw database password'; exit 1; }
-          # Use the dashboard-confirmed endpoint, not the previously saved URI.
-          export PGHOST=aws-2-us-east-1.pooler.supabase.com PGPORT=5432 PGDATABASE=postgres PGUSER=postgres.zvdrlktlvxabbwjqxqoc PGSSLMODE=require
-          export PGPASSWORD="$SOURCE_PASSWORD"
-          SOURCE_URL="$(python3 - <<'PY'
-          import os
-          from urllib.parse import quote
-          print("postgresql://postgres.zvdrlktlvxabbwjqxqoc:" + quote(os.environ["SOURCE_PASSWORD"], safe="") + "@aws-2-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require")
-          PY
-          )"
-          echo "::add-mask::$SOURCE_URL"
-          unset SOURCE_PASSWORD
+          test -n "$RECOVERY_PASSWORD" || { echo 'Dedicated recovery credential not provisioned'; exit 1; }
+          export PGPASSWORD="$RECOVERY_PASSWORD" PGSSLMODE=require
+          export PGHOST=aws-2-us-east-1.pooler.supabase.com PGPORT=5432 PGDATABASE=postgres PGUSER=autointel_recovery.zvdrlktlvxabbwjqxqoc
           work="$(mktemp -d)"
           cd "$work"
           cleanup() {
@@ -48,43 +37,20 @@ jobs:
           }
           trap cleanup EXIT
           supabase init >"$work/init.log" 2>&1 || { echo 'Local initialization failed'; exit 1; }
-          # Prefer the direct endpoint for backup if the runner can reach it.
-          if PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=postgres PGCONNECT_TIMEOUT=10 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/direct.log"; then
-            SOURCE_URL="$(python3 - <<'PY'
-          import os
-          from urllib.parse import quote
-          print("postgresql://postgres:" + quote(os.environ["PGPASSWORD"], safe="") + "@db.zvdrlktlvxabbwjqxqoc.supabase.co:5432/postgres?sslmode=require")
-          PY
-            )"
-            echo "::add-mask::$SOURCE_URL"
-            echo 'Direct database authentication passed'
-          elif PGCONNECT_TIMEOUT=15 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/probe.log"; then
-            echo 'Session pooler authentication passed'
-          elif test -n "$SAVED_SOURCE_URL" && SAVED_SOURCE_URL="$SAVED_SOURCE_URL" python3 - <<'PY'
-          import os
-          from urllib.parse import urlsplit, parse_qs
-          try:
-              u = urlsplit(os.environ["SAVED_SOURCE_URL"])
-              allowed = {"db.zvdrlktlvxabbwjqxqoc.supabase.co", "aws-2-us-east-1.pooler.supabase.com"}
-              valid = u.scheme in {"postgres", "postgresql"} and u.hostname in allowed and u.port == 5432 and u.path == "/postgres" and u.username == ("postgres" if u.hostname.startswith("db.") else "postgres.zvdrlktlvxabbwjqxqoc") and bool(u.password) and not u.fragment and set(parse_qs(u.query)) <= {"sslmode"} and parse_qs(u.query).get("sslmode", ["require"]) == ["require"]
-          except ValueError:
-              valid = False
-          raise SystemExit(0 if valid else 1)
-          PY
-          then
-            if env -u PGPASSWORD -u PGHOST -u PGPORT -u PGDATABASE -u PGUSER PGCONNECT_TIMEOUT=15 psql "$SAVED_SOURCE_URL" -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/saved.log"; then
-              SOURCE_URL="$SAVED_SOURCE_URL"
-              echo 'Existing protected connection URI authenticated'
-            else
-              echo 'Existing protected connection URI also failed'
-              exit 1
-            fi
-          else
-            if grep -qiE 'password authentication failed|SASL|invalid password' "$work/direct.log"; then echo 'Direct endpoint rejected credentials'; else echo 'Direct endpoint unavailable or connection failed'; fi
-            if grep -qiE 'password authentication failed|SASL|invalid password' "$work/probe.log"; then echo 'Session pooler rejected credentials'; else echo 'Session pooler connection failed'; fi
+          if PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=autointel_recovery PGCONNECT_TIMEOUT=10 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/direct.log"; then
+            export PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=autointel_recovery
+          elif ! PGCONNECT_TIMEOUT=15 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/probe.log"; then
+            echo 'Dedicated recovery login failed; no fallback to production credentials'
             exit 1
           fi
-          unset SAVED_SOURCE_URL PGPASSWORD PGHOST PGPORT PGDATABASE PGUSER PGSSLMODE
+          SOURCE_URL="$(python3 - <<'PY'
+          import os
+          from urllib.parse import quote
+          print("postgresql://" + quote(os.environ["PGUSER"], safe="") + ":" + quote(os.environ["PGPASSWORD"], safe="") + "@" + os.environ["PGHOST"] + ":5432/postgres?sslmode=require")
+          PY
+          )"
+          echo "::add-mask::$SOURCE_URL"
+          unset RECOVERY_PASSWORD PGPASSWORD PGHOST PGPORT PGDATABASE PGUSER PGSSLMODE
           echo 'Source connection probe passed'
           supabase db dump --db-url "$SOURCE_URL" --role-only -f "$work/roles.sql" >"$work/export.log" 2>&1 || { if grep -qiE 'permission denied|must be superuser' "$work/export.log"; then echo 'Role export permission denied'; elif grep -qiE 'docker|pull access|manifest|image' "$work/export.log"; then echo 'Role export container dependency failed'; elif grep -qiE 'password authentication failed|SASL' "$work/export.log"; then echo 'Role export authentication failed despite connection probe'; else echo 'Role export failed after successful connection probe; CLI compatibility requires investigation'; fi; exit 1; }
           supabase db dump --db-url "$SOURCE_URL" -f "$work/schema.sql" >>"$work/export.log" 2>&1 || { echo 'Source schema export failed'; exit 1; }
