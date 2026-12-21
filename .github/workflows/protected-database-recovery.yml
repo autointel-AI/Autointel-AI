@@ -22,13 +22,13 @@ jobs:
       - name: Export source schema and roles, restore to disposable local database
         shell: bash
         env:
-          RECOVERY_PASSWORD: ${{ secrets.SUPABASE_RECOVERY_PASSWORD }}
+          RECOVERY_PASSWORD: ${{ secrets.SUPABASE_BACKUP_OWNER_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
-          test -n "$RECOVERY_PASSWORD" || { echo 'Dedicated recovery credential not provisioned'; exit 1; }
-          export PGPASSWORD="$RECOVERY_PASSWORD" PGSSLMODE=require
-          export PGHOST=aws-2-us-east-1.pooler.supabase.com PGPORT=5432 PGDATABASE=postgres PGUSER=autointel_recovery.zvdrlktlvxabbwjqxqoc
+          test -n "$RECOVERY_PASSWORD" || { echo 'Protected database-owner backup credential not provisioned'; exit 1; }
+          export PGPASSWORD="$RECOVERY_PASSWORD" PGSSLMODE=require PGOPTIONS='-c default_transaction_read_only=on'
+          export PGHOST=aws-2-us-east-1.pooler.supabase.com PGPORT=5432 PGDATABASE=postgres PGUSER=postgres.zvdrlktlvxabbwjqxqoc
           work="$(mktemp -d)"
           cd "$work"
           cleanup() {
@@ -37,20 +37,20 @@ jobs:
           }
           trap cleanup EXIT
           supabase init >"$work/init.log" 2>&1 || { echo 'Local initialization failed'; exit 1; }
-          if PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=autointel_recovery PGCONNECT_TIMEOUT=10 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/direct.log"; then
-            export PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=autointel_recovery
+          if PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=postgres PGCONNECT_TIMEOUT=10 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/direct.log"; then
+            export PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=postgres
           elif ! PGCONNECT_TIMEOUT=15 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/probe.log"; then
-            echo 'Dedicated recovery login failed; no fallback to production credentials'
+            echo 'Protected database-owner backup login failed; no fallback credentials'
             exit 1
           fi
           SOURCE_URL="$(python3 - <<'PY'
           import os
           from urllib.parse import quote
-          print("postgresql://" + quote(os.environ["PGUSER"], safe="") + ":" + quote(os.environ["PGPASSWORD"], safe="") + "@" + os.environ["PGHOST"] + ":5432/postgres?sslmode=require")
+          print("postgresql://" + quote(os.environ["PGUSER"], safe="") + ":" + quote(os.environ["PGPASSWORD"], safe="") + "@" + os.environ["PGHOST"] + ":5432/postgres?sslmode=require&options=-c%20default_transaction_read_only%3Don")
           PY
           )"
           echo "::add-mask::$SOURCE_URL"
-          unset RECOVERY_PASSWORD PGPASSWORD PGHOST PGPORT PGDATABASE PGUSER PGSSLMODE
+          unset RECOVERY_PASSWORD PGPASSWORD PGHOST PGPORT PGDATABASE PGUSER PGSSLMODE PGOPTIONS
           echo 'Source connection probe passed'
           # Native PostgreSQL 17 clients; no SET ROLE or password catalog access.
           docker run --rm postgres:17 pg_dumpall --roles-only --no-role-passwords --no-password --dbname="$SOURCE_URL" >"$work/roles.sql" 2>"$work/export.log" || { echo 'Native role metadata export failed'; exit 1; }
