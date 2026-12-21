@@ -52,18 +52,19 @@ jobs:
           echo "::add-mask::$SOURCE_URL"
           unset RECOVERY_PASSWORD PGPASSWORD PGHOST PGPORT PGDATABASE PGUSER PGSSLMODE
           echo 'Source connection probe passed'
-          supabase db dump --db-url "$SOURCE_URL" --role-only -f "$work/roles.sql" >"$work/export.log" 2>&1 || { if grep -qiE 'permission denied|must be superuser' "$work/export.log"; then echo 'Role export permission denied'; elif grep -qiE 'docker|pull access|manifest|image' "$work/export.log"; then echo 'Role export container dependency failed'; elif grep -qiE 'password authentication failed|SASL' "$work/export.log"; then echo 'Role export authentication failed despite connection probe'; else echo 'Role export failed after successful connection probe; CLI compatibility requires investigation'; fi; exit 1; }
-          supabase db dump --db-url "$SOURCE_URL" -f "$work/schema.sql" >>"$work/export.log" 2>&1 || { echo 'Source schema export failed'; exit 1; }
+          # Native PostgreSQL 17 clients; no SET ROLE or password catalog access.
+          docker run --rm postgres:17 pg_dumpall --roles-only --no-role-passwords --no-password --dbname="$SOURCE_URL" >"$work/roles.sql" 2>"$work/export.log" || { echo 'Native role metadata export failed'; exit 1; }
+          docker run --rm postgres:17 pg_dump --schema-only --schema=public --no-password --dbname="$SOURCE_URL" >"$work/schema.sql" 2>>"$work/export.log" || { echo 'Native public schema export failed'; exit 1; }
           parity_sql="SELECT count(*) AS public_tables, count(*) FILTER (WHERE relrowsecurity) AS rls_enabled FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p'); SELECT count(*) AS public_policies FROM pg_policies WHERE schemaname='public'; SELECT jsonb_build_array(schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check) FROM pg_policies WHERE schemaname='public' ORDER BY tablename,policyname; SELECT jsonb_build_array(n.nspname,c.relname,c.relrowsecurity,c.relforcerowsecurity) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') ORDER BY c.relname;"
           psql "$SOURCE_URL" -X -w -At -v ON_ERROR_STOP=1 -c "$parity_sql" >"$work/source-parity.txt"
           unset SOURCE_URL
           test -s "$work/schema.sql"
-          echo 'Source schema and role export succeeded (no customer rows exported)'
+          echo 'Public schema and password-free role metadata export succeeded (no customer rows exported)'
           supabase db start >"$work/start.log" 2>&1 || { echo 'Disposable database startup failed'; exit 1; }
           target='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
           psql "$target" -X -v ON_ERROR_STOP=1 -c "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;" >"$work/restore.log" 2>&1
-          psql "$target" -X -v ON_ERROR_STOP=1 --single-transaction -f "$work/roles.sql" -f "$work/schema.sql" >>"$work/restore.log" 2>&1 || { echo 'Isolated schema restore failed; no production writes'; exit 1; }
+          psql "$target" -X -v ON_ERROR_STOP=1 --single-transaction -f "$work/schema.sql" >>"$work/restore.log" 2>&1 || { echo 'Isolated schema restore failed; no production writes'; exit 1; }
           psql "$target" -X -At -v ON_ERROR_STOP=1 -c "$parity_sql" >"$work/target-parity.txt"
           cmp -s "$work/source-parity.txt" "$work/target-parity.txt" || { echo 'Source and restored public table/RLS/policy definitions differ'; exit 1; }
-          echo 'Source and restored public table/RLS/policy definitions match; grants and other schemas remain separate gates'
+          echo 'Source and restored public table/RLS/policy definitions match; role restore, grants and other schemas remain separate gates'
           echo 'Schema rehearsal passed; data restore and authenticated acceptance remain separate gates.'
