@@ -79,7 +79,7 @@ jobs:
           echo 'Public schema and password-free role metadata export succeeded (no customer rows exported)'
           supabase db start >"$work/start.log" 2>&1 || { echo 'Disposable database startup failed'; exit 1; }
           target='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
-          psql "$target" -X -v ON_ERROR_STOP=1 -c "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;" >"$work/restore.log" 2>&1
+          psql "$target" -X -v ON_ERROR_STOP=1 -c "CREATE ROLE autointel_recovery NOLOGIN; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;" >"$work/restore.log" 2>&1
           psql "$target" -X -v ON_ERROR_STOP=1 --single-transaction -f "$work/schema.sql" >>"$work/restore.log" 2>&1 || { echo 'Isolated schema restore failed; no production writes'; exit 1; }
           psql "$target" -X -At -v ON_ERROR_STOP=1 -c "$parity_sql" >"$work/target-parity.txt"
           cmp -s "$work/source-parity.txt" "$work/target-parity.txt" || { echo 'Source and restored public table/RLS/policy definitions differ'; exit 1; }
