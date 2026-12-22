@@ -84,13 +84,19 @@ jobs:
           sed -i 's/^CREATE SCHEMA public;$/CREATE SCHEMA IF NOT EXISTS public;/' "$work/schema.sql"
           psql "$target" -X -v ON_ERROR_STOP=1 --single-transaction -f "$work/schema.sql" >>"$work/restore.log" 2>&1 || {
             echo 'Isolated schema restore failed; no production writes'
-            python3 - "$work/restore.log" <<'PY'
+            python3 - "$work/restore.log" "$work/schema.sql" <<'PY'
           import re, sys
           for line in open(sys.argv[1]):
               if 'ERROR:' not in line: continue
               m = re.search(r'psql:.*?:(\d+): ERROR:', line)
-              if m: print("Restore SQL line:", m.group(1))
-              for pattern in [r'(role|schema|extension|relation|type|function|operator|collation|sequence|table|index) "([A-Za-z0-9_.-]+)" (does not exist|already exists)', r'(permission denied|must be owner|syntax error|duplicate key|cannot drop|unrecognized configuration parameter)']:
+              if m:
+                  print("Restore SQL line:", m.group(1))
+                  lines = open(sys.argv[2]).readlines()
+                  for candidate in reversed(lines[max(0,int(m.group(1))-30):int(m.group(1))]):
+                      stmt = re.match(r'\s*(CREATE|ALTER|GRANT|REVOKE|COMMENT ON|SECURITY LABEL|SET)\s+(TABLE|SCHEMA|FUNCTION|SEQUENCE|VIEW|POLICY|TRIGGER|EXTENSION|DEFAULT PRIVILEGES|ROLE|ALL|SELECT|USAGE|EXECUTE|OWNER|ON)\b',candidate,re.I)
+                      if stmt:
+                          print("Restore statement class:",stmt.group(1),stmt.group(2)); break
+              for pattern in [r'(role|schema|extension|relation|type|function|operator|collation|sequence|table|index) "([A-Za-z0-9_.-]+)" (does not exist|already exists)', r'(permission denied for (?:schema|table|relation|sequence|function|database|language|extension) [A-Za-z0-9_.-]+|must be owner of (?:schema|table|relation|sequence|function|database|extension) [A-Za-z0-9_.-]+)', r'(permission denied|must be owner|syntax error|duplicate key|cannot drop|unrecognized configuration parameter)']:
                   hit = re.search(pattern, line)
                   if hit: print("Restore diagnostic:", hit.group(0)); break
               else: print("Restore diagnostic: unclassified SQL error; raw log withheld")
