@@ -90,6 +90,21 @@ jobs:
           test "$(printf '%s\n' "$local_db" | wc -l)" -eq 1
           test -n "$local_db"
           docker exec -e PGPASSWORD=postgres -u postgres "$local_db" psql -h 127.0.0.1 -w -U supabase_admin -d postgres -X -Atqc 'SELECT rolsuper FROM pg_roles WHERE rolname=current_user' | grep -qx t
+          # Remove local bootstrap defaults before object creation; explicit source ACLs remain in the dump.
+          docker exec -i -e PGPASSWORD=postgres -u postgres "$local_db" psql -h 127.0.0.1 -w -U supabase_admin -d postgres -X -v ON_ERROR_STOP=1 >>"$work/restore.log" 2>&1 <<'SQL'
+          DO $block$
+          DECLARE owner_name text; object_kind text; scope_clause text;
+          BEGIN
+            FOREACH owner_name IN ARRAY ARRAY['postgres','supabase_admin'] LOOP
+              FOREACH object_kind IN ARRAY ARRAY['TABLES','SEQUENCES','FUNCTIONS'] LOOP
+                FOREACH scope_clause IN ARRAY ARRAY['',' IN SCHEMA public'] LOOP
+                  EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I%s REVOKE ALL ON %s FROM anon, authenticated, service_role',owner_name,scope_clause,object_kind);
+                END LOOP;
+              END LOOP;
+            END LOOP;
+          END
+          $block$;
+          SQL
           docker exec -i -e PGPASSWORD=postgres -u postgres "$local_db" psql -h 127.0.0.1 -w -U supabase_admin -d postgres -X -v ON_ERROR_STOP=1 --single-transaction -f - <"$work/schema.sql" >>"$work/restore.log" 2>&1 || {
             echo 'Isolated schema restore failed; no production writes'
             python3 - "$work/restore.log" "$work/schema.sql" <<'PY'
