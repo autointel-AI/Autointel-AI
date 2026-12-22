@@ -40,7 +40,24 @@ jobs:
           if PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=postgres PGCONNECT_TIMEOUT=10 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/direct.log"; then
             export PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=postgres
           elif ! PGCONNECT_TIMEOUT=15 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/probe.log"; then
-            echo 'Protected database-owner backup login failed; no fallback credentials'
+            classify() {
+              local label="$1" log="$2"
+              if grep -Eqi 'password authentication failed|invalid password|authentication failed' "$log"; then echo "$label: authentication rejected"
+              elif grep -Eqi 'unsupported.*(parameter|option)|invalid startup|startup parameter' "$log"; then echo "$label: unsupported startup option"
+              elif grep -Eqi 'tenant or user not found|role .* does not exist' "$log"; then echo "$label: database user or tenant not found"
+              elif grep -Eqi 'network is unreachable|no route to host|timeout|timed out|connection refused' "$log"; then echo "$label: network reachability failure"
+              elif grep -Eqi 'could not translate host|name resolution' "$log"; then echo "$label: DNS failure"
+              elif grep -Eqi 'SSL|TLS|certificate' "$log"; then echo "$label: TLS failure"
+              else echo "$label: unclassified connection failure (raw log withheld)"; fi
+            }
+            classify Direct "$work/direct.log"
+            classify Pooler "$work/probe.log"
+            # Diagnostic only: explicit read-only transaction without startup options.
+            if env -u PGOPTIONS PGCONNECT_TIMEOUT=15 psql -X -w -Atqc 'BEGIN READ ONLY; SELECT 1; ROLLBACK;' >"$work/plain.out" 2>"$work/plain.log"; then
+              echo 'Pooler without startup options: read-only diagnostic passed; export remains blocked pending safe configuration correction'
+            else
+              classify 'Pooler without startup options' "$work/plain.log"
+            fi
             exit 1
           fi
           SOURCE_URL="$(python3 - <<'PY'
