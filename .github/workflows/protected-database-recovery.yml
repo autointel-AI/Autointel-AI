@@ -22,13 +22,13 @@ jobs:
       - name: Export source schema and roles, restore to disposable local database
         shell: bash
         env:
-          RECOVERY_PASSWORD: ${{ secrets.SUPABASE_BACKUP_OWNER_PASSWORD }}
+          RECOVERY_PASSWORD: ${{ secrets.SUPABASE_RECOVERY_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
-          test -n "$RECOVERY_PASSWORD" || { echo 'Protected database-owner backup credential not provisioned'; exit 1; }
+          test -n "$RECOVERY_PASSWORD" || { echo 'Protected dedicated recovery credential not provisioned'; exit 1; }
           export PGPASSWORD="$RECOVERY_PASSWORD" PGSSLMODE=require PGOPTIONS='-c default_transaction_read_only=on'
-          export PGHOST=aws-2-us-east-1.pooler.supabase.com PGPORT=5432 PGDATABASE=postgres PGUSER=postgres.zvdrlktlvxabbwjqxqoc
+          export PGHOST=aws-2-us-east-1.pooler.supabase.com PGPORT=5432 PGDATABASE=postgres PGUSER=autointel_recovery.zvdrlktlvxabbwjqxqoc
           work="$(mktemp -d)"
           cd "$work"
           cleanup() {
@@ -37,8 +37,8 @@ jobs:
           }
           trap cleanup EXIT
           supabase init >"$work/init.log" 2>&1 || { echo 'Local initialization failed'; exit 1; }
-          if PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=postgres PGCONNECT_TIMEOUT=10 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/direct.log"; then
-            export PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=postgres
+          if PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=autointel_recovery PGCONNECT_TIMEOUT=10 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/direct.log"; then
+            export PGHOST=db.zvdrlktlvxabbwjqxqoc.supabase.co PGUSER=autointel_recovery
           elif ! PGCONNECT_TIMEOUT=15 psql -X -w -Atqc 'SELECT 1' >"$work/probe.out" 2>"$work/probe.log"; then
             classify() {
               local label="$1" log="$2"
