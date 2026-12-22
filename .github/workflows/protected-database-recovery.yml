@@ -82,7 +82,12 @@ jobs:
           psql "$target" -X -v ON_ERROR_STOP=1 -c "CREATE ROLE autointel_recovery NOLOGIN; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;" >"$work/restore.log" 2>&1
           # The local Supabase bootstrap already creates public. Preserve it and its dependencies.
           sed -i 's/^CREATE SCHEMA public;$/CREATE SCHEMA IF NOT EXISTS public;/' "$work/schema.sql"
-          psql "$target" -X -v ON_ERROR_STOP=1 --single-transaction -f "$work/schema.sql" >>"$work/restore.log" 2>&1 || {
+          # Restore with the local bootstrap administrator, never the remote source.
+          local_db="$(docker ps --filter name=supabase_db_ --format '{{.Names}}')"
+          test "$(printf '%s\n' "$local_db" | wc -l)" -eq 1
+          test -n "$local_db"
+          docker exec -u postgres "$local_db" psql -U supabase_admin -d postgres -X -Atqc 'SELECT rolsuper FROM pg_roles WHERE rolname=current_user' | grep -qx t
+          docker exec -i -u postgres "$local_db" psql -U supabase_admin -d postgres -X -v ON_ERROR_STOP=1 --single-transaction -f - <"$work/schema.sql" >>"$work/restore.log" 2>&1 || {
             echo 'Isolated schema restore failed; no production writes'
             python3 - "$work/restore.log" "$work/schema.sql" <<'PY'
           import re, sys
