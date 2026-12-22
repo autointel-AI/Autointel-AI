@@ -80,6 +80,8 @@ jobs:
           supabase db start >"$work/start.log" 2>&1 || { echo 'Disposable database startup failed'; exit 1; }
           target='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
           psql "$target" -X -v ON_ERROR_STOP=1 -c "CREATE ROLE autointel_recovery NOLOGIN; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;" >"$work/restore.log" 2>&1
+          # The local Supabase bootstrap already creates public. Preserve it and its dependencies.
+          sed -i 's/^CREATE SCHEMA public;$/CREATE SCHEMA IF NOT EXISTS public;/' "$work/schema.sql"
           psql "$target" -X -v ON_ERROR_STOP=1 --single-transaction -f "$work/schema.sql" >>"$work/restore.log" 2>&1 || {
             echo 'Isolated schema restore failed; no production writes'
             python3 - "$work/restore.log" <<'PY'
