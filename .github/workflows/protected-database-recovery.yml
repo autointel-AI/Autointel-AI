@@ -77,6 +77,8 @@ jobs:
           # Compare effective application ACLs, including implicit defaults and function execution.
           acl_sql="SELECT jsonb_build_array(n.nspname,c.relname,c.relkind,r.rolname,p.privilege_type,p.is_grantable) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault((CASE WHEN c.relkind='S' THEN 's' ELSE 'r' END)::pg_catalog.\"char\",c.relowner))) p LEFT JOIN pg_roles r ON r.oid=p.grantee WHERE n.nspname IN ('public','private') AND c.relkind IN ('r','p','v','m','S','f') ORDER BY 1; SELECT jsonb_build_array(n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),r.rolname,a.privilege_type,a.is_grantable) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a LEFT JOIN pg_roles r ON r.oid=a.grantee WHERE n.nspname IN ('public','private') ORDER BY 1;"
           psql "$SOURCE_URL" -X -w -At -v ON_ERROR_STOP=1 -c "$acl_sql" >"$work/source-acl.txt"
+          ownership_sql="SELECT jsonb_build_array('relation',n.nspname,c.relname,c.relkind,pg_get_userbyid(c.relowner)) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','private') AND c.relkind IN ('r','p','v','m','S','f'); SELECT jsonb_build_array('function',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),pg_get_userbyid(p.proowner),p.prosecdef,p.proconfig) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private'); SELECT jsonb_build_array('policy',schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check) FROM pg_policies WHERE schemaname='private'; SELECT jsonb_build_array('rls',n.nspname,c.relname,c.relrowsecurity,c.relforcerowsecurity) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='private' AND c.relkind IN ('r','p');"
+          psql "$SOURCE_URL" -X -w -At -v ON_ERROR_STOP=1 -c "$ownership_sql" | LC_ALL=C sort >"$work/source-ownership.txt"
           unset SOURCE_URL
           test -s "$work/schema.sql"
           echo 'Public and private schema and password-free role metadata export succeeded (no customer rows exported)'
@@ -153,4 +155,8 @@ jobs:
             exit 1
           }
           echo 'Application relation/function ACL parity passed'
+          psql "$target" -X -At -v ON_ERROR_STOP=1 -c "$ownership_sql" | LC_ALL=C sort >"$work/target-ownership.txt"
+          cmp -s "$work/source-ownership.txt" "$work/target-ownership.txt" || { echo 'Application ownership, function security configuration or private RLS parity failed; raw metadata withheld'; exit 1; }
+          echo 'Application ownership, function security configuration and private RLS parity passed'
+
           echo 'Schema rehearsal passed; data restore and authenticated acceptance remain separate gates.'
