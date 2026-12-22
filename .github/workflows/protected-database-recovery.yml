@@ -115,6 +115,27 @@ jobs:
           cmp -s "$work/source-parity.txt" "$work/target-parity.txt" || { echo 'Source and restored public table/RLS/policy definitions differ'; exit 1; }
           echo 'Source and restored public table/RLS/policy definitions match; role restore, grants and other schemas remain separate gates'
           psql "$target" -X -At -v ON_ERROR_STOP=1 -c "$acl_sql" >"$work/target-acl.txt"
-          cmp -s "$work/source-acl.txt" "$work/target-acl.txt" || { echo 'Application relation/function ACL parity failed; raw metadata withheld'; exit 1; }
+          # Compare multisets independently of database collation.
+          LC_ALL=C sort -o "$work/source-acl.txt" "$work/source-acl.txt"
+          LC_ALL=C sort -o "$work/target-acl.txt" "$work/target-acl.txt"
+          cmp -s "$work/source-acl.txt" "$work/target-acl.txt" || {
+            echo 'Application relation/function ACL parity failed; raw metadata withheld'
+            python3 - "$work/source-acl.txt" "$work/target-acl.txt" <<'PY'
+          import collections, json, sys
+          def load(path):
+              return collections.Counter(tuple(json.loads(line)) for line in open(path) if line.strip())
+          source, target = map(load, sys.argv[1:])
+          for label, delta in [('Missing', source-target), ('Extra', target-source)]:
+              groups = collections.Counter()
+              for row, count in delta.items():
+                  kind = row[2] if row[2] in ('r','p','v','m','S','f') else 'function'
+                  role = row[3] if row[3] in ('postgres','supabase_admin','anon','authenticated','service_role','autointel_recovery',None) else 'other-role'
+                  groups[(row[0],kind,role or 'PUBLIC',row[4],row[5])] += count
+              print(label, 'ACL entries:', sum(delta.values()))
+              for key,count in sorted(groups.items(),key=lambda x: str(x[0])):
+                  print(label, *key, count)
+          PY
+            exit 1
+          }
           echo 'Application relation/function ACL parity passed'
           echo 'Schema rehearsal passed; data restore and authenticated acceptance remain separate gates.'
