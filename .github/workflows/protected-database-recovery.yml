@@ -79,6 +79,16 @@ jobs:
           psql "$SOURCE_URL" -X -w -At -v ON_ERROR_STOP=1 -c "$acl_sql" >"$work/source-acl.txt"
           ownership_sql="SELECT jsonb_build_array('relation',n.nspname,c.relname,c.relkind,pg_get_userbyid(c.relowner)) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','private') AND c.relkind IN ('r','p','v','m','S','f'); SELECT jsonb_build_array('function',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),pg_get_userbyid(p.proowner),p.prosecdef,p.proconfig) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private'); SELECT jsonb_build_array('policy',schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check) FROM pg_policies WHERE schemaname='private'; SELECT jsonb_build_array('rls',n.nspname,c.relname,c.relrowsecurity,c.relforcerowsecurity) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='private' AND c.relkind IN ('r','p');"
           psql "$SOURCE_URL" -X -w -At -v ON_ERROR_STOP=1 -c "$ownership_sql" | LC_ALL=C sort >"$work/source-ownership.txt"
+          # Metadata-only readiness check: never silently accept a row-filtered backup.
+          coverage_sql="SELECT n.nspname,count(*),count(*) FILTER (WHERE NOT has_table_privilege(current_user,c.oid,'SELECT')),count(*) FILTER (WHERE row_security_active(c.oid)) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','private','auth','storage','supabase_migrations') AND c.relkind IN ('r','p') GROUP BY n.nspname ORDER BY n.nspname;"
+          psql "$SOURCE_URL" -X -w -At -v ON_ERROR_STOP=1 -c "$coverage_sql" >"$work/data-coverage.txt"
+          echo 'Data export preflight: schema | tables | missing SELECT | active RLS'
+          cat "$work/data-coverage.txt"
+          if awk -F'|' '$3+0>0 || $4+0>0 {blocked=1} END {exit !blocked}' "$work/data-coverage.txt"; then
+            echo 'Full data recovery NOT verified: source credential has incomplete coverage; no rows exported'
+          else
+            echo 'Data export privilege preflight passed; actual data restore still required'
+          fi
           unset SOURCE_URL
           test -s "$work/schema.sql"
           echo 'Public and private schema and password-free role metadata export succeeded (no customer rows exported)'
