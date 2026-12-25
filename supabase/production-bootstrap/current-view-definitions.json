@@ -1,0 +1,74 @@
+[
+  {
+    "name": "customer_portal_estimates",
+    "definition": " SELECT e.id,\n    e.organization_id,\n    e.customer_id,\n    e.estimate_number,\n    e.status,\n    e.labor_total,\n    e.parts_total,\n    e.materials_total,\n    e.tax_total,\n    e.grand_total,\n    e.created_at,\n    e.vehicle_id,\n    e.repair_order_id\n   FROM repair_estimates e\n     JOIN customer_portal_access a ON a.organization_id = e.organization_id AND a.customer_id = e.customer_id\n  WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;",
+    "options": [
+      "security_barrier=true",
+      "security_invoker=true"
+    ]
+  },
+  {
+    "name": "customer_portal_invoices",
+    "definition": " SELECT d.id,\n    d.organization_id,\n    d.customer_id,\n    d.document_number,\n    d.description,\n    d.issue_date,\n    d.due_date,\n    d.total_amount,\n    d.document_status,\n    d.vehicle_id,\n    d.repair_order_id,\n    d.rental_contract_id\n   FROM ar_ap_documents d\n     JOIN customer_portal_access a ON a.organization_id = d.organization_id AND a.customer_id = d.customer_id\n  WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active AND d.direction = 'receivable'::text;",
+    "options": [
+      "security_barrier=true",
+      "security_invoker=true"
+    ]
+  },
+  {
+    "name": "customer_portal_payment_links",
+    "definition": " SELECT l.id,\n    l.organization_id,\n    l.document_id,\n    l.checkout_url,\n    l.amount,\n    l.currency,\n    l.expires_at,\n    l.status\n   FROM ar_ap_payment_links l\n     JOIN ar_ap_documents d ON d.id = l.document_id AND d.organization_id = l.organization_id\n     JOIN customer_portal_access a ON a.organization_id = d.organization_id AND a.customer_id = d.customer_id\n  WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active AND d.direction = 'receivable'::text AND l.status = 'active'::text;",
+    "options": [
+      "security_barrier=true",
+      "security_invoker=true"
+    ]
+  },
+  {
+    "name": "customer_portal_payments",
+    "definition": " SELECT p.id,\n    p.organization_id,\n    p.document_id,\n    p.payment_date,\n    p.amount,\n    p.payment_method,\n    p.reference_number\n   FROM ar_ap_payments p\n     JOIN ar_ap_documents d ON d.id = p.document_id AND d.organization_id = p.organization_id\n     JOIN customer_portal_access a ON a.organization_id = d.organization_id AND a.customer_id = d.customer_id\n  WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active AND d.direction = 'receivable'::text;",
+    "options": [
+      "security_barrier=true",
+      "security_invoker=true"
+    ]
+  },
+  {
+    "name": "customer_portal_profile",
+    "definition": " SELECT c.id AS customer_id,\n    c.organization_id,\n    c.display_name,\n    c.email,\n    c.phone\n   FROM customers c\n     JOIN customer_portal_access a ON a.organization_id = c.organization_id AND a.customer_id = c.id\n  WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;",
+    "options": [
+      "security_barrier=true",
+      "security_invoker=true"
+    ]
+  },
+  {
+    "name": "customer_portal_rentals",
+    "definition": " SELECT r.id,\n    r.organization_id,\n    r.customer_id,\n    r.status,\n    r.start_at,\n    r.due_at,\n    r.returned_at,\n    r.daily_rate,\n    r.deposit_amount,\n    r.total_amount,\n    r.vehicle_id\n   FROM rental_contracts r\n     JOIN customer_portal_access a ON a.organization_id = r.organization_id AND a.customer_id = r.customer_id\n  WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;",
+    "options": [
+      "security_barrier=true",
+      "security_invoker=true"
+    ]
+  },
+  {
+    "name": "customer_portal_repairs",
+    "definition": " SELECT r.id,\n    r.organization_id,\n    r.customer_id,\n    r.repair_order_number,\n    r.status,\n    r.opened_at,\n    r.completed_at,\n    r.vehicle_id\n   FROM repair_orders r\n     JOIN customer_portal_access a ON a.organization_id = r.organization_id AND a.customer_id = r.customer_id\n  WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;",
+    "options": [
+      "security_barrier=true",
+      "security_invoker=true"
+    ]
+  },
+  {
+    "name": "customer_portal_requests",
+    "definition": " SELECT r.id,\n    r.organization_id,\n    r.customer_id,\n    r.estimate_id,\n    r.vehicle_id,\n    r.action_type,\n    r.message,\n    r.preferred_at,\n    r.status,\n    r.business_response,\n    r.created_at\n   FROM customer_portal_actions r\n     JOIN customer_portal_access a ON a.organization_id = r.organization_id AND a.customer_id = r.customer_id\n  WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;",
+    "options": [
+      "security_barrier=true",
+      "security_invoker=true"
+    ]
+  },
+  {
+    "name": "customer_portal_vehicles",
+    "definition": " SELECT v.id,\n    v.organization_id,\n    v.customer_id,\n    v.year,\n    v.make,\n    v.model,\n    v.vin,\n    v.status,\n    v.mileage\n   FROM vehicles v\n     JOIN customer_portal_access a ON a.organization_id = v.organization_id AND a.customer_id = v.customer_id\n  WHERE a.user_id = (( SELECT auth.uid() AS uid)) AND a.is_active;",
+    "options": [
+      "security_barrier=true",
+      "security_invoker=true"
+    ]
+  }
+]

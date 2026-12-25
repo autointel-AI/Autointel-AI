@@ -81,7 +81,19 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await db.auth.getUser(token);
     if (authError || !authData.user) return respond({ error: "Your session is invalid or expired. Please sign in again." }, 401);
     const user = authData.user;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    // Hosted projects may inject named secret keys instead of legacy JWT keys.
+    // Never forward this credential to the client or use it for user-scoped reads.
+    let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) {
+      try {
+        const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+        if (typeof keys?.default === "string" && keys.default.startsWith("sb_secret_")) {
+          serviceKey = keys.default;
+        }
+      } catch {
+        // Fail closed without logging secret material.
+      }
+    }
     if (!serviceKey) return respond({ error: "AI response storage is not configured." }, 503);
     const responseWriter = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 

@@ -1,0 +1,293 @@
+name: Isolated clean schema candidate
+on:
+  push:
+    branches: [qa/isolated-bootstrap-replay, qa/combined-release-candidate-pr30, qa/production-grant-hardening-2026-12-17]
+  pull_request:
+    branches: [release-reconcile/preview-founder-entitlement-2026-12-10]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Supabase CLI
+        run: npm install --prefix "$RUNNER_TEMP/bootstrap-cli" supabase@2.72.7
+      - name: Start disposable local database
+        run: |
+          mkdir -p "$RUNNER_TEMP/bootstrap-local"
+          cd "$RUNNER_TEMP/bootstrap-local"
+          "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" init
+          "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" start
+      - name: Generate rollback-only schema candidate
+        run: python3 scripts/generate-clean-schema-candidate.py > "$RUNNER_TEMP/clean-schema.sql"
+      - name: Verify candidate on disposable database
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/clean-schema.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+      - name: Verify rollback-only production review artifact
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          python3 scripts/generate-clean-schema-candidate.py --production-review > "$RUNNER_TEMP/production-review.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/production-review.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+          sha256sum "$RUNNER_TEMP/production-review.sql"
+          sed '$s/^ROLLBACK;$/COMMIT;/' "$RUNNER_TEMP/production-review.sql" > "$RUNNER_TEMP/production-install.sql"
+          sha256sum "$RUNNER_TEMP/production-install.sql"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reviewed-production-sql
+          path: |
+            ${{ runner.temp }}/production-review.sql
+            ${{ runner.temp }}/production-install.sql
+          if-no-files-found: error
+      - name: Persistent disposable installation
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public'")" = 0
+          python3 scripts/generate-clean-schema-candidate.py --disposable-ci > "$RUNNER_TEMP/persistent-schema.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/production-install.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; CREATE SCHEMA public AUTHORIZATION pg_database_owner; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; COMMIT;"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/persistent-schema.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
+      - name: Verify exact column and constraint parity
+        run: python3 scripts/verify-clean-structure-parity.py
+      - name: Verify exact RLS policy parity
+        run: python3 scripts/verify-clean-policy-parity.py
+      - name: Verify exact application grant parity
+        run: python3 scripts/verify-clean-grant-parity.py
+      - name: Verify application function parity
+        run: python3 scripts/verify-clean-function-parity.py
+      - name: Verify indexes triggers and views
+        run: python3 scripts/verify-clean-object-parity.py
+      - name: Verify authenticated tenant isolation
+        run: |
+          export PGPASSWORD=postgres
+          psql postgresql://postgres@127.0.0.1:54322/postgres -X -v ON_ERROR_STOP=1 -f scripts/verify-clean-tenant-isolation.sql
+      - name: Rehearse disposable schema recovery
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          pg_dump "$db" --schema=public --schema=private --schema-only --format=custom --file="$RUNNER_TEMP/recovery.dump"
+          pg_restore --list "$RUNNER_TEMP/recovery.dump" > "$RUNNER_TEMP/recovery-inventory.txt"
+          test -s "$RUNNER_TEMP/recovery-inventory.txt"
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; ROLLBACK;"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tables where schemaname='public' and rowsecurity")" = 73
+          echo "Schema backup archive created and destructive rollback verified; full restore remains separate."
+      - name: Rehearse full clean recovery from reviewed generator
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 0
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; CREATE SCHEMA public AUTHORIZATION pg_database_owner; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; COMMIT;"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/persistent-schema.sql"
+          python3 scripts/verify-clean-structure-parity.py
+          python3 scripts/verify-clean-policy-parity.py
+          python3 scripts/verify-clean-grant-parity.py
+          python3 scripts/verify-clean-function-parity.py
+          python3 scripts/verify-clean-object-parity.py
+          psql "$db" -X -v ON_ERROR_STOP=1 -f scripts/verify-clean-tenant-isolation.sql
+      - name: Verify production catalog seed and repeatability
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          python3 scripts/generate-production-catalog-seed.py > "$RUNNER_TEMP/catalog-seed.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/catalog-seed.sql"
+          psql "$db" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/catalog-seed.sql"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_plans where trial_days=30")" = 4
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog")" = 21
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog where stripe_monthly_price_id is not null or stripe_annual_price_id is not null")" = 0
+      - name: Restore disposable application backup including catalog data
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 0
+          pg_dump "$db" --schema=public --schema=private --format=custom --file="$RUNNER_TEMP/application-recovery.dump"
+          pg_restore --list "$RUNNER_TEMP/application-recovery.dump" > "$RUNNER_TEMP/application-recovery-inventory.txt"
+          test -s "$RUNNER_TEMP/application-recovery-inventory.txt"
+          # Storage is managed by Supabase; capture only application-owned policies
+          # that depend on public/private functions and disappear during CASCADE.
+          pg_dump "$db" --schema=storage --schema-only --format=custom --file="$RUNNER_TEMP/storage-policy-recovery.dump"
+          pg_restore --list "$RUNNER_TEMP/storage-policy-recovery.dump" | grep -E ' POLICY storage objects Organization members (upload|view) vehicle inspection media ' > "$RUNNER_TEMP/storage-policy-recovery.list"
+          test "$(wc -l < "$RUNNER_TEMP/storage-policy-recovery.list")" = 2
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; COMMIT;"
+          pg_restore --exit-on-error --single-transaction --dbname="$db" "$RUNNER_TEMP/application-recovery.dump"
+          pg_restore --exit-on-error --single-transaction --use-list="$RUNNER_TEMP/storage-policy-recovery.list" --dbname="$db" "$RUNNER_TEMP/storage-policy-recovery.dump"
+          python3 scripts/verify-clean-structure-parity.py
+          python3 scripts/verify-clean-policy-parity.py
+          python3 scripts/verify-clean-grant-parity.py
+          python3 scripts/verify-clean-function-parity.py
+          python3 scripts/verify-clean-object-parity.py
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_plans where trial_days=30")" = 4
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.subscription_catalog")" = 21
+          psql "$db" -X -v ON_ERROR_STOP=1 -f scripts/verify-clean-tenant-isolation.sql
+      - name: Verify sandbox reservation migration on recovered database
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          psql "$db" -X -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          \i supabase/migrations/20261214212600_platform_sandbox_checkout_reservations.sql
+          DO $verify$
+          BEGIN
+            IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.platform_sandbox_checkout_reservations'::regclass) THEN
+              RAISE EXCEPTION 'Reservation RLS missing';
+            END IF;
+            IF has_table_privilege('anon','public.platform_sandbox_checkout_reservations','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+              OR has_table_privilege('authenticated','public.platform_sandbox_checkout_reservations','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+              OR NOT has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','INSERT')
+              OR NOT has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','UPDATE')
+              OR NOT has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','SELECT')
+              OR has_table_privilege('service_role','public.platform_sandbox_checkout_reservations','DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+              RAISE EXCEPTION 'Reservation grants incorrect';
+            END IF;
+          END
+          $verify$;
+          INSERT INTO auth.users(id,email) VALUES
+            ('10000000-0000-4000-8000-000000000001','reservation-a@example.invalid'),
+            ('10000000-0000-4000-8000-000000000002','reservation-b@example.invalid');
+          INSERT INTO public.organizations(id,name,organization_type,created_by) VALUES
+            ('20000000-0000-4000-8000-000000000001','QA Reservation A','dealer','10000000-0000-4000-8000-000000000001'),
+            ('20000000-0000-4000-8000-000000000002','QA Reservation B','dealer','10000000-0000-4000-8000-000000000002');
+          SET LOCAL ROLE authenticated;
+          DO $denied$
+          BEGIN
+            BEGIN
+              PERFORM organization_id FROM public.platform_sandbox_checkout_reservations;
+              RAISE EXCEPTION 'Authenticated reservation read unexpectedly allowed';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+            BEGIN
+              DELETE FROM public.platform_sandbox_checkout_reservations;
+              RAISE EXCEPTION 'Authenticated reservation delete unexpectedly allowed';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+          END
+          $denied$;
+          RESET ROLE;
+          SET LOCAL ROLE anon;
+          DO $denied$
+          BEGIN
+            BEGIN
+              PERFORM organization_id FROM public.platform_sandbox_checkout_reservations;
+              RAISE EXCEPTION 'Anonymous reservation read unexpectedly allowed';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+          END
+          $denied$;
+          RESET ROLE;
+          SET LOCAL ROLE service_role;
+          DO $reservation$
+          DECLARE
+            a uuid := '20000000-0000-4000-8000-000000000001';
+            b uuid := '20000000-0000-4000-8000-000000000002';
+            p uuid;
+          BEGIN
+            SELECT id INTO STRICT p FROM public.subscription_plans WHERE plan_code='business';
+            BEGIN
+              INSERT INTO public.platform_sandbox_checkout_reservations(organization_id,plan_id,billing_interval,idempotency_key)
+              VALUES(a,p,'monthly','autointel-platform-initial-test-v1:'||b);
+              RAISE EXCEPTION 'Cross-workspace reservation key accepted';
+            EXCEPTION WHEN check_violation THEN NULL;
+            END;
+            INSERT INTO public.platform_sandbox_checkout_reservations(organization_id,plan_id,billing_interval,idempotency_key)
+            VALUES(a,p,'monthly','autointel-platform-initial-test-v1:'||a);
+            INSERT INTO public.platform_sandbox_checkout_reservations(organization_id,plan_id,billing_interval,idempotency_key)
+            VALUES(a,p,'annual','autointel-platform-initial-test-v1:'||a) ON CONFLICT (organization_id) DO NOTHING;
+            IF FOUND THEN RAISE EXCEPTION 'Duplicate reservation accepted'; END IF;
+            BEGIN
+              UPDATE public.platform_sandbox_checkout_reservations SET state='session_created',stripe_session_id='cs_live_bad' WHERE organization_id=a;
+              RAISE EXCEPTION 'Live session accepted';
+            EXCEPTION WHEN check_violation THEN NULL;
+            END;
+            BEGIN
+              UPDATE public.platform_sandbox_checkout_reservations SET state='completed' WHERE organization_id=a;
+              RAISE EXCEPTION 'Completion without session accepted';
+            EXCEPTION WHEN check_violation THEN NULL;
+            END;
+            UPDATE public.platform_sandbox_checkout_reservations SET state='session_created',stripe_session_id='cs_test_fixture' WHERE organization_id=a AND state='reserved';
+            IF NOT FOUND THEN RAISE EXCEPTION 'Valid reservation transition failed'; END IF;
+            BEGIN
+              INSERT INTO public.platform_sandbox_checkout_reservations(organization_id,plan_id,billing_interval,idempotency_key,state,stripe_session_id)
+              VALUES(b,p,'monthly','autointel-platform-initial-test-v1:'||b,'session_created','cs_test_fixture');
+              RAISE EXCEPTION 'Duplicate provider session accepted';
+            EXCEPTION WHEN unique_violation THEN NULL;
+            END;
+          END
+          $reservation$;
+          RESET ROLE;
+          ROLLBACK;
+          SQL
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select to_regclass('public.platform_sandbox_checkout_reservations') is null")" = t
+      - name: Restore synthetic founder and customer records
+        run: |
+          export PGPASSWORD=postgres
+          db=postgresql://postgres@127.0.0.1:54322/postgres
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 0
+          psql "$db" -X -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO auth.users(id,email) VALUES
+            ('10000000-0000-4000-8000-000000000011','recovery-founder@example.invalid'),
+            ('10000000-0000-4000-8000-000000000012','recovery-owner@example.invalid'),
+            ('10000000-0000-4000-8000-000000000013','recovery-customer@example.invalid');
+          INSERT INTO public.organizations(id,name,organization_type,created_by,is_founding_owner,subscription_enforcement_enabled) VALUES
+            ('20000000-0000-4000-8000-000000000011','QA Recovery Founder','finance_company','10000000-0000-4000-8000-000000000011',true,false),
+            ('20000000-0000-4000-8000-000000000012','QA Recovery Dealer','dealer','10000000-0000-4000-8000-000000000012',false,true);
+          INSERT INTO public.organization_memberships(organization_id,user_id,role,job_title) VALUES
+            ('20000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000011','owner','Owner'),
+            ('20000000-0000-4000-8000-000000000012','10000000-0000-4000-8000-000000000012','owner','Owner') ON CONFLICT (organization_id,user_id) DO NOTHING;
+          INSERT INTO public.customers(organization_id,display_name) VALUES
+            ('20000000-0000-4000-8000-000000000012','QA Recovery Customer');
+          INSERT INTO public.customer_portal_access(organization_id,customer_id,user_id,granted_by)
+          SELECT organization_id,id,'10000000-0000-4000-8000-000000000013','10000000-0000-4000-8000-000000000012'
+          FROM public.customers WHERE display_name='QA Recovery Customer';
+          SQL
+          pg_dump "$db" --schema=public --schema=private --format=custom --file="$RUNNER_TEMP/fixture-recovery.dump"
+          pg_dump "$db" --table=auth.users --data-only --format=custom --file="$RUNNER_TEMP/fixture-auth-recovery.dump"
+          psql "$db" -X -v ON_ERROR_STOP=1 -c "BEGIN; DROP SCHEMA public CASCADE; DROP SCHEMA private CASCADE; DELETE FROM auth.users; COMMIT;"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 0
+          pg_restore --exit-on-error --single-transaction --dbname="$db" "$RUNNER_TEMP/fixture-auth-recovery.dump"
+          test "$(psql "$db" -XAt -v ON_ERROR_STOP=1 -c "select count(*) from auth.users")" = 3
+          pg_restore --exit-on-error --single-transaction --dbname="$db" "$RUNNER_TEMP/fixture-recovery.dump"
+          pg_restore --exit-on-error --single-transaction --use-list="$RUNNER_TEMP/storage-policy-recovery.list" --dbname="$db" "$RUNNER_TEMP/storage-policy-recovery.dump"
+          psql "$db" -X -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          DO $verify$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM public.organizations o JOIN public.organization_memberships m ON m.organization_id=o.id AND m.user_id=o.created_by WHERE o.id='20000000-0000-4000-8000-000000000011' AND o.is_founding_owner AND NOT o.subscription_enforcement_enabled AND m.role='owner') THEN
+              RAISE EXCEPTION 'Founder entitlement not restored';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM public.organization_trial_claims WHERE organization_id='20000000-0000-4000-8000-000000000012' AND ends_at-started_at=interval '30 days') THEN
+              RAISE EXCEPTION 'Trial claim not restored';
+            END IF;
+          END $verify$;
+          SET LOCAL ROLE authenticated;
+          SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000013',true);
+          SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000013","role":"authenticated"}',true);
+          DO $portal$
+          BEGIN
+            IF (SELECT count(*) FROM public.customers) <> 1 OR NOT EXISTS (SELECT 1 FROM public.customers WHERE display_name='QA Recovery Customer') THEN
+              RAISE EXCEPTION 'Restored customer access failed';
+            END IF;
+            IF EXISTS (SELECT 1 FROM public.organizations) THEN
+              RAISE EXCEPTION 'Restored portal exposes organization';
+            END IF;
+          END $portal$;
+          ROLLBACK;
+          SQL
+          # Synthetic auth.users rows are restored; identities, sessions and real login are not tested.
+          # This is not evidence of a managed production backup or storage object restore.
+      - name: Stop disposable database
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/bootstrap-local" || exit 0
+          "$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" stop --no-backup
