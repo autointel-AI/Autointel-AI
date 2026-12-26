@@ -1,6 +1,24 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
+// Hosted Edge Functions may receive named JSON key maps instead of legacy JWT keys.
+// Only the documented default key and an explicit server-only fallback are accepted.
+const modernKey = (value: unknown, prefix: string): string | undefined =>
+  typeof value === "string" && value.startsWith(prefix) && value.length > prefix.length ? value : undefined;
+const defaultApiKey = (variable: string, prefix: string): string | undefined => {
+  try {
+    const parsed = JSON.parse(Deno.env.get(variable) || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? modernKey(parsed.default, prefix) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+const serverApiKey = (): string | undefined => Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+  || defaultApiKey("SUPABASE_SECRET_KEYS", "sb_secret_")
+  || modernKey(Deno.env.get("SUPABASE_SECRET_KEY"), "sb_secret_")
+  || modernKey(Deno.env.get("AUTOINTEL_SERVER_SECRET_KEY"), "sb_secret_");
+
 const allowedOrigins = new Set([
   "https://autointel-ai.online",
   "https://www.autointel-ai.online",
@@ -69,7 +87,7 @@ Deno.serve(async (req: Request) => {
   if (!authorization.startsWith("Bearer ")) return respond({ error: "Sign in to use AutoIntel AI." }, 401);
   const token = authorization.slice(7);
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || defaultApiKey("SUPABASE_PUBLISHABLE_KEYS", "sb_publishable_");
   if (!supabaseUrl || !anonKey) return respond({ error: "The AI service is missing its Supabase configuration." }, 500);
 
   const db = createClient(supabaseUrl, anonKey, {
@@ -81,19 +99,8 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await db.auth.getUser(token);
     if (authError || !authData.user) return respond({ error: "Your session is invalid or expired. Please sign in again." }, 401);
     const user = authData.user;
-    // Hosted projects may inject named secret keys instead of legacy JWT keys.
-    // Never forward this credential to the client or use it for user-scoped reads.
-    let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!serviceKey) {
-      try {
-        const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
-        if (typeof keys?.default === "string" && keys.default.startsWith("sb_secret_")) {
-          serviceKey = keys.default;
-        }
-      } catch {
-        // Fail closed without logging secret material.
-      }
-    }
+    // Keep the privileged response writer separate from the authenticated client.
+    const serviceKey = serverApiKey();
     if (!serviceKey) return respond({ error: "AI response storage is not configured." }, 503);
     const responseWriter = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 

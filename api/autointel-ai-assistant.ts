@@ -52,10 +52,36 @@ export default async function handler(req:any,res:any){
     const {data:authData,error:authError}=await db.auth.getUser(token);
     if(authError||!authData.user)return res.status(401).json({error:"Your session is invalid or expired. Please sign in again."});
     const user=authData.user;
+    const body=req.body&&typeof req.body==="object"?req.body:JSON.parse(String(req.body||"{}"));
+
+    // Isolated QA previews may delegate to their own authenticated Edge Function.
+    // Never forward a user session to a different project or enable this in production.
+    const qaEdgeProject=process.env.AUTOINTEL_QA_EDGE_PROJECT_URL;
+    if(qaEdgeProject && process.env.VERCEL_ENV==="preview"){
+      const target=new URL(qaEdgeProject);
+      const configured=new URL(supabaseUrl);
+      if(target.protocol!=="https:" || !/^[a-z0-9]+\.supabase\.co$/.test(target.hostname)
+        || target.username || target.password || target.port || target.pathname!=="/"
+        || target.search || target.hash || target.origin!==configured.origin){
+        return res.status(503).json({error:"The isolated QA assistant backend does not match this workspace."});
+      }
+      const upstream=await fetch(new URL("/functions/v1/autointel-ai-assistant",target.origin),{
+        method:"POST",
+        headers:{"Authorization":`Bearer ${token}`,"apikey":anonKey,"Content-Type":"application/json"},
+        body:JSON.stringify({organizationId:body?.organizationId,conversationId:body?.conversationId,question:body?.question}),
+        redirect:"error",signal:AbortSignal.timeout(25000),
+      });
+      const result=await upstream.json().catch(()=>null);
+      if(!upstream.ok || !result || typeof result.answer!=="string" || !result.answer.trim()){
+        const detail=typeof result?.error==="string"?result.error.slice(0,300):"The isolated QA assistant could not complete this request.";
+        return res.status(upstream.ok?502:upstream.status).json({error:detail});
+      }
+      return res.status(200).json({answer:result.answer,conversationId:result.conversationId,model:result.model,usage:result.usage});
+    }
+
     const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
     if(!serviceKey)return res.status(503).json({error:"AI response storage is not configured."});
     const responseWriter=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
-    const body=req.body&&typeof req.body==="object"?req.body:JSON.parse(String(req.body||"{}"));
     const organizationId=typeof body.organizationId==="string"?body.organizationId:"";
     const question=typeof body.question==="string"?body.question.trim():"";
     let conversationId=typeof body.conversationId==="string"?body.conversationId:null;

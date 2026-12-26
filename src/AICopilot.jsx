@@ -4,18 +4,19 @@ const prompts=["Prepare today's manager briefing","Build my top 10 follow-up pri
 const openStatus=value=>!["completed","complete","closed","cancelled","canceled","returned","paid","void"].includes(String(value||"").toLowerCase());
 const dateLabel=value=>value?new Date(value).toLocaleString(): "No due date";
 const money=value=>Number(value||0).toLocaleString(undefined,{style:"currency",currency:"USD"});
+const emptyWorkflow=()=>({tasks:[],documents:[],rentals:[],parts:[],team:[],invites:[],branches:[],approvals:[],schedules:[],notifications:[]});
 export default function AICopilot({org,user,supabase,role,permissions={}}){
  const [question,setQuestion]=useState("Give me a business overview.");
  const [messages,setMessages]=useState([]),[conversations,setConversations]=useState([]),[conversationId,setConversationId]=useState(null);
  const [loading,setLoading]=useState(false),[historyLoading,setHistoryLoading]=useState(true),[error,setError]=useState(""),[usage,setUsage]=useState(null);
- const [workflow,setWorkflow]=useState({tasks:[],documents:[],rentals:[],parts:[],team:[],branches:[],approvals:[],schedules:[],notifications:[]}),[workflowLoading,setWorkflowLoading]=useState(true),[workflowError,setWorkflowError]=useState("");
+ const [workflow,setWorkflow]=useState(emptyWorkflow),[workflowLoading,setWorkflowLoading]=useState(true),[workflowError,setWorkflowError]=useState("");
  const [branchName,setBranchName]=useState(""),[branchCode,setBranchCode]=useState(""),[branchCity,setBranchCity]=useState(""),[branchRegion,setBranchRegion]=useState(""),[branchPhone,setBranchPhone]=useState("");
  const [inviteEmail,setInviteEmail]=useState(""),[inviteRole,setInviteRole]=useState("staff");
  const [taskTitle,setTaskTitle]=useState(""),[taskDescription,setTaskDescription]=useState(""),[taskDepartment,setTaskDepartment]=useState("general"),[taskPriority,setTaskPriority]=useState("normal"),[taskDue,setTaskDue]=useState(""),[taskAssignee,setTaskAssignee]=useState(""),[taskBranch,setTaskBranch]=useState("");
  const [scheduleTitle,setScheduleTitle]=useState(""),[scheduleDescription,setScheduleDescription]=useState(""),[scheduleFrequency,setScheduleFrequency]=useState("weekly"),[scheduleNext,setScheduleNext]=useState(""),[scheduleAssignee,setScheduleAssignee]=useState("");
  const [workflowBusy,setWorkflowBusy]=useState(false),[workflowNotice,setWorkflowNotice]=useState("");
  const canManage=["owner","admin"].includes(role);
- const hasPermission=key=>role==="owner"||(role==="admin"&&!["financials","subscriptions"].includes(key))||permissions[key]===true;
+ const hasPermission=key=>role==="owner"||(role==="admin"&&!["financials","subscriptions"].includes(key))||permissions?.[key]===true;
  const loadConversations=useCallback(async()=>{
   if(!org?.id)return;setHistoryLoading(true);
   const {data,error}=await supabase.from("ai_conversations").select("id,subject,created_at,status").eq("organization_id",org.id).order("created_at",{ascending:false}).limit(15);
@@ -36,7 +37,7 @@ export default function AICopilot({org,user,supabase,role,permissions={}}){
   specs.push(["notifications",supabase.from("user_notifications").select("id,notification_type,title,message,entity_type,entity_id,read_at,created_at").eq("organization_id",org.id).eq("user_id",user.id).order("created_at",{ascending:false}).limit(30)]);
   if(hasPermission("tasks")||canManage)specs.push(["branches",supabase.from("organization_branches").select("id,name,branch_code,city,region,phone,is_primary,is_active").eq("organization_id",org.id).order("is_primary",{ascending:false}).order("name",{ascending:true})]);
   const results=await Promise.all(specs.map(async([key,query])=>({key,...await query})));
-  const next={tasks:[],documents:[],rentals:[],parts:[],team:[],invites:[],branches:[],approvals:[],schedules:[],notifications:[]},issues=[];
+  const next=emptyWorkflow(),issues=[];
   results.forEach(({key,data,error})=>{if(error)issues.push(key+": "+error.message);else next[key]=data||[];});
   if(canManage){const {data:employeeData,error:employeeError}=await supabase.functions.invoke("organization-employees",{body:{action:"list",organization_id:org.id}});if(employeeError||employeeData?.error)issues.push("team: "+(employeeError?.message||employeeData?.error||"Could not load employee directory."));else{next.team=employeeData?.members||[];next.invites=employeeData?.invites||[];}}
   setWorkflow(next);if(issues.length)setWorkflowError("Some workflow panels could not load: "+issues.join(" · "));
