@@ -19,7 +19,7 @@ export default function BusinessOnboarding({companyName,onCompanyNameChange,busi
  return <main style={{minHeight:"100vh",background:"radial-gradient(ellipse at top,#211b0d,#080808 58%)",color:"#fff",display:"grid",placeItems:"center",padding:"28px 16px",fontFamily:"Arial,sans-serif"}}>
   <section style={{width:"min(100%,620px)",background:"#111",border:"1px solid #57451d",borderRadius:20,padding:"clamp(20px,5vw,34px)",boxShadow:"0 22px 70px #0008"}}>
    <header style={{background:"#080808",border:"1px solid #332a16",borderRadius:16,padding:"24px 20px",textAlign:"center",marginBottom:26}}>
-    <div style={{color:gold,fontSize:27,fontWeight:900,letterSpacing:2}}>AUTOINTEL AI</div>
+    <img src="/ato365-logo.svg" alt="ATO365 — One Platform. Every Day." style={{width:240,maxWidth:"100%"}}/>
     <p style={{fontSize:19,lineHeight:1.45,margin:"12px 0 6px"}}>Your entire automotive business.<br/>One platform.</p>
     <p style={{color:"#aaa",fontSize:14,margin:0}}>Welcome! Let’s get your business set up.</p>
    </header>
@@ -41,7 +41,7 @@ export default function BusinessOnboarding({companyName,onCompanyNameChange,busi
     <button type="button" onClick={()=>setStep(2)} style={{...primary,width:"100%",marginTop:22}}>Continue <span aria-hidden="true">→</span></button>
    </>:<>
     <h1 style={{fontSize:24,lineHeight:1.25,margin:"0 0 8px"}}>What’s your business called?</h1>
-    <p style={{color:"#aaa",fontSize:14,lineHeight:1.5,margin:"0 0 20px"}}>We’ll use this name for your AutoIntel workspace. You can manage your company details later in Settings.</p>
+    <p style={{color:"#aaa",fontSize:14,lineHeight:1.5,margin:"0 0 20px"}}>We’ll use this name for your ATO365 workspace. You can manage your company details later in Settings.</p>
     <div style={{background:"#171717",border:"1px solid #3d321c",borderRadius:12,padding:14,marginBottom:20,display:"flex",alignItems:"center",gap:12}}>
      <span aria-hidden="true" style={{fontSize:26}}>{selected.icon}</span><span><strong>{selected.title}</strong><span style={{display:"block",color:"#aaa",fontSize:12,marginTop:3}}>Your workspace type</span></span>
      <button type="button" onClick={()=>setStep(1)} style={{...secondary,marginLeft:"auto",padding:"8px 10px",fontSize:12}}>Change</button>
