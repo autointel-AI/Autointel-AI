@@ -16,6 +16,25 @@
     <div id="boot-status" role="status">Starting ATO365…</div>
     <div id="root"></div>
     <noscript><div style="padding:24px;color:#fff;background:#080808">ATO365 requires JavaScript to run. Please enable JavaScript and reload.</div></noscript>
-    <script type="module" src="/src/main.jsx"></script>
+    <script>
+      window.ato365StartupFailure = function () {
+        var status = document.getElementById("boot-status");
+        if (!status) return;
+        status.textContent = "";
+        var panel = document.createElement("div");
+        var message = document.createElement("p");
+        message.textContent = "ATO365 could not start. Please reload or contact support (BOOT-01).";
+        var retry = document.createElement("button");
+        retry.textContent = "Reload";
+        retry.onclick = function () { window.location.reload(); };
+        panel.appendChild(message);
+        panel.appendChild(retry);
+        status.appendChild(panel);
+      };
+      window.setTimeout(window.ato365StartupFailure, 15000);
+    </script>
+    <script type="module">
+      import("/src/main.jsx").catch(function () { window.ato365StartupFailure(); });
+    </script>
   </body>
 </html>
