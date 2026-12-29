@@ -43,8 +43,8 @@ function StartupCleanup() {
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
+    <StartupCleanup />
     <AppErrorBoundary>
-      <StartupCleanup />
       {window.location.pathname === "/customer-progress" ? <CustomerProgressPage /> : <AuthGate><App /></AuthGate>}
     </AppErrorBoundary>
   </React.StrictMode>
