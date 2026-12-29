@@ -19,7 +19,9 @@ export default function BusinessOnboarding({companyName,onCompanyNameChange,busi
  return <main style={{minHeight:"100vh",background:"radial-gradient(ellipse at top,#211b0d,#080808 58%)",color:"#fff",display:"grid",placeItems:"center",padding:"28px 16px",fontFamily:"Arial,sans-serif"}}>
   <section style={{width:"min(100%,620px)",background:"#111",border:"1px solid #57451d",borderRadius:20,padding:"clamp(20px,5vw,34px)",boxShadow:"0 22px 70px #0008"}}>
    <header style={{background:"#080808",border:"1px solid #332a16",borderRadius:16,padding:"24px 20px",textAlign:"center",marginBottom:26}}>
-    <img src="/ato365-logo.svg" alt="ATO365 — One Platform. Every Day." style={{width:240,maxWidth:"100%"}}/>
+    <img src="/ato365-logo.svg" alt="" style={{width:240,maxWidth:"100%"}}/>
+    <div style={{color:gold,fontSize:22,fontWeight:900,letterSpacing:1}}>ATO365 TECHNOLOGIES</div>
+    <div style={{color:"#c4c8cf",fontSize:13,marginTop:5}}>One Platform. Every Day.</div>
     <p style={{fontSize:19,lineHeight:1.45,margin:"12px 0 6px"}}>Your entire automotive business.<br/>One platform.</p>
     <p style={{color:"#aaa",fontSize:14,margin:0}}>Welcome! Let’s get your business set up.</p>
    </header>
