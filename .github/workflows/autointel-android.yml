@@ -59,13 +59,12 @@ jobs:
       - name: Install ATO365 native launcher artwork
         run: |
           set -euo pipefail
-          # Ubuntu runner images do not guarantee ImageMagick is preinstalled.
-          if ! command -v convert >/dev/null || ! command -v identify >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends imagemagick fonts-dejavu-core
-          fi
+          # Provision the SVG delegate and font even when ImageMagick is already installed.
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends imagemagick librsvg2-bin fonts-dejavu-core
           command -v convert
           command -v identify
+          command -v rsvg-convert
           python3 - <<'PY'
           from pathlib import Path
           import subprocess
@@ -78,15 +77,18 @@ jobs:
           targets = [p for p in root.glob("mipmap-*/*.png") if p.name in names]
           if not {"ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"} <= {p.name for p in targets}:
               raise SystemExit("Expected Capacitor launcher assets not found")
+          raster = Path("android/ato365-launcher.png")
+          subprocess.run(["rsvg-convert", "-w", "1024", "-h", "1024", "-a", "-o", str(raster), str(artwork)], check=True)
           for target in targets:
               size = int(subprocess.check_output(["identify", "-format", "%w", str(target)], text=True))
               # Adaptive icons crop the outer area; keep the emblem in the safe zone.
               fraction = 0.60 if target.name.endswith("_foreground.png") else 0.88
               inner = round(size * fraction)
-              subprocess.run(["convert", "-background", "none", "-density", "288", str(artwork),
+              subprocess.run(["convert", "-background", "none", str(raster),
                               "-resize", f"{inner}x{inner}", "-background", "#080808",
                               "-gravity", "center", "-extent", f"{size}x{size}",
                               "PNG32:" + str(target)], check=True)
+          raster.unlink()
           artwork.unlink()
           PY
       - name: Set Android minimum SDK for native barcode scanner
