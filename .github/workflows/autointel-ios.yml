@@ -68,6 +68,28 @@ jobs:
           data["NSPhotoLibraryAddUsageDescription"] = "ATO365 saves photos captured for vehicle inspections and estimates."
           path.write_bytes(plistlib.dumps(data))
           PY
+      - name: Install ATO365 native iOS icon
+        run: |
+          set -euo pipefail
+          command -v rsvg-convert >/dev/null || brew install librsvg
+          command -v magick >/dev/null || brew install imagemagick
+          python3 - <<'PY'
+          import json, subprocess, tempfile
+          from pathlib import Path
+          root = Path("ios/App/App/Assets.xcassets/AppIcon.appiconset")
+          manifest = json.loads((root / "Contents.json").read_text())
+          targets = {entry["filename"] for entry in manifest["images"] if entry.get("filename")}
+          if not targets:
+              raise SystemExit("No iOS icon targets found")
+          with tempfile.TemporaryDirectory() as tmp:
+              raster = Path(tmp) / "emblem.png"
+              subprocess.run(["rsvg-convert", "-w", "1024", "-h", "1024", "-a", "-o", str(raster), "public/ato365-icon.svg"], check=True)
+              for filename in targets:
+                  target = root / filename
+                  size = int(subprocess.check_output(["magick", "identify", "-format", "%w", str(target)], text=True))
+                  inner = round(size * 0.88)
+                  subprocess.run(["magick", str(raster), "-resize", f"{inner}x{inner}", "-background", "#080808", "-gravity", "center", "-extent", f"{size}x{size}", "-alpha", "remove", "-alpha", "off", "PNG24:" + str(target)], check=True)
+          PY
       - name: Sync web assets and native dependencies
         run: npx cap sync ios
       - name: Build iOS Simulator app
