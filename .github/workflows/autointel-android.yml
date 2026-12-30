@@ -59,8 +59,13 @@ jobs:
       - name: Install ATO365 native launcher artwork
         run: |
           set -euo pipefail
-          # Use the runner's existing ImageMagick; do not install dependencies.
+          # Ubuntu runner images do not guarantee ImageMagick is preinstalled.
+          if ! command -v convert >/dev/null || ! command -v identify >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends imagemagick fonts-dejavu-core
+          fi
           command -v convert
+          command -v identify
           python3 - <<'PY'
           from pathlib import Path
           import subprocess
