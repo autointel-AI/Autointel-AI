@@ -63,9 +63,9 @@ jobs:
           from pathlib import Path
           path = Path("ios/App/App/Info.plist")
           data = plistlib.loads(path.read_bytes())
-          data["NSCameraUsageDescription"] = "AutoIntel AI uses the camera to scan vehicle VIN barcodes and capture vehicle photos."
-          data["NSPhotoLibraryUsageDescription"] = "AutoIntel AI lets you choose vehicle and damage photos for inspections and estimates."
-          data["NSPhotoLibraryAddUsageDescription"] = "AutoIntel AI saves photos captured for vehicle inspections and estimates."
+          data["NSCameraUsageDescription"] = "ATO365 uses the camera to scan vehicle VIN barcodes and capture vehicle photos."
+          data["NSPhotoLibraryUsageDescription"] = "ATO365 lets you choose vehicle and damage photos for inspections and estimates."
+          data["NSPhotoLibraryAddUsageDescription"] = "ATO365 saves photos captured for vehicle inspections and estimates."
           path.write_bytes(plistlib.dumps(data))
           PY
       - name: Sync web assets and native dependencies
