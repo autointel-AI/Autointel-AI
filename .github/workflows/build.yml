@@ -15,7 +15,7 @@ on:
       - release-reconcile/preview-founder-entitlement-2026-12-10
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -28,27 +28,10 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Export regenerated dependency lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: regenerated-package-lock
-          path: package-lock.json
-          if-no-files-found: error
-          retention-days: 1
+        run: npm ci --no-audit --no-fund
       - name: Run automated tests
         run: npm test
       - name: Build application
         run: npm run build
       - name: Enforce no high or critical npm vulnerabilities
         run: npm audit --audit-level=high
-      - name: Commit verified lockfile on isolated branding branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/ato365-brand-refresh'
-        run: |
-          if git diff --quiet -- package-lock.json; then exit 0; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- package-lock.json
-          git commit -m 'Synchronize audited npm dependency lockfile'
-          git push origin HEAD:refs/heads/feature/ato365-brand-refresh
-
