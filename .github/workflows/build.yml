@@ -7,6 +7,7 @@ on:
       - feature/collections-hardening
       - release-prep/founding-owner-access
       - qa/combined-release-candidate-pr30
+      - feature/ato365-brand-refresh
   pull_request:
     branches:
       - feature/supabase-auth
@@ -27,7 +28,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Run automated tests
         run: npm test
       - name: Build application

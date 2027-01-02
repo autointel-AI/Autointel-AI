@@ -44,7 +44,7 @@ const businessActions = {
     ["Create a dispatch job","Record pickup, destination and job details.","tow","↗"],
     ["Manage drivers & trucks","Open your tow fleet and dispatch tools.","tow","▣"],
     ["Find customers","Look up customer contact details.","customers","♙"],
-    ["Join the provider network","Manage your AutoIntel network profile.","network","◎"],
+    ["Join the provider network","Manage your ATO365 network profile.","network","◎"],
     ["GPS & fleet tracking","Open provider setup and location visibility.","gps","⌖"],
   ],
   fleet: [
@@ -84,7 +84,7 @@ export default function WorkspaceDashboard({org,data={},orgType="dealer",role="s
   const greetingName=jobTitle||"Team member";
   return <section style={{color:"#fff",display:"grid",gap:18}}>
     <div style={{...panel,background:"linear-gradient(120deg,#17130a,#101010 60%,#241c0c)",borderColor:"#72591f",padding:22}}>
-      <div style={{color:"#f0d477",fontSize:10,fontWeight:800,letterSpacing:1.6}}>AUTOINTEL AI · YOUR WORKSPACE</div>
+      <div style={{color:"#f0d477",fontSize:10,fontWeight:800,letterSpacing:1.6}}>ATO365 · YOUR WORKSPACE</div>
       <h1 style={{fontSize:27,margin:"9px 0 5px"}}>Welcome back.</h1>
       <div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"8px 0 10px"}}><span style={{fontSize:11,color:"#f0d477",border:"1px solid #72591f",borderRadius:20,padding:"4px 9px"}}>{greetingName}</span><span style={{fontSize:11,color:"#bbb",border:"1px solid #444",borderRadius:20,padding:"4px 9px"}}>{role==="owner"?"Owner access":role==="admin"?"Company admin access":"Employee access"}</span></div>
       <p style={{color:"#b9b9b9",margin:0}}>Here are the most useful things to do in {org?.name||"your company"} today.</p>
@@ -114,7 +114,7 @@ export default function WorkspaceDashboard({org,data={},orgType="dealer",role="s
       </div>)}</div>
     </div>}
     <div>
-      <div style={{marginBottom:10}}><h2 style={{fontSize:19,margin:"0 0 4px"}}>What do you need to do?</h2><p style={{fontSize:12,color:"#999",margin:0}}>Choose a task. AutoIntel will take you to the right place.</p></div>
+      <div style={{marginBottom:10}}><h2 style={{fontSize:19,margin:"0 0 4px"}}>What do you need to do?</h2><p style={{fontSize:12,color:"#999",margin:0}}>Choose a task. ATO365 will take you to the right place.</p></div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,230px),1fr))",gap:10}}>
         {actions.map(([title,detail,section,symbol])=><button key={title} type="button" onClick={()=>onNavigate(section)} style={{...panel,textAlign:"left",cursor:"pointer",display:"flex",gap:12,alignItems:"flex-start",minHeight:94,color:"#fff"}}>
           <span aria-hidden="true" style={{display:"grid",placeItems:"center",width:38,height:38,flex:"0 0 38px",borderRadius:10,background:"#2a210d",color:gold,fontSize:19}}>{symbol}</span>

@@ -3,6 +3,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 const allowedOrigins = new Set([
   "https://autointel-ai.online",
   "https://www.autointel-ai.online",
+  "https://autointel-ai-git-feature-ato365-brand-refresh-auto-29e4.vercel.app",
+  "https://autointel-mmeqdlvh9-auto-29e4.vercel.app",
 ]);
 const isAllowedOrigin = (origin: string | null) => {
   if (!origin) return false;

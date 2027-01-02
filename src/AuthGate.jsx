@@ -145,7 +145,7 @@ export default function AuthGate({ children }) {
   return (
     <main style={styles.page}>
       <section style={styles.panel}>
-        <div style={styles.logo}>AUTO<span>INTEL</span><small>AI</small></div>
+        <div style={styles.logo}><div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,maxWidth:"100%",flexWrap:"wrap"}}><img src="/ato365-logo.svg" alt="" style={{width:156,height:156,objectFit:"contain",display:"block",flexShrink:0}}/><div style={{textAlign:"center",minWidth:0}}><div style={{color:"#d4af37",fontSize:22,fontWeight:800,letterSpacing:1,lineHeight:1.2}}>ATO365 TECHNOLOGIES</div><div style={{color:"#c4c8cf",fontSize:11,letterSpacing:0.6,marginTop:5}}>One Platform. Every Day.</div></div></div></div>
         <p style={styles.eyebrow}>AUTOMOTIVE BUSINESS PLATFORM</p>
         <h1 style={styles.heading}>{heading}</h1>
         <p style={styles.subheading}>Secure access for dealerships, rental companies, mechanical and body shops, towing, and fleet businesses.</p>
