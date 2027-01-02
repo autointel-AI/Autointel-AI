@@ -286,6 +286,32 @@ jobs:
           SQL
           # Synthetic auth.users rows are restored; identities, sessions and real login are not tested.
           # This is not evidence of a managed production backup or storage object restore.
+      - name: Verify real local Auth login and REST isolation
+        run: |
+          cd "$RUNNER_TEMP/bootstrap-local"
+          eval "$("$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY|API_URL)=')"
+          export ANON_KEY SERVICE_ROLE_KEY API_URL
+          python3 - <<'PY'
+          import os, json, urllib.request, secrets
+          base=os.environ["API_URL"]
+          assert base.startswith("http://127.0.0.1:")
+          anon=os.environ["ANON_KEY"]
+          service=os.environ["SERVICE_ROLE_KEY"]
+          def request(path, key, token, data=None):
+              headers={"apikey":key,"Authorization":"Bearer "+token,"Content-Type":"application/json"}
+              req=urllib.request.Request(base+path, headers=headers, data=None if data is None else json.dumps(data).encode())
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.load(response)
+          email="real-auth-qa@example.invalid"
+          password=secrets.token_urlsafe(32)
+          user=request("/auth/v1/admin/users",service,service,{"email":email,"password":password,"email_confirm":True})
+          session=request("/auth/v1/token?grant_type=password",anon,anon,{"email":email,"password":password})
+          token=session["access_token"]
+          assert session["user"]["id"]==user["id"]
+          assert request("/rest/v1/organizations?select=id",anon,token)==[]
+          assert request("/rest/v1/customers?select=id",anon,token)==[]
+          print("Real password login and unassigned account REST isolation passed")
+          PY
       - name: Stop disposable database
         if: always()
         run: |
