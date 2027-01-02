@@ -359,6 +359,12 @@ jobs:
           assert request("/rest/v1/customers?select=organization_id,display_name",anon,employee_token)==[], "Revoked employee permission still allows customer reads"
           assert request("/rest/v1/organizations?select=id",anon,employee_token)==[{"id":org}]
           print("Employee permission revocation enforced with existing JWT")
+          # Revoking a portal grant must also take effect without refreshing the customer's JWT.
+          sql(f"DELETE FROM public.customer_portal_access WHERE organization_id='{org}' AND user_id='{customer}'")
+          assert request("/rest/v1/customers?select=organization_id,display_name",anon,customer_token)==[], "Revoked portal grant still permits customer reads"
+          assert request("/rest/v1/organizations?select=id",anon,customer_token)==[]
+          assert request("/rest/v1/customers?select=organization_id,display_name",anon,owner_token)==[{"organization_id":org,"display_name":"QA Real Auth Customer"}]
+          print("Customer portal revocation enforced with existing JWT; owner access preserved")
           PY
       - name: Stop disposable database
         if: always()
