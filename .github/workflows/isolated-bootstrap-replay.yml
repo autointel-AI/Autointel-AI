@@ -316,6 +316,30 @@ jobs:
           assert request("/rest/v1/organizations?select=id",anon,token)==[]
           assert request("/rest/v1/customers?select=id",anon,token)==[]
           print("Real password login and unassigned account REST isolation passed")
+          # Exercise actual signed JWTs for owner and customer, not simulated SQL claims.
+          import subprocess, uuid
+          def account(label):
+              email=label+"@example.invalid"
+              password=secrets.token_urlsafe(32)
+              user=request("/auth/v1/admin/users",service,service,{"email":email,"password":password,"email_confirm":True})
+              session=request("/auth/v1/token?grant_type=password",anon,anon,{"email":email,"password":password})
+              return str(uuid.UUID(user["id"])),session["access_token"]
+          owner,owner_token=account("real-owner-qa")
+          customer,customer_token=account("real-customer-qa")
+          org="20000000-0000-4000-8000-000000000099"
+          subprocess.run(["psql","postgresql://postgres@127.0.0.1:54322/postgres","-X","-v","ON_ERROR_STOP=1","-c",f"""
+          INSERT INTO public.organizations(id,name,organization_type,created_by) VALUES ('{org}','QA Real Auth Dealer','dealer','{owner}');
+          INSERT INTO public.organization_memberships(organization_id,user_id,role,job_title) VALUES ('{org}','{owner}','owner','Owner') ON CONFLICT (organization_id,user_id) DO NOTHING;
+          INSERT INTO public.customers(organization_id,display_name) VALUES ('{org}','QA Real Auth Customer');
+          INSERT INTO public.customer_portal_access(organization_id,customer_id,user_id,granted_by)
+          SELECT organization_id,id,'{customer}','{owner}' FROM public.customers WHERE organization_id='{org}';
+          """],env={**os.environ,"PGPASSWORD":"postgres"},check=True)
+          assert request("/rest/v1/organizations?select=id",anon,owner_token)==[{"id":org}]
+          assert request("/rest/v1/organizations?select=id",anon,customer_token)==[]
+          for role_token in (owner_token,customer_token):
+              rows=request("/rest/v1/customers?select=organization_id,display_name",anon,role_token)
+              assert rows==[{"organization_id":org,"display_name":"QA Real Auth Customer"}], "Unexpected customer scope"
+          print("Real owner and customer JWT tenant isolation passed")
           PY
       - name: Stop disposable database
         if: always()
