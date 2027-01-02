@@ -52,10 +52,36 @@ export default async function handler(req:any,res:any){
     const {data:authData,error:authError}=await db.auth.getUser(token);
     if(authError||!authData.user)return res.status(401).json({error:"Your session is invalid or expired. Please sign in again."});
     const user=authData.user;
+    const body=req.body&&typeof req.body==="object"?req.body:JSON.parse(String(req.body||"{}"));
+
+    // Isolated QA previews may delegate to their own authenticated Edge Function.
+    // Never forward a user session to a different project or enable this in production.
+    const qaEdgeProject=process.env.AUTOINTEL_QA_EDGE_PROJECT_URL;
+    if(qaEdgeProject && process.env.VERCEL_ENV==="preview"){
+      const target=new URL(qaEdgeProject);
+      const configured=new URL(supabaseUrl);
+      if(target.protocol!=="https:" || !/^[a-z0-9]+\.supabase\.co$/.test(target.hostname)
+        || target.username || target.password || target.port || target.pathname!=="/"
+        || target.search || target.hash || target.origin!==configured.origin){
+        return res.status(503).json({error:"The isolated QA assistant backend does not match this workspace."});
+      }
+      const upstream=await fetch(new URL("/functions/v1/autointel-ai-assistant",target.origin),{
+        method:"POST",
+        headers:{"Authorization":`Bearer ${token}`,"apikey":anonKey,"Content-Type":"application/json"},
+        body:JSON.stringify({organizationId:body?.organizationId,conversationId:body?.conversationId,question:body?.question}),
+        redirect:"error",signal:AbortSignal.timeout(25000),
+      });
+      const result=await upstream.json().catch(()=>null);
+      if(!upstream.ok || !result || typeof result.answer!=="string" || !result.answer.trim()){
+        const detail=typeof result?.error==="string"?result.error.slice(0,300):"The isolated QA assistant could not complete this request.";
+        return res.status(upstream.ok?502:upstream.status).json({error:detail});
+      }
+      return res.status(200).json({answer:result.answer,conversationId:result.conversationId,model:result.model,usage:result.usage});
+    }
+
     const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
     if(!serviceKey)return res.status(503).json({error:"AI response storage is not configured."});
     const responseWriter=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
-    const body=req.body&&typeof req.body==="object"?req.body:JSON.parse(String(req.body||"{}"));
     const organizationId=typeof body.organizationId==="string"?body.organizationId:"";
     const question=typeof body.question==="string"?body.question.trim():"";
     let conversationId=typeof body.conversationId==="string"?body.conversationId:null;
@@ -140,7 +166,7 @@ export default async function handler(req:any,res:any){
       jobs.push(load("payment_reminders","ar_ap_reminder_events",["document_id","channel","reminder_stage","scheduled_for","status","sent_at","created_at"]));
     }
     if(allowed.includes("parts_inventory")){
-      jobs.push(load("parts_inventory","parts_inventory",["id","sku","part_number","description","category","on_hand","reorder_point","unit_cost","location","is_active","branch_id","created_at"],"on_hand",true));
+      jobs.push(load("parts_inventory","parts_inventory",["id","sku","part_number","description","category","on_hand","reorder_point","location","is_active","branch_id","created_at"],"on_hand",true));
       jobs.push(load("purchase_orders","purchase_orders",["id","po_number","vendor_name","order_date","expected_date","status","subtotal","tax_amount","branch_id","created_at"]));
       if(role==="owner"||role==="admin")jobs.push(load("supplier_quotes","parts_supplier_quotes",["id","inventory_item_id","branch_id","vendor_name","vendor_part_number","unit_price","availability","delivery_days","return_policy","quoted_at","expires_at","source","notes"],"quoted_at",false));
     }
@@ -169,6 +195,7 @@ WORKSPACE AND ACCESS:
 
 HOW TO HELP:
 - First tailor your terminology, priorities and recommendations to the workspace business type: dealership sales/inventory/appraisals/trade-ins; body shop estimates/supplements/insurance/parts/repair orders; mechanical shop diagnostics/service history/maintenance/repair orders; rental company reservations/availability/agreements/returns/fleet; towing company dispatch/jobs/drivers/trucks/pickup and delivery. Use other departments only when their modules are enabled.
+- Parts inventory unit costs are not included in this authenticated snapshot; never infer inventory cost or margin. Refer authorized managers to Parts & Purchasing to inspect costs.
 - For repair and collision parts planning, inspect repair_orders, service_estimates and collision_estimates together with vehicles, parts_inventory and (when present) supplier_quotes. Match records only by explicit vehicle_id, repair_order_id, VIN, or inventory_item_id references; do not guess links. Extract part-operation estimate lines first. You may propose likely part categories from a complaint/diagnosis, but label them as AI suggestions requiring technician confirmation. For every proposed part show its source estimate/repair order and exact source description. Check on-hand quantity and reorder point; compare supplier quotes only when quote records are present, unexpired and their availability is not unavailable/unknown. Show quote source, quoted date, expiry, availability, delivery days and return policy when present. Never invent a vendor, price, part number, stock status, delivery date or OEM fitment. Do not claim exact VIN fitment or OEM equivalence unless a licensed catalog result explicitly appears in the workspace snapshot. Distinguish estimate price from supplier cost and do not assume the two are interchangeable.
 - When asked to prepare a parts purchase plan, return a review-ready table grouped by branch and supplier, suggested quantity with a transparent basis, quote evidence, inventory status, estimated line cost only when unit price is recorded, and unresolved checks. Do not create or submit a purchase order; state that a manager must verify fitment, freight, taxes, cores, return terms and approve the draft in Parts & Purchasing.
 - Explain what numbers represent. Estimates are not collected revenue; deposits are not profit; quoted prices are not collected payments.

@@ -12,6 +12,8 @@ const isAllowedOrigin = (origin: string | null) => {
     return parsed.protocol === "https:" && (
       allowedOrigins.has(parsed.origin) ||
       host === "autointel-ai-r9ge.vercel.app" ||
+      host === "autointel-ai-production.vercel.app" ||
+      (host.startsWith("autointel-ai-production-") && host.endsWith("-auto-29e4.vercel.app")) ||
       (host.startsWith("autointel-ai-mgqr-") && host.endsWith("-auto-29e4.vercel.app")) ||
       (host.startsWith("autointel-ai-r9ge-") && host.endsWith("-auto-29e4.vercel.app"))
     );
@@ -48,19 +50,76 @@ const defaultPermissionsFor = (role: string, title: string): Record<string, bool
 const allowedJobTitles = new Set(["General Manager","Sales Manager","Sales Representative","Finance Manager","Finance Specialist","Service Manager","Service Advisor","Technician","Parts Manager","Parts Specialist","Collision Manager","Estimator","Collision Technician","Rental Manager","Rental Agent","Dispatcher","Tow Operator","Branch Manager","Employee"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Modern Supabase projects expose keys in JSON maps instead of legacy variables.
+const defaultApiKey = (name: string, prefix: string): string | undefined => {
+  try {
+    const key = JSON.parse(Deno.env.get(name) || "{}")?.default;
+    return typeof key === "string" && key.startsWith(prefix) ? key : undefined;
+  } catch { return undefined; }
+};
+const prefixedKey = (name: string, prefix: string): string | undefined => {
+  const key = Deno.env.get(name);
+  return key && key.startsWith(prefix) ? key : undefined;
+};
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   const respond = (body: unknown, status = 200) => json(body, status, origin);
-  if (req.method === "OPTIONS") return new Response("ok", { headers: headersFor(origin) });
   if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed." }, 403);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: headersFor(origin) });
   if (req.method !== "POST") return respond({ error: "Method not allowed." }, 405);
 
   const authorization = req.headers.get("Authorization") || "";
   if (!authorization.startsWith("Bearer ")) return respond({ error: "Sign in to manage company employees." }, 401);
   const token = authorization.slice(7);
   const url = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY");
-  if (!url || !serviceKey) return respond({ error: "Employee service configuration is incomplete." }, 503);
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||
+    prefixedKey("SUPABASE_SECRET_KEY", "sb_secret_") ||
+    defaultApiKey("SUPABASE_SECRET_KEYS", "sb_secret_") ||
+    prefixedKey("AUTOINTEL_SERVER_SECRET_KEY", "sb_secret_");
+  const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ||
+    prefixedKey("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_") ||
+    defaultApiKey("SUPABASE_PUBLISHABLE_KEYS", "sb_publishable_");
+  if (!url || (!serviceKey && !publicKey)) return respond({ error: "Employee service configuration is incomplete." }, 503);
+
+  // Without a server key, only an RLS-enforced owner/admin directory read is available.
+  // The request's JWT is sent to PostgREST; no service privilege is inferred.
+  if (!serviceKey) {
+    const scoped = createClient(url, publicKey!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: authorization } },
+    });
+    try {
+      const { data: authData, error: authError } = await scoped.auth.getUser(token);
+      if (authError || !authData.user) return respond({ error: "Your session is invalid or expired. Please sign in again." }, 401);
+      const user = authData.user;
+      const body = await req.json().catch(() => ({}));
+      if (body.action !== "list") return respond({ error: "Employee changes require the configured employee service." }, 503);
+      const organizationId = typeof body.organization_id === "string" ? body.organization_id : "";
+      if (!organizationId) return respond({ error: "A workspace is required." }, 400);
+      const { data: membership, error: membershipError } = await scoped.from("organization_memberships")
+        .select("role").eq("organization_id", organizationId).eq("user_id", user.id).maybeSingle();
+      if (membershipError) return respond({ error: "Could not verify your workspace access." }, 500);
+      if (!membership || !["owner", "admin"].includes(membership.role)) {
+        return respond({ error: "Owner or admin access is required for this directory." }, 403);
+      }
+      const [memberships, permissions, invites] = await Promise.all([
+        scoped.from("organization_memberships").select("id,user_id,role,job_title").eq("organization_id", organizationId).order("created_at", { ascending: true }),
+        scoped.from("organization_member_permissions").select("user_id,permissions").eq("organization_id", organizationId),
+        scoped.from("organization_employee_invites").select("id,email,role,job_title,status,expires_at,created_at").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (memberships.error || permissions.error || invites.error) return respond({ error: "Could not load the company directory." }, 500);
+      const permissionsByUser = new Map((permissions.data || []).map((row: any) => [row.user_id, row.permissions || {}]));
+      const members = (memberships.data || []).map((m: any) => ({
+        id: m.id, user_id: m.user_id, role: m.role, job_title: m.job_title || "Employee",
+        permissions: permissionsByUser.get(m.user_id) || {},
+        email: m.user_id === user.id && user.email ? user.email : "Email unavailable",
+      }));
+      return respond({ members, invites: invites.data || [], contact_details_available: false });
+    } catch {
+      return respond({ error: "Could not load the company directory." }, 500);
+    }
+  }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
@@ -235,9 +294,7 @@ Deno.serve(async (req: Request) => {
       let appOrigin = "";
       try {
         const parsedOrigin = new URL(requestedOrigin);
-        const host = parsedOrigin.hostname.toLowerCase();
-        const trustedHost = host === "autointel-ai.online" || host === "www.autointel-ai.online" || host.endsWith(".vercel.app");
-        if (parsedOrigin.protocol === "https:" && trustedHost) appOrigin = parsedOrigin.origin;
+        if (isAllowedOrigin(parsedOrigin.origin)) appOrigin = parsedOrigin.origin;
       } catch { /* reject malformed redirect origins */ }
       if (!appOrigin) {
         await admin.from("organization_employee_invites").update({ status: "revoked" }).eq("id", invite.id);

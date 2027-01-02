@@ -1,5 +1,23 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
+// Hosted Edge Functions may receive named JSON key maps instead of legacy JWT keys.
+// Only the documented default key and an explicit server-only fallback are accepted.
+const modernKey = (value: unknown, prefix: string): string | undefined =>
+  typeof value === "string" && value.startsWith(prefix) && value.length > prefix.length ? value : undefined;
+const defaultApiKey = (variable: string, prefix: string): string | undefined => {
+  try {
+    const parsed = JSON.parse(Deno.env.get(variable) || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? modernKey(parsed.default, prefix) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+const serverApiKey = (): string | undefined => Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+  || defaultApiKey("SUPABASE_SECRET_KEYS", "sb_secret_")
+  || modernKey(Deno.env.get("SUPABASE_SECRET_KEY"), "sb_secret_")
+  || modernKey(Deno.env.get("AUTOINTEL_SERVER_SECRET_KEY"), "sb_secret_");
+
 const allowedOrigins = new Set([
   "https://autointel-ai.online",
   "https://www.autointel-ai.online",
@@ -57,7 +75,7 @@ Deno.serve(async (request: Request) => {
   if (!authorization.startsWith("Bearer ")) return respond({ error: "Sign in to create a workspace." }, 401, origin);
   const token = authorization.slice(7);
   const url = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY");
+  const serviceKey = serverApiKey();
   if (!url || !serviceKey) return respond({ error: "Workspace setup is temporarily unavailable." }, 503, origin);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });

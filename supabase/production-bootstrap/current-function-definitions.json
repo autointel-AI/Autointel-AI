@@ -1,0 +1,470 @@
+[
+  {
+    "schema_name": "private",
+    "name": "apply_customer_estimate_approval",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.apply_customer_estimate_approval()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private'\nAS $function$\nbegin\n if tg_op='UPDATE' and new.action_type='estimate_approval' and new.status='accepted' and old.status is distinct from 'accepted' then\n  update public.repair_estimates\n    set status='approved',updated_at=now()\n    where id=new.estimate_id and organization_id=new.organization_id and customer_id=new.customer_id;\n  if not found then raise exception 'Linked estimate could not be approved'; end if;\n end if;\n return new;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "audit_employee_time_change",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.audit_employee_time_change()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\ndeclare v_action text; v_reason text;\nbegin\n  if tg_table_name='employee_time_entries' then\n    if tg_op='INSERT' then\n      v_action:='clock_in';\n      insert into public.employee_time_entry_audit(organization_id,time_entry_id,actor_user_id,action,after_data)\n      values(new.organization_id,new.id,auth.uid(),v_action,jsonb_build_object('clocked_in_at',new.clocked_in_at,'branch_id',new.branch_id,'department',new.department));\n      return new;\n    end if;\n    if old.clocked_in_at is distinct from new.clocked_in_at or old.clocked_out_at is distinct from new.clocked_out_at then\n      v_reason:=nullif(current_setting('app.time_correction_reason',true),'');\n      if v_reason is not null then\n        v_action:='manager_correction';\n      elsif old.clocked_out_at is null and new.clocked_out_at is not null then\n        v_action:='clock_out';\n      else\n        raise exception 'Time changes must use the approved clock or manager correction workflow';\n      end if;\n      insert into public.employee_time_entry_audit(organization_id,time_entry_id,actor_user_id,action,before_data,after_data,reason)\n      values(new.organization_id,new.id,auth.uid(),v_action,\n        jsonb_build_object('clocked_in_at',old.clocked_in_at,'clocked_out_at',old.clocked_out_at),\n        jsonb_build_object('clocked_in_at',new.clocked_in_at,'clocked_out_at',new.clocked_out_at),v_reason);\n    end if;\n    return new;\n  end if;\n  if tg_table_name='employee_time_breaks' then\n    if tg_op='INSERT' then\n      insert into public.employee_time_entry_audit(organization_id,time_entry_id,actor_user_id,action,after_data)\n      values(new.organization_id,new.time_entry_id,auth.uid(),'break_start',jsonb_build_object('break_id',new.id,'break_type',new.break_type,'started_at',new.started_at));\n    elsif old.ended_at is null and new.ended_at is not null then\n      insert into public.employee_time_entry_audit(organization_id,time_entry_id,actor_user_id,action,before_data,after_data)\n      values(new.organization_id,new.time_entry_id,auth.uid(),'break_end',jsonb_build_object('break_id',new.id,'break_type',old.break_type,'started_at',old.started_at),jsonb_build_object('ended_at',new.ended_at));\n    end if;\n    return new;\n  end if;\n  return coalesce(new,old);\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "employee_manager_correct_time",
+    "arguments": "p_time_entry_id uuid, p_clocked_in_at timestamp with time zone, p_clocked_out_at timestamp with time zone, p_reason text",
+    "definition": "CREATE OR REPLACE FUNCTION private.employee_manager_correct_time(p_time_entry_id uuid, p_clocked_in_at timestamp with time zone, p_clocked_out_at timestamp with time zone, p_reason text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  v_user uuid := auth.uid();\n  v_org uuid;\n  v_branch uuid;\n  v_employee uuid;\n  v_before jsonb;\n  v_is_admin boolean;\nBEGIN\n  IF v_user IS NULL OR length(btrim(coalesce(p_reason, ''))) < 8 THEN\n    RAISE EXCEPTION 'Authentication and a correction reason of at least 8 characters are required';\n  END IF;\n\n  SELECT organization_id, branch_id, user_id,\n         jsonb_build_object('clocked_in_at', clocked_in_at, 'clocked_out_at', clocked_out_at)\n    INTO v_org, v_branch, v_employee, v_before\n  FROM public.employee_time_entries\n  WHERE id = p_time_entry_id\n  FOR UPDATE;\n\n  IF v_org IS NULL THEN\n    RAISE EXCEPTION 'Time entry not found';\n  END IF;\n\n  SELECT private.is_org_admin(v_org) INTO v_is_admin;\n\n  IF NOT coalesce(v_is_admin, false) THEN\n    IF v_branch IS NULL\n       OR v_employee = v_user\n       OR NOT private.is_branch_manager(v_org, v_branch) THEN\n      RAISE EXCEPTION 'Only an organization owner/admin or the assigned branch manager can correct this time entry';\n    END IF;\n  END IF;\n\n  IF p_clocked_in_at IS NULL\n     OR (p_clocked_out_at IS NOT NULL AND p_clocked_out_at <= p_clocked_in_at) THEN\n    RAISE EXCEPTION 'Invalid corrected time range';\n  END IF;\n\n  UPDATE public.employee_time_entries\n  SET clocked_in_at = p_clocked_in_at,\n      clocked_out_at = p_clocked_out_at,\n      updated_at = now()\n  WHERE id = p_time_entry_id;\n\n  INSERT INTO public.employee_time_entry_audit(\n    organization_id, time_entry_id, actor_user_id, action,\n    before_data, after_data, reason\n  )\n  VALUES (\n    v_org, p_time_entry_id, v_user, 'manager_correction',\n    v_before,\n    jsonb_build_object('clocked_in_at', p_clocked_in_at, 'clocked_out_at', p_clocked_out_at),\n    btrim(p_reason)\n  );\nEND;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "enforce_employee_time_changes",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.enforce_employee_time_changes()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\nbegin\n  if tg_table_name='employee_time_entries' and tg_op='UPDATE' then\n    new.updated_at:=clock_timestamp();\n    if old.clocked_in_at is distinct from new.clocked_in_at or old.clocked_out_at is distinct from new.clocked_out_at then\n      if coalesce(current_setting('app.time_operation',true),'') not in ('clock_out','manager_correction') then\n        raise exception 'Use the time clock or audited manager correction workflow';\n      end if;\n      if current_setting('app.time_operation',true)='clock_out' then\n        if old.clocked_out_at is not null or new.clocked_in_at is distinct from old.clocked_in_at then\n          raise exception 'Invalid clock-out operation';\n        end if;\n        new.clocked_out_at:=clock_timestamp();\n      end if;\n      if current_setting('app.time_operation',true)='manager_correction'\n        and nullif(current_setting('app.time_correction_reason',true),'') is null then\n        raise exception 'Manager correction reason is required';\n      end if;\n    end if;\n  elsif tg_table_name='employee_time_breaks' and tg_op='UPDATE' then\n    if old.ended_at is distinct from new.ended_at then\n      if old.ended_at is not null or new.ended_at is null then raise exception 'Invalid break end operation'; end if;\n      new.ended_at:=clock_timestamp();\n    end if;\n  end if;\n  return new;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "enforce_parts_inventory_on_hand_change",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.enforce_parts_inventory_on_hand_change()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\nbegin\n  if old.on_hand is distinct from new.on_hand\n    and coalesce(current_setting('app.stock_movement_operation',true),'') not in ('movement','po_receipt') then\n    raise exception 'Stock quantities must be changed through the audited inventory movement workflow';\n  end if;\n  return new;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "fill_parts_inventory_movement_cost",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.fill_parts_inventory_movement_cost()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\nbegin\n  if not exists(select 1 from public.organization_memberships m\n    where m.organization_id=new.organization_id and m.user_id=auth.uid() and m.role in ('owner','admin')) then\n    select i.unit_cost into new.unit_cost from public.parts_inventory i\n      where i.id=new.inventory_item_id and i.organization_id=new.organization_id;\n  end if;\n  return new;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "guard_applied_reversal_total",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.guard_applied_reversal_total()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\ndeclare original numeric; reversed numeric;\nbegin\n if new.status <> 'applied' or new.adjustment_type <> 'payment_reversal' then return new; end if;\n select amount into original from public.ar_ap_payments where id=new.payment_id and document_id=new.document_id and organization_id=new.organization_id for update;\n if not found then raise exception 'Original payment not found'; end if;\n select coalesce(sum(amount),0) into reversed from public.ar_ap_adjustments where payment_id=new.payment_id and status='applied' and adjustment_type='payment_reversal' and id<>new.id;\n if reversed+new.amount>original then raise exception 'Reversal exceeds original payment'; end if;\n return new;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "guard_customer_portal_action_insert",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.guard_customer_portal_action_insert()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private'\nAS $function$\nbegin\n if tg_op='INSERT' and auth.uid() is not null and (new.status<>'submitted' or new.responded_by is not null or new.responded_at is not null or new.business_response is not null) then\n  raise exception 'Customer portal requests must be submitted for business review';\n end if;\n return new;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "guard_vehicle_inspection_update",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.guard_vehicle_inspection_update()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nbegin\n if old.status in ('completed','cancelled') then\n  raise exception 'Completed or cancelled inspections are locked. Create a follow-up inspection instead.';\n end if;\n if new.organization_id is distinct from old.organization_id or new.vehicle_id is distinct from old.vehicle_id or new.created_by is distinct from old.created_by then\n  raise exception 'Inspection organization, vehicle and creator cannot be changed.';\n end if;\n return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "has_org_branch_access",
+    "arguments": "p_organization_id uuid, p_branch_id uuid, p_department text",
+    "definition": "CREATE OR REPLACE FUNCTION private.has_org_branch_access(p_organization_id uuid, p_branch_id uuid, p_department text DEFAULT NULL::text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select case\n    when not exists (\n      select 1 from public.organization_memberships m\n      where m.organization_id=p_organization_id and m.user_id=(select auth.uid())\n    ) then true\n    when private.is_org_owner(p_organization_id) or private.is_org_admin(p_organization_id) then true\n    when p_branch_id is null then not exists (\n      select 1 from public.organization_branches b where b.organization_id=p_organization_id\n    )\n    else exists (\n      select 1 from public.organization_branch_memberships bm\n      where bm.organization_id=p_organization_id\n        and bm.branch_id=p_branch_id\n        and bm.user_id=(select auth.uid())\n        and (\n          coalesce(bm.is_branch_manager,false)\n          or coalesce(bm.department,'general')='general'\n          or p_department is null\n          or bm.department=p_department\n        )\n    )\n  end;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "has_org_module_access",
+    "arguments": "p_organization_id uuid, p_product_codes text[]",
+    "definition": "CREATE OR REPLACE FUNCTION private.has_org_module_access(p_organization_id uuid, p_product_codes text[])\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  enforcement_enabled boolean;\n  founding_owner boolean;\nbegin\n  select o.subscription_enforcement_enabled, o.is_founding_owner\n    into enforcement_enabled, founding_owner\n  from public.organizations o\n  where o.id = p_organization_id;\n\n  if not found then\n    return false;\n  end if;\n\n  if coalesce(founding_owner, false) then\n    return true;\n  end if;\n\n  if not enforcement_enabled then\n    return true;\n  end if;\n\n  if not exists (\n    select 1\n    from public.organization_plan_subscriptions ps\n    where ps.organization_id = p_organization_id\n      and ps.status in ('active', 'trialing')\n      and (ps.starts_at is null or ps.starts_at <= now())\n      and (ps.ends_at is null or ps.ends_at > now())\n  ) then\n    return false;\n  end if;\n\n  return exists (\n    select 1\n    from public.organization_subscriptions os\n    join public.subscription_catalog sc on sc.id = os.catalog_product_id\n    where os.organization_id = p_organization_id\n      and os.status in ('active', 'trialing')\n      and sc.product_code = any(p_product_codes)\n      and (os.starts_at is null or os.starts_at <= now())\n      and (os.ends_at is null or os.ends_at > now())\n  );\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "has_org_permission",
+    "arguments": "p_organization_id uuid, p_permission text",
+    "definition": "CREATE OR REPLACE FUNCTION private.has_org_permission(p_organization_id uuid, p_permission text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select case\n    when p_permission is null or p_permission = '' then false\n    when private.is_org_owner(p_organization_id) then true\n    when private.is_org_admin(p_organization_id)\n      then p_permission not in ('financials','subscriptions','manage_roles','delete_records')\n    else coalesce((\n      select (p.permissions ->> p_permission)::boolean\n      from public.organization_member_permissions p\n      where p.organization_id = p_organization_id\n        and p.user_id = (select auth.uid())\n    ), false)\n  end;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "is_branch_manager",
+    "arguments": "p_organization_id uuid, p_branch_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION private.is_branch_manager(p_organization_id uuid, p_branch_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  SELECT EXISTS (\n    SELECT 1\n    FROM public.organization_branch_memberships bm\n    WHERE bm.organization_id = p_organization_id\n      AND bm.branch_id = p_branch_id\n      AND bm.user_id = (SELECT auth.uid())\n      AND bm.is_branch_manager = true\n  );\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "is_customer_portal_customer",
+    "arguments": "p_organization_id uuid, p_customer_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION private.is_customer_portal_customer(p_organization_id uuid, p_customer_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select p_customer_id is not null and exists (\n    select 1\n    from public.customer_portal_access a\n    where a.organization_id = p_organization_id\n      and a.customer_id = p_customer_id\n      and a.user_id = (select auth.uid())\n      and a.is_active\n  );\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "is_customer_portal_document",
+    "arguments": "p_organization_id uuid, p_document_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION private.is_customer_portal_document(p_organization_id uuid, p_document_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select p_document_id is not null and exists (\n    select 1\n    from public.ar_ap_documents d\n    join public.customer_portal_access a\n      on a.organization_id = d.organization_id\n     and a.customer_id = d.customer_id\n    where d.id = p_document_id\n      and d.organization_id = p_organization_id\n      and d.direction = 'receivable'\n      and a.user_id = (select auth.uid())\n      and a.is_active\n  );\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "is_org_admin",
+    "arguments": "p_organization_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION private.is_org_admin(p_organization_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role in ('owner','admin')); $function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "is_org_creator_for_membership",
+    "arguments": "p_organization_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION private.is_org_creator_for_membership(p_organization_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select exists (\n    select 1 from public.organizations o\n    where o.id = p_organization_id\n      and o.created_by = (select auth.uid())\n  );\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "is_org_owner",
+    "arguments": "p_organization_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION private.is_org_owner(p_organization_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$ select exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=(select auth.uid()) and m.role='owner'); $function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "is_platform_admin",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.is_platform_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$ select exists(select 1 from public.platform_admins p where p.user_id=(select auth.uid())); $function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "prevent_applied_adjustment_mutation",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.prevent_applied_adjustment_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nbegin\n if old.status='applied' then raise exception 'Applied adjustments are immutable'; end if;\n if tg_op='DELETE' then return old; end if;\n return new;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "record_activity_event",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.record_activity_event()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n  v jsonb := to_jsonb(new);\n  v_org uuid := (v->>'organization_id')::uuid;\n  v_customer uuid;\n  v_vehicle uuid;\n  v_summary text;\n  v_details jsonb;\nbegin\n  if tg_table_name = 'customers' then\n    v_customer := (v->>'id')::uuid;\n  else\n    v_customer := nullif(v->>'customer_id','')::uuid;\n  end if;\n\n  if tg_table_name = 'vehicles' then\n    v_vehicle := (v->>'id')::uuid;\n  else\n    v_vehicle := nullif(v->>'vehicle_id','')::uuid;\n  end if;\n\n  if v_vehicle is null and tg_table_name = 'tow_jobs' and nullif(v->>'vehicle_vin','') is not null then\n    select x.id into v_vehicle\n    from public.vehicles x\n    where x.organization_id = v_org and upper(x.vin) = upper(v->>'vehicle_vin')\n    limit 1;\n  end if;\n\n  v_summary := case tg_table_name\n    when 'customers' then 'Customer profile created: ' || coalesce(v->>'display_name','Customer')\n    when 'vehicles' then 'Vehicle added: ' || trim(concat_ws(' ',v->>'year',v->>'make',v->>'model'))\n    when 'repair_orders' then 'Repair order created: ' || coalesce(v->>'repair_order_number','Unnumbered')\n    when 'repair_estimates' then 'Service estimate created: ' || coalesce(v->>'estimate_number','Unnumbered')\n    when 'collision_estimates' then 'Collision estimate created: ' || coalesce(v->>'estimate_number','Unnumbered')\n    when 'rental_contracts' then 'Rental contract started for ' || coalesce(v->>'customer_name','customer')\n    when 'tow_jobs' then 'Tow job created: ' || coalesce(v->>'job_number','Unnumbered')\n    else initcap(replace(tg_table_name,'_',' ')) || ' created'\n  end;\n\n  v_details := jsonb_strip_nulls(jsonb_build_object(\n    'status',v->>'status',\n    'job_status',v->>'job_status',\n    'estimate_number',v->>'estimate_number',\n    'repair_order_number',v->>'repair_order_number',\n    'grand_total',v->>'grand_total',\n    'vin',coalesce(v->>'vin',v->>'vehicle_vin')\n  ));\n\n  insert into public.activity_events (\n    organization_id, customer_id, vehicle_id, event_type, source_module,\n    entity_type, entity_id, summary, details, actor_user_id\n  ) values (\n    v_org, v_customer, v_vehicle, tg_table_name || '_created', tg_argv[0],\n    tg_table_name, (v->>'id')::uuid, v_summary, v_details, (select auth.uid())\n  );\n\n  return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": null
+  },
+  {
+    "schema_name": "private",
+    "name": "sync_vehicle_appraisal_lifecycle_event",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_vehicle_appraisal_lifecycle_event()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare v_actor uuid := (select auth.uid());\nbegin\n if v_actor is null then return new; end if;\n insert into public.vehicle_lifecycle_events(organization_id,vehicle_id,event_type,lifecycle_stage,event_date,odometer,linked_entity_type,linked_entity_id,source,notes,created_by)\n values(new.organization_id,new.vehicle_id,'appraisal_created','acquisition',new.appraisal_date,new.odometer,'vehicle_appraisal',new.id,'auto:vehicle_appraisals:'||new.id::text,\n 'Appraisal recorded · Source: '||replace(new.valuation_source,'_',' ')||' · Exit channel: '||new.exit_channel,new.created_by)\n on conflict do nothing;\n return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "sync_vehicle_deal_record_lifecycle_event",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_vehicle_deal_record_lifecycle_event()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n v_actor uuid := (select auth.uid());\n v_event text;\n v_stage text;\n v_date date;\n v_source text;\n v_notes text;\nbegin\n if v_actor is null then return new; end if;\n if new.purchased_at is not null and (tg_op='INSERT' or new.purchased_at is distinct from old.purchased_at or new.acquisition_method is distinct from old.acquisition_method) then\n  v_event := case when new.acquisition_method='auction' then 'auction_acquired' else 'inventory_received' end;\n  v_source := 'auto:vehicle_deal_records:purchase:'||new.id::text||':'||new.purchased_at::text;\n  v_notes := 'Acquisition details recorded · Method: '||replace(new.acquisition_method,'_',' ')||coalesce(' · Seller: '||new.seller_name,'')||coalesce(' · Auction: '||new.auction_name,'')||coalesce(' · Lot: '||new.auction_lot_number,'');\n  insert into public.vehicle_lifecycle_events(organization_id,vehicle_id,event_type,lifecycle_stage,event_date,odometer,counterparty,linked_entity_type,linked_entity_id,source,notes,created_by)\n  values(new.organization_id,new.vehicle_id,v_event,'acquisition',new.purchased_at,new.purchase_odometer,new.seller_name,'other',new.id,v_source,v_notes,v_actor)\n  on conflict do nothing;\n end if;\n if new.sold_at is not null and (tg_op='INSERT' or new.sold_at is distinct from old.sold_at or new.sale_channel is distinct from old.sale_channel) then\n  v_event := case when new.sale_channel in ('wholesale','auction') then 'wholesale_sold' else 'retail_sold' end;\n  v_stage := case when v_event='wholesale_sold' then 'wholesale' else 'retail' end;\n  v_source := 'auto:vehicle_deal_records:sale:'||new.id::text||':'||new.sold_at::text;\n  v_notes := 'Disposition details recorded · Channel: '||coalesce(replace(new.sale_channel,'_',' '),'not specified')||coalesce(' · Buyer: '||new.buyer_name,'');\n  insert into public.vehicle_lifecycle_events(organization_id,vehicle_id,event_type,lifecycle_stage,event_date,odometer,counterparty,linked_entity_type,linked_entity_id,source,notes,created_by)\n  values(new.organization_id,new.vehicle_id,v_event,v_stage,new.sold_at,new.sale_odometer,new.buyer_name,'other',new.id,v_source,v_notes,v_actor)\n  on conflict do nothing;\n end if;\n return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "sync_vehicle_estimate_lifecycle_event",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_vehicle_estimate_lifecycle_event()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n v_new jsonb := to_jsonb(new);\n v_old jsonb;\n v_actor uuid := (select auth.uid());\n v_org uuid;\n v_vehicle uuid;\n v_count integer;\n v_event_type text;\n v_notes text;\n v_source text;\nbegin\n if v_actor is null then return new; end if;\n v_org := (v_new->>'organization_id')::uuid;\n if tg_op='UPDATE' then\n  v_old := to_jsonb(old);\n  if v_new->>'status' is not distinct from v_old->>'status' then return new; end if;\n end if;\n v_vehicle := nullif(v_new->>'vehicle_id','')::uuid;\n if v_vehicle is null and tg_table_name='repair_estimates' and nullif(v_new->>'repair_order_id','') is not null then\n  select ro.vehicle_id into v_vehicle from public.repair_orders ro\n  where ro.id=(v_new->>'repair_order_id')::uuid and ro.organization_id=v_org;\n end if;\n if v_vehicle is null and tg_table_name='collision_estimates' and nullif(v_new->>'vin','') is not null then\n  select count(*) into v_count from public.vehicles v where v.organization_id=v_org and upper(v.vin)=upper(v_new->>'vin');\n  if v_count=1 then\n   select v.id into v_vehicle from public.vehicles v where v.organization_id=v_org and upper(v.vin)=upper(v_new->>'vin') limit 1;\n  end if;\n end if;\n if v_vehicle is null then return new; end if;\n v_event_type := case when tg_op='INSERT' then 'estimate_created' else 'estimate_status_update' end;\n v_notes := case when tg_table_name='collision_estimates'\n  then 'Collision estimate '||coalesce(v_new->>'estimate_number','(unnumbered)')||' · '||coalesce(v_new->>'estimate_type','estimate')||' · '||coalesce(v_new->>'status','status unknown')\n  else 'Repair estimate '||coalesce(v_new->>'estimate_number','(unnumbered)')||' · '||coalesce(v_new->>'status','status unknown') end;\n v_source := 'auto:'||tg_table_name||':'||tg_op||':'||coalesce(v_old->>'status','none')||'->'||coalesce(v_new->>'status','none');\n insert into public.vehicle_lifecycle_events(organization_id,vehicle_id,event_type,lifecycle_stage,event_date,linked_entity_type,linked_entity_id,source,notes,created_by)\n values(v_org,v_vehicle,v_event_type,'service',coalesce((v_new->>'created_at')::timestamptz::date,current_date),'estimate',(v_new->>'id')::uuid,v_source,v_notes,v_actor)\n on conflict do nothing;\n return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "sync_vehicle_financial_transaction_lifecycle_event",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_vehicle_financial_transaction_lifecycle_event()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n v_actor uuid := (select auth.uid());\n v_stage text;\n v_notes text;\nbegin\n if v_actor is null or new.status<>'posted' or new.vehicle_id is null then return new; end if;\n v_stage := case\n  when new.category in ('vehicle_purchase_price','auction_buyer_fee','auction_service_fee','transportation') then 'acquisition'\n  when new.category in ('reconditioning','parts','inspection','detailing','repair') then 'reconditioning'\n  when new.direction='income' then 'retail'\n  else 'inventory' end;\n v_notes := initcap(replace(new.direction,'_',' '))||' posted · '||new.category||' · '||new.description||' · $'||to_char(new.amount,'FM999,999,990.00');\n insert into public.vehicle_lifecycle_events(organization_id,vehicle_id,event_type,lifecycle_stage,event_date,linked_entity_type,linked_entity_id,source,notes,created_by)\n values(new.organization_id,new.vehicle_id,'financial_transaction_posted',v_stage,new.transaction_date,'financial_transaction',new.id,'auto:financial_transactions:posted:'||new.id::text,v_notes,v_actor)\n on conflict do nothing;\n return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "sync_vehicle_inspection_lifecycle_event",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_vehicle_inspection_lifecycle_event()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare v_actor uuid := (select auth.uid()); v_event text; v_date date;\nbegin\n if v_actor is null then return new; end if;\n if tg_op='INSERT' then\n  v_event:=case when new.status='completed' then 'inspection_completed' else 'inspection_created' end;\n  v_date:=coalesce(new.completed_at::date,new.inspection_date);\n elsif old.status is distinct from new.status and new.status='completed' then\n  v_event:='inspection_completed'; v_date:=coalesce(new.completed_at::date,new.inspection_date);\n else return new;\n end if;\n insert into public.vehicle_lifecycle_events(organization_id,vehicle_id,event_type,lifecycle_stage,event_date,odometer,linked_entity_type,linked_entity_id,source,notes,created_by)\n values(new.organization_id,new.vehicle_id,v_event,'service',v_date,new.odometer,'vehicle_inspection',new.id,'auto:vehicle_inspections:'||new.id::text||':'||v_event,\n 'Vehicle inspection · Type: '||replace(new.inspection_type,'_',' ')||' · Condition: '||new.overall_condition||coalesce(' · Damage: '||new.damage_summary,''),v_actor)\n on conflict do nothing;\n return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "sync_vehicle_lifecycle_event",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_vehicle_lifecycle_event()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n  v_org uuid;\n  v_vehicle uuid;\n  v_actor uuid := (select auth.uid());\n  v_event_type text;\n  v_stage text;\n  v_event_date date := current_date;\n  v_odometer integer;\n  v_counterparty text;\n  v_amount numeric;\n  v_amount_kind text;\n  v_link_type text;\n  v_link_id uuid;\n  v_notes text;\n  v_source text;\n  v_status text;\n  v_old_status text;\n  v_vehicle_status text;\n  v_match_count integer;\nbegin\n  if v_actor is null then return new; end if;\n\n  v_org := (to_jsonb(new)->>'organization_id')::uuid;\n  v_status := coalesce(to_jsonb(new)->>'status', to_jsonb(new)->>'job_status');\n  if tg_op = 'UPDATE' then\n    v_old_status := coalesce(to_jsonb(old)->>'status', to_jsonb(old)->>'job_status');\n    if v_status is not distinct from v_old_status then return new; end if;\n  end if;\n\n  if tg_table_name = 'vehicles' then\n    v_vehicle := (to_jsonb(new)->>'id')::uuid;\n    v_vehicle_status := v_status;\n    v_event_type := case when tg_op = 'INSERT' and v_vehicle_status = 'in_stock' then 'inventory_received' else 'status_update' end;\n    v_stage := case v_vehicle_status when 'in_stock' then 'inventory' when 'in_repair' then 'service' when 'sold' then 'retail' when 'rented' then 'rental' when 'archived' then 'disposed' else 'inventory' end;\n    v_event_date := coalesce((to_jsonb(new)->>'created_at')::timestamptz::date,current_date);\n    v_odometer := nullif(to_jsonb(new)->>'mileage','')::integer;\n    v_link_type := 'vehicle'; v_link_id := v_vehicle;\n    v_notes := case when tg_op='INSERT' then 'Vehicle added to AutoIntel inventory.' else 'Vehicle status changed from '||coalesce(v_old_status,'unknown')||' to '||coalesce(v_status,'unknown')||'.' end;\n    v_source := 'auto:vehicles:'||tg_op||':'||coalesce(v_old_status,'none')||'->'||coalesce(v_status,'none');\n\n  elsif tg_table_name = 'repair_orders' then\n    v_vehicle := nullif(to_jsonb(new)->>'vehicle_id','')::uuid;\n    if v_vehicle is null then return new; end if;\n    v_event_type := case when tg_op='INSERT' then 'service_opened' when v_status in ('completed','closed') then 'service_completed' else 'status_update' end;\n    v_stage := 'service';\n    v_event_date := case when v_event_type='service_completed' then coalesce((to_jsonb(new)->>'completed_at')::timestamptz::date,current_date) else coalesce((to_jsonb(new)->>'opened_at')::timestamptz::date,current_date) end;\n    v_link_type := 'repair_order'; v_link_id := (to_jsonb(new)->>'id')::uuid;\n    v_notes := 'Repair order '||coalesce(to_jsonb(new)->>'repair_order_number','(unnumbered)')||' · '||coalesce(v_status,'status updated');\n    v_source := 'auto:repair_orders:'||tg_op||':'||coalesce(v_old_status,'none')||'->'||coalesce(v_status,'none');\n\n  elsif tg_table_name = 'rental_contracts' then\n    v_vehicle := nullif(to_jsonb(new)->>'vehicle_id','')::uuid;\n    if v_vehicle is null then return new; end if;\n    v_event_type := case when v_status='completed' then 'rental_returned' when v_status='active' then 'rental_started' else 'status_update' end;\n    v_stage := 'rental';\n    v_event_date := case when v_event_type='rental_returned' then coalesce((to_jsonb(new)->>'returned_at')::timestamptz::date,current_date) else coalesce((to_jsonb(new)->>'start_at')::timestamptz::date,current_date) end;\n    v_odometer := case when v_event_type='rental_returned' then nullif(to_jsonb(new)->>'odometer_in','')::integer else nullif(to_jsonb(new)->>'odometer_out','')::integer end;\n    v_counterparty := to_jsonb(new)->>'customer_name';\n    v_link_type := 'rental_contract'; v_link_id := (to_jsonb(new)->>'id')::uuid;\n    v_notes := 'Rental '||coalesce(v_status,'status updated')||' for '||coalesce(v_counterparty,'customer')||'.';\n    v_source := 'auto:rental_contracts:'||tg_op||':'||coalesce(v_old_status,'none')||'->'||coalesce(v_status,'none');\n\n  elsif tg_table_name = 'vehicle_maintenance' then\n    v_vehicle := nullif(to_jsonb(new)->>'vehicle_id','')::uuid;\n    if v_vehicle is null then return new; end if;\n    v_event_type := case when v_status='completed' then 'service_completed' when tg_op='INSERT' then 'service_opened' else 'status_update' end;\n    v_stage := 'service';\n    v_event_date := coalesce((to_jsonb(new)->>'service_date')::date,current_date);\n    v_odometer := nullif(to_jsonb(new)->>'mileage','')::integer;\n    v_counterparty := to_jsonb(new)->>'vendor';\n    if v_status='completed' then v_amount := nullif(to_jsonb(new)->>'cost','')::numeric; v_amount_kind := 'operating_expense'; end if;\n    v_link_type := 'maintenance'; v_link_id := (to_jsonb(new)->>'id')::uuid;\n    v_notes := coalesce(to_jsonb(new)->>'category','Service')||': '||coalesce(to_jsonb(new)->>'description','');\n    v_source := 'auto:vehicle_maintenance:'||tg_op||':'||coalesce(v_old_status,'none')||'->'||coalesce(v_status,'none');\n\n  elsif tg_table_name = 'tow_jobs' then\n    if nullif(to_jsonb(new)->>'vehicle_vin','') is null then return new; end if;\n    select count(*) into v_match_count from public.vehicles x where x.organization_id=v_org and upper(x.vin)=upper(to_jsonb(new)->>'vehicle_vin');\n    if v_match_count <> 1 then return new; end if;\n    select x.id,x.status into v_vehicle,v_vehicle_status from public.vehicles x where x.organization_id=v_org and upper(x.vin)=upper(to_jsonb(new)->>'vehicle_vin') limit 1;\n    if v_vehicle is null then return new; end if;\n    v_stage := case v_vehicle_status when 'in_stock' then 'inventory' when 'in_repair' then 'service' when 'sold' then 'retail' when 'rented' then 'rental' when 'archived' then 'disposed' else 'inventory' end;\n    v_event_type := case when tg_op='INSERT' then 'tow_requested' when v_status='completed' then 'tow_completed' else 'tow_status_update' end;\n    v_event_date := coalesce((to_jsonb(new)->>'scheduled_at')::timestamptz::date,(to_jsonb(new)->>'created_at')::timestamptz::date,current_date);\n    v_counterparty := to_jsonb(new)->>'customer_name';\n    v_link_type := 'tow_job'; v_link_id := (to_jsonb(new)->>'id')::uuid;\n    v_notes := 'Tow job '||coalesce(to_jsonb(new)->>'job_number','(unnumbered)')||' · '||coalesce(v_status,'status updated')||' · Pickup: '||coalesce(to_jsonb(new)->>'pickup_address','not recorded')||' · Delivery: '||coalesce(to_jsonb(new)->>'delivery_address','not recorded');\n    v_source := 'auto:tow_jobs:'||tg_op||':'||coalesce(v_old_status,'none')||'->'||coalesce(v_status,'none');\n  else\n    return new;\n  end if;\n\n  if v_vehicle is null then return new; end if;\n  insert into public.vehicle_lifecycle_events (\n    organization_id,vehicle_id,event_type,lifecycle_stage,event_date,odometer,counterparty,\n    amount,amount_kind,linked_entity_type,linked_entity_id,source,notes,created_by\n  ) values (\n    v_org,v_vehicle,v_event_type,v_stage,v_event_date,v_odometer,v_counterparty,\n    v_amount,v_amount_kind,v_link_type,v_link_id,v_source,v_notes,v_actor\n  ) on conflict do nothing;\n\n  return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "private",
+    "name": "validate_adjusted_payment_balance",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.validate_adjusted_payment_balance()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\ndeclare total numeric; paid numeric; adjusted numeric;\nbegin\n select total_amount into total from public.ar_ap_documents where id=new.document_id and organization_id=new.organization_id for update;\n if not found then raise exception 'Document not found in this organization'; end if;\n select coalesce(sum(amount),0) into paid from public.ar_ap_payments where document_id=new.document_id and organization_id=new.organization_id;\n select coalesce(sum(case when adjustment_type='credit_note' then -amount when adjustment_type='payment_reversal' then amount else 0 end),0) into adjusted from public.ar_ap_adjustments where document_id=new.document_id and organization_id=new.organization_id and status='applied';\n if paid > total+adjusted then raise exception 'Payment exceeds adjusted document balance'; end if;\n return new;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "apply_po_receipt_to_inventory",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.apply_po_receipt_to_inventory()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\ndeclare delta numeric(12,2); v_notes text;\nbegin\n  delta := new.received_quantity - old.received_quantity;\n  if delta > 0 and new.inventory_item_id is not null then\n    perform set_config('app.stock_movement_operation','po_receipt',true);\n    update public.parts_inventory set on_hand=on_hand+delta,updated_at=now()\n      where id=new.inventory_item_id and organization_id=new.organization_id;\n    v_notes:=nullif(current_setting('app.parts_receipt_notes',true),'');\n    insert into public.parts_inventory_movements(organization_id,inventory_item_id,purchase_order_line_id,movement_type,quantity_delta,unit_cost,notes,created_by)\n    values(new.organization_id,new.inventory_item_id,new.id,'purchase_receipt',delta,new.unit_cost,coalesce(v_notes,'Received against purchase order'),auth.uid());\n  end if;\n  return new;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "consume_customer_progress_view",
+    "arguments": "p_link_id uuid, p_organization_id uuid, p_max_per_minute integer",
+    "definition": "CREATE OR REPLACE FUNCTION public.consume_customer_progress_view(p_link_id uuid, p_organization_id uuid, p_max_per_minute integer DEFAULT 30)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_link public.customer_progress_links%rowtype;\n  v_count integer;\nbegin\n  select * into v_link\n  from public.customer_progress_links\n  where id = p_link_id\n    and organization_id = p_organization_id\n  for update;\n\n  if not found or v_link.revoked_at is not null or v_link.expires_at <= pg_catalog.now() then\n    return false;\n  end if;\n\n  select pg_catalog.count(*) into v_count\n  from public.customer_progress_link_events\n  where link_id = p_link_id\n    and organization_id = p_organization_id\n    and event_type = 'viewed'\n    and created_at >= pg_catalog.now() - interval '1 minute';\n\n  if v_count >= greatest(1, least(coalesce(p_max_per_minute, 30), 120)) then\n    insert into public.customer_progress_link_events (organization_id, link_id, event_type)\n    values (p_organization_id, p_link_id, 'rate_limited');\n    return false;\n  end if;\n\n  insert into public.customer_progress_link_events (organization_id, link_id, event_type)\n  values (p_organization_id, p_link_id, 'viewed');\n\n  update public.customer_progress_links\n  set last_accessed_at = pg_catalog.now()\n  where id = p_link_id\n    and organization_id = p_organization_id;\n\n  return true;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "create_parts_purchase_order",
+    "arguments": "p_organization_id uuid, p_po_number text, p_vendor_name text, p_expected_date date, p_branch_id uuid, p_tax_amount numeric, p_notes text, p_lines jsonb",
+    "definition": "CREATE OR REPLACE FUNCTION public.create_parts_purchase_order(p_organization_id uuid, p_po_number text, p_vendor_name text, p_expected_date date, p_branch_id uuid, p_tax_amount numeric, p_notes text, p_lines jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\ndeclare v_user uuid:=auth.uid(); v_org uuid:=p_organization_id; v_po uuid; v_subtotal numeric; v_line jsonb; v_item record;\n  v_qty numeric; v_cost numeric;\nbegin\n  if v_user is null then raise exception 'Authentication required'; end if;\n  if length(btrim(coalesce(p_po_number,'')))=0 or length(btrim(coalesce(p_vendor_name,'')))=0 then raise exception 'PO number and vendor are required'; end if;\n  if p_tax_amount is null or p_tax_amount<0 or p_tax_amount::text in ('NaN','Infinity','-Infinity') then raise exception 'Tax amount must be finite and nonnegative'; end if;\n  if jsonb_typeof(p_lines)<>'array' or jsonb_array_length(p_lines)=0 then raise exception 'At least one purchase order line is required'; end if;\n  if not exists(select 1 from public.organization_memberships m where m.organization_id=v_org and m.user_id=v_user and m.role in ('owner','admin')) then raise exception 'Workspace owner or admin access required'; end if;\n  if p_branch_id is not null and not exists(select 1 from public.organization_branches b where b.id=p_branch_id and b.organization_id=v_org and b.is_active) then raise exception 'Select an active branch in this workspace'; end if;\n  v_subtotal:=0;\n  for v_line in select * from jsonb_array_elements(p_lines) loop\n    v_qty:=nullif(v_line->>'quantity','')::numeric; v_cost:=nullif(v_line->>'unit_cost','')::numeric;\n    if v_qty is null or v_qty<=0 or v_qty::text in ('NaN','Infinity','-Infinity') or v_cost is null or v_cost<0 or v_cost::text in ('NaN','Infinity','-Infinity') then\n      raise exception 'Every PO line needs finite positive quantity and finite nonnegative unit cost';\n    end if;\n    select id,part_number,description,branch_id into v_item from public.parts_inventory\n      where id=(v_line->>'inventory_item_id')::uuid and organization_id=v_org and is_active for share;\n    if v_item.id is null then raise exception 'A selected inventory item is unavailable'; end if;\n    if v_item.branch_id is distinct from p_branch_id then raise exception 'PO branch must match each linked inventory item branch'; end if;\n    v_subtotal:=v_subtotal+(v_qty*v_cost);\n  end loop;\n  insert into public.purchase_orders(organization_id,branch_id,po_number,vendor_name,order_date,expected_date,status,subtotal,tax_amount,notes,requested_by,created_by)\n  values(v_org,p_branch_id,btrim(p_po_number),btrim(p_vendor_name),current_date,p_expected_date,'draft',v_subtotal,p_tax_amount,nullif(btrim(p_notes),''),v_user,v_user)\n  returning id into v_po;\n  for v_line in select * from jsonb_array_elements(p_lines) loop\n    select id,part_number,description into v_item from public.parts_inventory\n      where id=(v_line->>'inventory_item_id')::uuid and organization_id=v_org and is_active;\n    insert into public.purchase_order_lines(organization_id,purchase_order_id,inventory_item_id,part_number,description,quantity,unit_cost,created_by)\n    values(v_org,v_po,v_item.id,v_item.part_number,coalesce(nullif(btrim(v_line->>'description'),''),v_item.description),\n      (v_line->>'quantity')::numeric,(v_line->>'unit_cost')::numeric,v_user);\n  end loop;\n  return v_po;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "employee_clock_in",
+    "arguments": "p_organization_id uuid, p_branch_id uuid, p_department text",
+    "definition": "CREATE OR REPLACE FUNCTION public.employee_clock_in(p_organization_id uuid, p_branch_id uuid DEFAULT NULL::uuid, p_department text DEFAULT NULL::text)\n RETURNS uuid\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\ndeclare v_user uuid := auth.uid(); v_id uuid;\nbegin\n  if v_user is null then raise exception 'Authentication required'; end if;\n  if not exists(select 1 from public.organization_memberships m where m.organization_id=p_organization_id and m.user_id=v_user) then\n    raise exception 'You are not a member of this workspace';\n  end if;\n  if p_branch_id is not null and not exists(\n    select 1 from public.organization_branches b\n    where b.id=p_branch_id and b.organization_id=p_organization_id and b.is_active\n      and exists(select 1 from public.organization_branch_memberships bm\n        where bm.organization_id=p_organization_id and bm.branch_id=p_branch_id and bm.user_id=v_user\n          and (coalesce(bm.department,'general')='general'\n            or bm.department=nullif(btrim(p_department),'')\n            or (bm.department='towing' and p_department='tow')\n            or (bm.department='transportation' and p_department='transport')))\n  ) and not exists(select 1 from public.organization_memberships m\n      where m.organization_id=p_organization_id and m.user_id=v_user and m.role in ('owner','admin')) then\n    raise exception 'You are not assigned to this active branch and department';\n  end if;\n  insert into public.employee_time_entries(organization_id,user_id,branch_id,department)\n  values(p_organization_id,v_user,p_branch_id,nullif(btrim(p_department),''))\n  returning id into v_id;\n  return v_id;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "employee_clock_out",
+    "arguments": "p_time_entry_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION public.employee_clock_out(p_time_entry_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\ndeclare v_user uuid := auth.uid(); v_org uuid;\nbegin\n  select organization_id into v_org from public.employee_time_entries\n    where id=p_time_entry_id and user_id=v_user and clocked_out_at is null for update;\n  if v_org is null then raise exception 'No active shift found'; end if;\n  perform set_config('app.time_operation','clock_out',true);\n  update public.employee_time_breaks set ended_at=clock_timestamp()\n    where time_entry_id=p_time_entry_id and ended_at is null;\n  update public.employee_time_entries set clocked_out_at=clock_timestamp() where id=p_time_entry_id;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "employee_end_break",
+    "arguments": "p_time_entry_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION public.employee_end_break(p_time_entry_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\ndeclare v_user uuid := auth.uid(); v_org uuid; v_break uuid;\nbegin\n  select organization_id into v_org from public.employee_time_entries\n    where id=p_time_entry_id and user_id=v_user and clocked_out_at is null for update;\n  if v_org is null then raise exception 'No active shift found'; end if;\n  update public.employee_time_breaks set ended_at=clock_timestamp()\n    where time_entry_id=p_time_entry_id and ended_at is null returning id into v_break;\n  if v_break is null then raise exception 'No active break found'; end if;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "employee_manager_correct_time",
+    "arguments": "p_time_entry_id uuid, p_clocked_in_at timestamp with time zone, p_clocked_out_at timestamp with time zone, p_reason text",
+    "definition": "CREATE OR REPLACE FUNCTION public.employee_manager_correct_time(p_time_entry_id uuid, p_clocked_in_at timestamp with time zone, p_clocked_out_at timestamp with time zone, p_reason text)\n RETURNS void\n LANGUAGE sql\n SET search_path TO ''\nAS $function$\n  SELECT private.employee_manager_correct_time(\n    p_time_entry_id, p_clocked_in_at, p_clocked_out_at, p_reason\n  );\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "employee_start_break",
+    "arguments": "p_time_entry_id uuid, p_break_type text",
+    "definition": "CREATE OR REPLACE FUNCTION public.employee_start_break(p_time_entry_id uuid, p_break_type text DEFAULT 'unpaid'::text)\n RETURNS uuid\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\ndeclare v_user uuid := auth.uid(); v_org uuid; v_break uuid;\nbegin\n  select organization_id into v_org from public.employee_time_entries\n    where id=p_time_entry_id and user_id=v_user and clocked_out_at is null for update;\n  if v_org is null then raise exception 'No active shift found'; end if;\n  if p_break_type not in ('paid','unpaid') then raise exception 'Invalid break type'; end if;\n  insert into public.employee_time_breaks(organization_id,time_entry_id,break_type)\n    values(v_org,p_time_entry_id,p_break_type) returning id into v_break;\n  return v_break;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "generate_due_follow_up_task",
+    "arguments": "p_schedule_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION public.generate_due_follow_up_task(p_schedule_id uuid)\n RETURNS TABLE(task_id uuid, next_run_at timestamp with time zone)\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_schedule public.follow_up_schedules%rowtype;\n  v_next_run_at timestamptz;\n  v_task_id uuid;\nbegin\n  select * into v_schedule\n  from public.follow_up_schedules\n  where id = p_schedule_id\n  for update;\n\n  if not found then\n    raise exception 'Follow-up schedule not found.';\n  end if;\n  if not private.is_org_admin(v_schedule.organization_id) then\n    raise exception 'Workspace admin access is required.';\n  end if;\n  if not v_schedule.is_active then\n    raise exception 'This follow-up schedule is inactive.';\n  end if;\n  if v_schedule.next_run_at > now() then\n    raise exception 'This follow-up schedule is not due yet.';\n  end if;\n\n  insert into public.business_tasks (\n    organization_id, title, description, department, priority, status,\n    due_at, assigned_to, source, created_by\n  ) values (\n    v_schedule.organization_id, v_schedule.title, v_schedule.description,\n    v_schedule.department, v_schedule.priority, 'open', now(),\n    v_schedule.assigned_to, 'workflow', auth.uid()\n  ) returning id into v_task_id;\n\n  v_next_run_at := case v_schedule.frequency\n    when 'weekly' then v_schedule.next_run_at + interval '7 days'\n    when 'monthly' then v_schedule.next_run_at + interval '1 month'\n    when 'quarterly' then v_schedule.next_run_at + interval '3 months'\n    else null\n  end;\n\n  if v_next_run_at is null then\n    raise exception 'Unsupported follow-up frequency.';\n  end if;\n\n  update public.follow_up_schedules\n  set next_run_at = v_next_run_at,\n      last_generated_at = now(),\n      updated_at = now()\n  where id = v_schedule.id;\n\n  return query select v_task_id, v_next_run_at;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "guard_collections_client_transitions",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.guard_collections_client_transitions()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\nbegin\n if tg_table_name='ar_ap_vendor_approvals' then\n   if new.status in ('approved','paid') then\n     if auth.uid() is not null and new.approved_by is distinct from auth.uid() then\n       raise exception 'Approver must match the signed-in user';\n     end if;\n     if auth.uid() is not null and new.requested_by=auth.uid() and new.status='approved' then\n       raise exception 'A requester cannot approve their own vendor payment';\n     end if;\n   end if;\n   if tg_op='INSERT' and new.status<>'pending' then\n     raise exception 'Vendor approvals must be created as pending';\n   end if;\n elsif tg_table_name='ar_ap_reminder_events' then\n   if new.status in ('sent','failed') and auth.uid() is not null then\n     raise exception 'Reminder delivery status is server-managed';\n   end if;\n elsif tg_table_name='ar_ap_payment_links' then\n   if new.status in ('active','paid','failed') and auth.uid() is not null then\n     raise exception 'Payment-link activation and payment status are server-managed';\n   end if;\n elsif tg_table_name='ar_ap_adjustments' then\n   if new.status='applied' and auth.uid() is not null then\n     raise exception 'Adjustment posting requires the server-side ledger workflow';\n   end if;\n   if tg_op='INSERT' and new.status<>'pending' then\n     raise exception 'Adjustments must be created as pending';\n   end if;\n end if;\n return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "guard_financial_transaction_update",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.guard_financial_transaction_update()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nbegin\n  if old.status <> 'posted' or new.status <> 'void' then\n    raise exception 'Posted financial transactions can only be voided once';\n  end if;\n  if (to_jsonb(new) - 'status' - 'updated_at') is distinct from (to_jsonb(old) - 'status' - 'updated_at') then\n    raise exception 'Financial transaction details are immutable; void and create a corrected entry';\n  end if;\n  new.updated_at := now();\n  return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "guard_founding_owner_flag",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.guard_founding_owner_flag()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nbegin\n  if coalesce(auth.role(), '') in ('anon', 'authenticated') then\n    if tg_op = 'INSERT' and new.is_founding_owner then\n      raise exception using\n        errcode = '42501',\n        message = 'Founding-owner status is controlled by AutoIntel platform administrators.';\n    end if;\n\n    if tg_op = 'UPDATE' and new.is_founding_owner is distinct from old.is_founding_owner then\n      raise exception using\n        errcode = '42501',\n        message = 'Founding-owner status is controlled by AutoIntel platform administrators.';\n    end if;\n  end if;\n\n  return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "post_ar_ap_payment_to_ledger",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.post_ar_ap_payment_to_ledger()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\ndeclare d public.ar_ap_documents%rowtype;\nbegin\n select * into d from public.ar_ap_documents where id=new.document_id and organization_id=new.organization_id for update;\n if not found then raise exception 'Document not found in this organization'; end if;\n if d.document_status <> 'open' then raise exception 'Only open documents can receive payments'; end if;\n insert into public.financial_transactions(organization_id,transaction_date,direction,department,category,amount,currency,description,reference_number,counterparty,payment_method,vehicle_id,repair_order_id,rental_contract_id,tow_job_id,notes,created_by,status)\n values(new.organization_id,new.payment_date,case when d.direction='receivable' then 'income' else 'expense' end,d.department,case when d.direction='receivable' then 'Customer invoice payment' else 'Vendor bill payment' end,new.amount,'USD',case when d.direction='receivable' then 'Payment received: ' else 'Vendor bill payment: ' end||coalesce(d.document_number,d.id::text)||' — '||d.description,coalesce(new.reference_number,'PAY-'||left(new.id::text,8)),d.party_name,new.payment_method,d.vehicle_id,d.repair_order_id,d.rental_contract_id,d.tow_job_id,new.notes,new.created_by,'posted');\n return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "prevent_ar_ap_payment_mutation",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.prevent_ar_ap_payment_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nbegin raise exception 'Recorded payments are immutable; payment reversal and correction tools are not available yet'; end;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "receive_purchase_order_line",
+    "arguments": "p_purchase_order_line_id uuid, p_quantity_received numeric, p_notes text",
+    "definition": "CREATE OR REPLACE FUNCTION public.receive_purchase_order_line(p_purchase_order_line_id uuid, p_quantity_received numeric, p_notes text DEFAULT NULL::text)\n RETURNS uuid\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\ndeclare v_user uuid:=auth.uid(); v_org uuid; v_po uuid; v_item uuid; v_status text;\n  v_order_qty numeric; v_received numeric; v_on_hand numeric; v_movement uuid;\nbegin\n  if v_user is null then raise exception 'Authentication required'; end if;\n  if p_quantity_received is null or p_quantity_received<=0 then raise exception 'Received quantity must be greater than zero'; end if;\n  select l.organization_id,l.purchase_order_id,l.inventory_item_id,l.quantity,l.received_quantity,o.status\n    into v_org,v_po,v_item,v_order_qty,v_received,v_status\n    from public.purchase_order_lines l join public.purchase_orders o\n      on o.id=l.purchase_order_id and o.organization_id=l.organization_id\n    where l.id=p_purchase_order_line_id for update of l,o;\n  if v_org is null then raise exception 'Purchase order line not found'; end if;\n  if not exists(select 1 from public.organization_memberships m where m.organization_id=v_org and m.user_id=v_user and m.role in ('owner','admin')) then\n    raise exception 'Only workspace owners and admins can receive purchase orders';\n  end if;\n  if v_status not in ('ordered','partially_received') then raise exception 'Purchase order must be approved and marked ordered before receiving'; end if;\n  if v_item is null then raise exception 'Link this PO line to an inventory item before receiving stock'; end if;\n  if p_quantity_received>v_order_qty-v_received then raise exception 'Received quantity exceeds the outstanding order quantity'; end if;\n  select on_hand into v_on_hand from public.parts_inventory where id=v_item and organization_id=v_org and is_active for update;\n  if v_on_hand is null then raise exception 'Linked inventory item is missing or inactive'; end if;\n  perform set_config('app.parts_receipt_notes',coalesce(nullif(btrim(p_notes),''),'Received against purchase order'),true);\n  update public.purchase_order_lines set received_quantity=received_quantity+p_quantity_received where id=p_purchase_order_line_id;\n  select id into v_movement from public.parts_inventory_movements\n    where purchase_order_line_id=p_purchase_order_line_id and organization_id=v_org\n    order by created_at desc limit 1;\n  update public.purchase_orders o set status=case\n    when not exists(select 1 from public.purchase_order_lines l where l.purchase_order_id=v_po and l.organization_id=v_org and l.received_quantity<l.quantity) then 'received'\n    else 'partially_received' end,\n    updated_at=now()\n  where o.id=v_po and o.organization_id=v_org;\n  return v_movement;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "receive_purchase_order_stock",
+    "arguments": "p_line_id uuid, p_quantity numeric",
+    "definition": "CREATE OR REPLACE FUNCTION public.receive_purchase_order_stock(p_line_id uuid, p_quantity numeric)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_user_id uuid := auth.uid();\n  v_line public.purchase_order_lines%rowtype;\n  v_order public.purchase_orders%rowtype;\n  v_item public.parts_inventory%rowtype;\n  v_new_received numeric;\n  v_new_on_hand numeric;\n  v_all_received boolean;\nbegin\n  if v_user_id is null then\n    raise exception 'Authentication required';\n  end if;\n\n  if p_quantity is null or p_quantity <= 0 then\n    raise exception 'Received quantity must be greater than zero';\n  end if;\n\n  select *\n    into v_line\n    from public.purchase_order_lines\n   where id = p_line_id\n   for update;\n\n  if not found then\n    raise exception 'Purchase-order line not found';\n  end if;\n\n  if not exists (\n    select 1\n      from public.organization_memberships m\n     where m.organization_id = v_line.organization_id\n       and m.user_id = v_user_id\n       and m.role in ('owner', 'admin')\n  ) then\n    raise exception 'Owner or admin access is required';\n  end if;\n\n  select *\n    into v_order\n    from public.purchase_orders\n   where id = v_line.purchase_order_id\n     and organization_id = v_line.organization_id\n   for update;\n\n  if not found then\n    raise exception 'Purchase order not found';\n  end if;\n\n  if v_order.status not in ('ordered', 'partially_received') then\n    raise exception 'Purchase order must be ordered before stock can be received';\n  end if;\n\n  if v_line.inventory_item_id is null then\n    raise exception 'This purchase-order line is not linked to an inventory item';\n  end if;\n\n  if p_quantity > (v_line.quantity - v_line.received_quantity) then\n    raise exception 'Received quantity exceeds the remaining ordered quantity';\n  end if;\n\n  select *\n    into v_item\n    from public.parts_inventory\n   where id = v_line.inventory_item_id\n     and organization_id = v_line.organization_id\n   for update;\n\n  if not found then\n    raise exception 'Linked inventory item not found';\n  end if;\n\n  v_new_received := v_line.received_quantity + p_quantity;\n  v_new_on_hand := v_item.on_hand + p_quantity;\n\n  update public.purchase_order_lines\n     set received_quantity = v_new_received\n   where id = v_line.id\n     and organization_id = v_line.organization_id;\n\n  update public.parts_inventory\n     set on_hand = v_new_on_hand,\n         updated_at = now()\n   where id = v_item.id\n     and organization_id = v_line.organization_id;\n\n  insert into public.parts_inventory_movements (\n    organization_id,\n    inventory_item_id,\n    purchase_order_line_id,\n    movement_type,\n    quantity_delta,\n    unit_cost,\n    notes,\n    created_by\n  ) values (\n    v_line.organization_id,\n    v_item.id,\n    v_line.id,\n    'purchase_receipt',\n    p_quantity,\n    v_line.unit_cost,\n    'Received against purchase order ' || v_order.po_number,\n    v_user_id\n  );\n\n  select coalesce(bool_and(l.received_quantity >= l.quantity), false)\n    into v_all_received\n    from public.purchase_order_lines l\n   where l.purchase_order_id = v_order.id\n     and l.organization_id = v_order.organization_id;\n\n  update public.purchase_orders\n     set status = case when v_all_received then 'received' else 'partially_received' end,\n         updated_at = now()\n   where id = v_order.id\n     and organization_id = v_order.organization_id;\n\n  return jsonb_build_object(\n    'purchase_order_line_id', v_line.id,\n    'inventory_item_id', v_item.id,\n    'received_quantity', v_new_received,\n    'quantity_delta', p_quantity,\n    'on_hand', v_new_on_hand,\n    'purchase_order_status', case when v_all_received then 'received' else 'partially_received' end\n  );\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "record_customer_email_consent",
+    "arguments": "p_organization_id uuid, p_customer_id uuid, p_enabled boolean, p_source text, p_notes text, p_actor_user_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION public.record_customer_email_consent(p_organization_id uuid, p_customer_id uuid, p_enabled boolean, p_source text, p_notes text, p_actor_user_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  if p_source not in ('customer_verbal_permission','customer_written_permission') then\n    raise exception 'A valid customer permission source is required.';\n  end if;\n  if not exists (\n    select 1 from public.organization_memberships m\n    where m.organization_id = p_organization_id\n      and m.user_id = p_actor_user_id\n      and m.role in ('owner','admin')\n  ) then\n    raise exception 'Only a workspace owner or admin can change customer billing-email consent.';\n  end if;\n  if not exists (\n    select 1 from public.customers c\n    where c.id = p_customer_id\n      and c.organization_id = p_organization_id\n      and (not p_enabled or (c.status = 'active' and c.email is not null and length(trim(c.email)) > 0))\n  ) then\n    raise exception 'An active customer with an email address is required.';\n  end if;\n  update public.customers\n  set email_notifications_enabled = p_enabled,\n      email_consent_at = pg_catalog.now(),\n      email_consent_source = p_source,\n      updated_at = pg_catalog.now()\n  where id = p_customer_id and organization_id = p_organization_id;\n  insert into public.customer_email_consent_events(\n    organization_id,customer_id,changed_by,enabled,source,notes\n  ) values (\n    p_organization_id,p_customer_id,p_actor_user_id,p_enabled,p_source,left(coalesce(p_notes,''),500)\n  );\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "record_parts_inventory_movement",
+    "arguments": "p_inventory_item_id uuid, p_quantity_delta numeric, p_movement_type text, p_unit_cost numeric, p_notes text",
+    "definition": "CREATE OR REPLACE FUNCTION public.record_parts_inventory_movement(p_inventory_item_id uuid, p_quantity_delta numeric, p_movement_type text, p_unit_cost numeric DEFAULT 0, p_notes text DEFAULT NULL::text)\n RETURNS uuid\n LANGUAGE plpgsql\n SET search_path TO 'public', 'private', 'pg_temp'\nAS $function$\ndeclare v_user uuid:=auth.uid(); v_org uuid; v_on_hand numeric; v_branch uuid; v_id uuid; v_admin boolean;\nbegin\n  if v_user is null then raise exception 'Authentication required'; end if;\n  if p_quantity_delta is null or p_quantity_delta=0 or p_quantity_delta::text in ('NaN','Infinity','-Infinity') then raise exception 'Enter a finite, nonzero quantity change'; end if;\n  if p_movement_type not in ('purchase_receipt','adjustment','usage','return') then raise exception 'Invalid inventory movement type'; end if;\n  if p_unit_cost is null or p_unit_cost<0 or p_unit_cost::text in ('NaN','Infinity','-Infinity') then raise exception 'Unit cost cannot be negative or non-finite'; end if;\n  if p_movement_type in ('purchase_receipt','return') and p_quantity_delta<0 then raise exception 'This movement type requires a positive quantity'; end if;\n  if p_movement_type='usage' and p_quantity_delta>0 then raise exception 'Usage requires a negative quantity'; end if;\n  select organization_id,on_hand,branch_id into v_org,v_on_hand,v_branch\n    from public.parts_inventory where id=p_inventory_item_id and is_active for update;\n  if v_org is null then raise exception 'Active inventory item not found'; end if;\n  select exists(select 1 from public.organization_memberships m where m.organization_id=v_org and m.user_id=v_user and m.role in ('owner','admin')) into v_admin;\n  if not v_admin then\n    if v_branch is null or not exists(select 1 from public.organization_branch_memberships bm\n      where bm.organization_id=v_org and bm.branch_id=v_branch and bm.user_id=v_user and bm.department='parts') then\n      raise exception 'Only owners/admins or employees assigned to this branch Parts department can change stock';\n    end if;\n    if p_movement_type='purchase_receipt' then raise exception 'Use purchase-order receiving for purchase receipts'; end if;\n  end if;\n  if v_on_hand+p_quantity_delta<0 then raise exception 'Movement would make on-hand quantity negative'; end if;\n  perform set_config('app.stock_movement_operation','movement',true);\n  update public.parts_inventory set on_hand=on_hand+p_quantity_delta,updated_at=now() where id=p_inventory_item_id;\n  insert into public.parts_inventory_movements(organization_id,inventory_item_id,movement_type,quantity_delta,unit_cost,notes,created_by)\n  values(v_org,p_inventory_item_id,p_movement_type,p_quantity_delta,case when v_admin then p_unit_cost else 0 end,nullif(btrim(p_notes),''),v_user)\n  returning id into v_id;\n  return v_id;\nend; $function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "rls_auto_enable",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.rls_auto_enable()\n RETURNS event_trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog'\nAS $function$\nDECLARE\n  cmd record;\n  tbl name;\nBEGIN\n  FOR cmd IN\n    SELECT *\n    FROM pg_event_trigger_ddl_commands()\n    WHERE command_tag IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')\n      AND object_type IN ('table','partitioned table')\n  LOOP\n     IF cmd.schema_name IS NOT NULL AND cmd.schema_name IN ('public') AND cmd.schema_name NOT IN ('pg_catalog','information_schema') AND cmd.schema_name NOT LIKE 'pg_toast%' AND cmd.schema_name NOT LIKE 'pg_temp%' THEN\n      BEGIN\n        SELECT c.relname INTO tbl FROM pg_catalog.pg_class c WHERE c.oid = cmd.objid;\n        EXECUTE format('alter table if exists %I.%I enable row level security', cmd.schema_name, tbl);\n        RAISE LOG 'rls_auto_enable: enabled RLS on %', cmd.object_identity;\n      EXCEPTION\n        WHEN OTHERS THEN\n          RAISE LOG 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;\n      END;\n     ELSE\n        RAISE LOG 'rls_auto_enable: skip % (either system schema or not in enforced list: %.)', cmd.object_identity, cmd.schema_name;\n     END IF;\n  END LOOP;\nEND;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "run_autointel_daily_workflows",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.run_autointel_daily_workflows()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_schedule public.follow_up_schedules%rowtype;\n  v_task public.business_tasks%rowtype;\n  v_next_run_at timestamptz;\n  v_task_id uuid;\n  v_recipient uuid;\n  v_now timestamptz := now();\n  v_generated integer := 0;\n  v_escalations integer := 0;\n  v_iterations integer;\nbegin\n  if auth.role() is distinct from 'service_role' then\n    raise exception 'Service role access is required for the daily workflow runner.';\n  end if;\n\n  for v_schedule in\n    select * from public.follow_up_schedules\n    where is_active = true and next_run_at <= v_now\n    order by next_run_at\n    for update skip locked\n  loop\n    insert into public.business_tasks (\n      organization_id,title,description,department,priority,status,\n      due_at,assigned_to,source,created_by\n    ) values (\n      v_schedule.organization_id,v_schedule.title,v_schedule.description,\n      v_schedule.department,v_schedule.priority,'open',v_now,\n      v_schedule.assigned_to,'workflow',v_schedule.created_by\n    ) returning id into v_task_id;\n\n    v_next_run_at := v_schedule.next_run_at;\n    v_iterations := 0;\n    while v_next_run_at <= v_now and v_iterations < 100 loop\n      v_next_run_at := case v_schedule.frequency\n        when 'weekly' then v_next_run_at + interval '7 days'\n        when 'monthly' then v_next_run_at + interval '1 month'\n        when 'quarterly' then v_next_run_at + interval '3 months'\n        else null end;\n      if v_next_run_at is null then\n        raise exception 'Unsupported follow-up frequency for schedule %.', v_schedule.id;\n      end if;\n      v_iterations := v_iterations + 1;\n    end loop;\n    if v_next_run_at <= v_now then\n      raise exception 'Schedule % is too far behind to safely catch up.', v_schedule.id;\n    end if;\n\n    update public.follow_up_schedules\n    set next_run_at = v_next_run_at,\n        last_generated_at = v_now,\n        updated_at = v_now\n    where id = v_schedule.id;\n\n    for v_recipient in\n      select m.user_id\n      from public.organization_memberships m\n      where m.organization_id = v_schedule.organization_id\n        and (m.role in ('owner','admin') or m.user_id = v_schedule.assigned_to)\n    loop\n      insert into public.user_notifications (\n        organization_id,user_id,notification_type,title,message,\n        entity_type,entity_id,dedupe_key\n      ) values (\n        v_schedule.organization_id,v_recipient,'task_created',\n        'Recurring follow-up created',\n        'A scheduled task is ready: ' || v_schedule.title,\n        'business_task',v_task_id,\n        'schedule-task:' || v_task_id::text || ':' || v_recipient::text\n      ) on conflict (dedupe_key) do nothing;\n    end loop;\n    v_generated := v_generated + 1;\n  end loop;\n\n  for v_task in\n    select * from public.business_tasks\n    where due_at is not null\n      and due_at <= v_now - interval '24 hours'\n      and lower(status) not in ('completed','complete','cancelled','canceled','closed')\n    order by due_at\n    for update skip locked\n  loop\n    for v_recipient in\n      select m.user_id\n      from public.organization_memberships m\n      where m.organization_id = v_task.organization_id\n        and (m.role in ('owner','admin') or m.user_id = v_task.assigned_to)\n    loop\n      insert into public.user_notifications (\n        organization_id,user_id,notification_type,title,message,\n        entity_type,entity_id,dedupe_key\n      ) values (\n        v_task.organization_id,v_recipient,'task_escalation',\n        'Overdue task needs attention',\n        'Task \"' || v_task.title || '\" is more than 24 hours overdue. Please review its owner and next step.',\n        'business_task',v_task.id,\n        'task-escalation:' || v_task.id::text || ':' || v_recipient::text || ':' || (v_now::date)::text\n      ) on conflict (dedupe_key) do nothing;\n      if found then v_escalations := v_escalations + 1; end if;\n    end loop;\n  end loop;\n\n  return jsonb_build_object(\n    'ok',true,\n    'generated_tasks',v_generated,\n    'escalation_notifications',v_escalations,\n    'ran_at',v_now\n  );\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "set_updated_at",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.set_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nbegin\n  new.updated_at = now();\n  return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "start_first_workspace_trial",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.start_first_workspace_trial()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nDECLARE\n  v_created_by uuid;\n  v_founding_owner boolean;\n  v_plan_id uuid;\n  v_trial_days integer;\n  v_started_at timestamptz;\n  v_ends_at timestamptz;\n  v_subscription_status text;\nBEGIN\n  IF NEW.role <> 'owner' THEN\n    RETURN NEW;\n  END IF;\n\n  SELECT o.created_by, o.is_founding_owner\n    INTO v_created_by, v_founding_owner\n  FROM public.organizations o\n  WHERE o.id = NEW.organization_id;\n\n  IF v_created_by IS DISTINCT FROM NEW.user_id THEN\n    RETURN NEW;\n  END IF;\n\n  IF v_founding_owner IS TRUE THEN\n    RETURN NEW;\n  END IF;\n\n  SELECT id, trial_days\n    INTO v_plan_id, v_trial_days\n  FROM public.subscription_plans\n  WHERE plan_code = 'business'\n    AND is_active = true\n  ORDER BY created_at\n  LIMIT 1;\n\n  IF v_plan_id IS NULL THEN\n    RAISE EXCEPTION 'AutoIntel Business trial plan is not configured';\n  END IF;\n\n  UPDATE public.organizations\n  SET subscription_enforcement_enabled = true\n  WHERE id = NEW.organization_id;\n\n  -- The first company workspace establishes the one-time trial window for this owner.\n  -- Later company workspaces reuse these exact timestamps; they never restart the clock.\n  INSERT INTO public.organization_trial_claims\n    (user_id, organization_id, started_at, ends_at)\n  VALUES\n    (NEW.user_id, NEW.organization_id, now(), now() + make_interval(days => v_trial_days))\n  ON CONFLICT (user_id) DO NOTHING;\n\n  SELECT started_at, ends_at\n    INTO v_started_at, v_ends_at\n  FROM public.organization_trial_claims\n  WHERE user_id = NEW.user_id\n  FOR UPDATE;\n\n  IF v_started_at IS NULL OR v_ends_at IS NULL THEN\n    RAISE EXCEPTION 'Shared workspace trial claim could not be verified';\n  END IF;\n\n  v_subscription_status := CASE\n    WHEN v_ends_at > now() THEN 'trialing'\n    ELSE 'suspended'\n  END;\n\n  INSERT INTO public.organization_plan_subscriptions\n    (organization_id, plan_id, status, billing_interval, agreed_price_cents, starts_at, ends_at)\n  VALUES\n    (NEW.organization_id, v_plan_id, v_subscription_status, 'monthly', NULL, v_started_at, v_ends_at)\n  ON CONFLICT (organization_id, plan_id) DO NOTHING;\n\n  -- Each separate workspace gets its own module entitlements, but all expire with\n  -- the owner's original shared trial. Third-party integrations remain excluded.\n  INSERT INTO public.organization_subscriptions\n    (organization_id, catalog_product_id, status, billing_interval, agreed_price_cents, starts_at, ends_at)\n  SELECT\n    NEW.organization_id, c.id, v_subscription_status, 'monthly', NULL, v_started_at, v_ends_at\n  FROM public.subscription_catalog c\n  WHERE c.is_active = true\n    AND c.product_type IN ('platform_module', 'service_addon')\n  ON CONFLICT (organization_id, catalog_product_id) DO NOTHING;\n\n  RETURN NEW;\nEND;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": true,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "validate_ar_ap_document",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.validate_ar_ap_document()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nbegin\n if new.organization_id is distinct from old.organization_id and tg_op='UPDATE' then raise exception 'Document organization cannot be changed'; end if;\n if new.created_by is distinct from old.created_by and tg_op='UPDATE' then raise exception 'Document creator cannot be changed'; end if;\n if new.customer_id is not null and not exists(select 1 from public.customers c where c.id=new.customer_id and c.organization_id=new.organization_id) then raise exception 'Customer must belong to the same organization'; end if;\n if new.vehicle_id is not null and not exists(select 1 from public.vehicles v where v.id=new.vehicle_id and v.organization_id=new.organization_id) then raise exception 'Vehicle must belong to the same organization'; end if;\n if new.repair_order_id is not null and not exists(select 1 from public.repair_orders r where r.id=new.repair_order_id and r.organization_id=new.organization_id) then raise exception 'Repair order must belong to the same organization'; end if;\n if new.rental_contract_id is not null and not exists(select 1 from public.rental_contracts r where r.id=new.rental_contract_id and r.organization_id=new.organization_id) then raise exception 'Rental contract must belong to the same organization'; end if;\n if new.tow_job_id is not null and not exists(select 1 from public.tow_jobs t where t.id=new.tow_job_id and t.organization_id=new.organization_id) then raise exception 'Tow job must belong to the same organization'; end if;\n if tg_op='UPDATE' then\n   if old.document_status='void' and new.document_status<>'void' then raise exception 'Voided documents cannot be reopened'; end if;\n   if exists(select 1 from public.ar_ap_payments p where p.document_id=old.id) and (to_jsonb(new)-'due_date'-'notes'-'updated_at') is distinct from (to_jsonb(old)-'due_date'-'notes'-'updated_at') then raise exception 'A document with recorded payments cannot have its financial details changed'; end if;\n   if new.document_status='void' and exists(select 1 from public.ar_ap_payments p where p.document_id=old.id) then raise exception 'A document with recorded payments cannot be voided'; end if;\n   new.updated_at=now();\n end if;\n return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "schema_name": "public",
+    "name": "validate_financial_transaction_links",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.validate_financial_transaction_links()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nbegin\n  if new.vehicle_id is not null and not exists (\n    select 1 from public.vehicles v where v.id = new.vehicle_id and v.organization_id = new.organization_id\n  ) then raise exception 'Linked vehicle must belong to the same organization'; end if;\n  if new.repair_order_id is not null and not exists (\n    select 1 from public.repair_orders r where r.id = new.repair_order_id and r.organization_id = new.organization_id\n  ) then raise exception 'Linked repair order must belong to the same organization'; end if;\n  if new.rental_contract_id is not null and not exists (\n    select 1 from public.rental_contracts r where r.id = new.rental_contract_id and r.organization_id = new.organization_id\n  ) then raise exception 'Linked rental contract must belong to the same organization'; end if;\n  if new.tow_job_id is not null and not exists (\n    select 1 from public.tow_jobs t where t.id = new.tow_job_id and t.organization_id = new.organization_id\n  ) then raise exception 'Linked tow job must belong to the same organization'; end if;\n  return new;\nend;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+  }
+]

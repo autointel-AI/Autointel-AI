@@ -1,0 +1,25 @@
+name: Platform sandbox checkout QA
+on:
+  push:
+    branches: [qa/isolated-bootstrap-replay, qa/combined-release-candidate-pr30]
+    # Verify every candidate SHA, including database-only changes.
+  pull_request:
+    branches: [release-reconcile/preview-founder-entitlement-2026-12-10]
+permissions:
+  contents: read
+jobs:
+  deno:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Deno
+        run: |
+          curl --fail --silent --show-error --location https://github.com/denoland/deno/releases/download/v2.5.6/deno-x86_64-unknown-linux-gnu.zip -o /tmp/deno.zip
+          unzip -q /tmp/deno.zip -d /tmp/deno-bin
+          echo /tmp/deno-bin >> "$GITHUB_PATH"
+      - name: Native type check
+        run: deno check supabase/functions/platform-sandbox-checkout/index.ts
+      - name: Native pricing regression tests
+        run: deno test --node-modules-dir=auto supabase/functions/_shared/platform-sandbox-prices_test.ts supabase/functions/_shared/platform-sandbox-checkout_test.ts

@@ -257,6 +257,32 @@ create policy "Org admins can view payment history"
 on public.billing_payment_records for select to authenticated
 using (private.is_org_admin(organization_id));
 
+-- Clean-install prerequisite reconstructed from the development baseline.
+create table if not exists public.subscription_catalog (
+  id uuid default gen_random_uuid() not null,
+  product_code text not null,
+  product_name text not null,
+  product_type text not null,
+  description text,
+  monthly_price_cents integer,
+  annual_price_cents integer,
+  vendor_name text,
+  requires_vendor_account boolean default false not null,
+  pricing_status text default 'needs_configuration'::text not null,
+  is_active boolean default true not null,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null,
+  stripe_monthly_price_id text,
+  stripe_annual_price_id text,
+  constraint subscription_catalog_pkey PRIMARY KEY (id),
+  constraint subscription_catalog_pricing_status_check CHECK (pricing_status = ANY (ARRAY['needs_configuration'::text, 'configured'::text, 'quote_required'::text])),
+  constraint subscription_catalog_product_code_key UNIQUE (product_code),
+  constraint subscription_catalog_product_type_check CHECK (product_type = ANY (ARRAY['platform_module'::text, 'software_integration'::text, 'service_addon'::text]))
+);
+alter table public.subscription_catalog enable row level security;
+-- Keep client access closed until the final baseline policies are installed.
+revoke all on public.subscription_catalog from public, anon, authenticated;
+
 -- Migration 20261202065858 add_stripe_price_mapping_to_catalog
 alter table public.subscription_catalog
  add column if not exists stripe_monthly_price_id text,
