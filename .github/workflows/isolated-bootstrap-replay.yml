@@ -291,6 +291,11 @@ jobs:
           cd "$RUNNER_TEMP/bootstrap-local"
           eval "$("$RUNNER_TEMP/bootstrap-cli/node_modules/.bin/supabase" status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY|API_URL)=')"
           export ANON_KEY SERVICE_ROLE_KEY API_URL
+          # Refresh PostgREST and Auth after the destructive disposable restore.
+          docker restart supabase_auth_bootstrap-local supabase_rest_bootstrap-local
+          for endpoint in auth/v1/health rest/v1/; do
+            curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 3 --max-time 10 -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" "$API_URL/$endpoint" >/dev/null
+          done
           python3 - <<'PY'
           import os, json, urllib.request, secrets
           base=os.environ["API_URL"]
