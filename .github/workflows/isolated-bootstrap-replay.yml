@@ -326,6 +326,7 @@ jobs:
               return str(uuid.UUID(user["id"])),session["access_token"]
           owner,owner_token=account("real-owner-qa")
           customer,customer_token=account("real-customer-qa")
+          employee,employee_token=account("real-employee-qa")
           org="20000000-0000-4000-8000-000000000099"
           subprocess.run(["psql","postgresql://postgres@127.0.0.1:54322/postgres","-X","-v","ON_ERROR_STOP=1","-c",f"""
           INSERT INTO public.organizations(id,name,organization_type,created_by) VALUES ('{org}','QA Real Auth Dealer','dealer','{owner}');
@@ -340,6 +341,17 @@ jobs:
               rows=request("/rest/v1/customers?select=organization_id,display_name",anon,role_token)
               assert rows==[{"organization_id":org,"display_name":"QA Real Auth Customer"}], "Unexpected customer scope"
           print("Real owner and customer JWT tenant isolation passed")
+          # Staff starts without customer permission; grant only within this disposable workspace.
+          def sql(statement):
+              subprocess.run(["psql","postgresql://postgres@127.0.0.1:54322/postgres","-X","-v","ON_ERROR_STOP=1","-c",statement],env={**os.environ,"PGPASSWORD":"postgres"},check=True)
+          sql(f"INSERT INTO public.organization_memberships(organization_id,user_id,role,job_title) VALUES ('{org}','{employee}','staff','Employee')")
+          assert request("/rest/v1/organizations?select=id",anon,employee_token)==[{"id":org}]
+          assert request("/rest/v1/customers?select=organization_id,display_name",anon,employee_token)==[]
+          sql(f"""INSERT INTO public.organization_member_permissions(organization_id,user_id,permissions)
+          VALUES ('{org}','{employee}','{{"customers":true,"financials":false}}'::jsonb)
+          ON CONFLICT (organization_id,user_id) DO UPDATE SET permissions=excluded.permissions""")
+          assert request("/rest/v1/customers?select=organization_id,display_name",anon,employee_token)==[{"organization_id":org,"display_name":"QA Real Auth Customer"}]
+          print("Real employee JWT workspace isolation and scoped customer permission passed")
           PY
       - name: Stop disposable database
         if: always()
