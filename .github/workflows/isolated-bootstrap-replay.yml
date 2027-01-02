@@ -352,6 +352,13 @@ jobs:
           ON CONFLICT (organization_id,user_id) DO UPDATE SET permissions=excluded.permissions""")
           assert request("/rest/v1/customers?select=organization_id,display_name",anon,employee_token)==[{"organization_id":org,"display_name":"QA Real Auth Customer"}]
           print("Real employee JWT workspace isolation and scoped customer permission passed")
+          # Revoke the permission and verify an already-issued JWT cannot retain access.
+          sql(f"""UPDATE public.organization_member_permissions
+          SET permissions='{{"customers":false,"financials":false}}'::jsonb
+          WHERE organization_id='{org}' AND user_id='{employee}'""")
+          assert request("/rest/v1/customers?select=organization_id,display_name",anon,employee_token)==[], "Revoked employee permission still allows customer reads"
+          assert request("/rest/v1/organizations?select=id",anon,employee_token)==[{"id":org}]
+          print("Employee permission revocation enforced with existing JWT")
           PY
       - name: Stop disposable database
         if: always()
